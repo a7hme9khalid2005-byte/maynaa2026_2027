@@ -213,10 +213,13 @@ export class AdminService {
   }
 
   // 8. سجل الأنشطة الحية
-  static async getActivityLogs(limit = 10) {
+  static async getActivityLogs(limit = 20) {
     return prisma.activityLog.findMany({
       take: limit,
       orderBy: { createdAt: 'desc' },
+      include: {
+        user: { select: { fullName: true, role: true } },
+      },
     })
   }
 
@@ -226,7 +229,12 @@ export class AdminService {
       take: limit,
       orderBy: { createdAt: 'desc' },
       include: {
-        shipment: true,
+        shipment: {
+          include: {
+            importer: { select: { id: true, fullName: true, companyProfile: true } },
+            provider: { select: { id: true, fullName: true, companyProfile: true } },
+          },
+        },
         transfers: true,
       },
     })

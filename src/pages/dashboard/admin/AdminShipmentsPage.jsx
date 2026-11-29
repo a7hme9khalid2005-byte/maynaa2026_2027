@@ -28,139 +28,11 @@ import {
   X
 } from 'lucide-react'
 
-// Initial Shipments Data matching screenshot 1:1
-const _initialShipments = [
-  {
-    id: 'SHN-2026-884',
-    clientName: 'شركة النور للاستيراد',
-    transportType: 'بحري',
-    route: 'رياض - جدة',
-    status: 'مكتملة',
-    statusBg: '#E6F9F0',
-    statusColor: '#009F65',
-    createdAt: '2026/9/12 - 12:30 PM',
-    carrier: 'شركة أساطيل الخليج',
-    notes: 'تم تسليم الشحنة في ميناء جدة الإسلامي بنجاح'
-  },
-  {
-    id: 'SHN-2026-756',
-    clientName: 'مؤسسة الرواد التجارية',
-    transportType: 'بري',
-    route: 'جدة - الدمام',
-    status: 'تحت المراجعة',
-    statusBg: '#FFF4E8',
-    statusColor: '#EA580C',
-    createdAt: '2026/8/20 - 1:20 PM',
-    carrier: 'شركة المشرق للنقل',
-    notes: 'في انتظار تأكيد الفحص الدوري للشاحنة'
-  },
-  {
-    id: 'SHN-2026-901',
-    clientName: 'شركة التقنية الحديثة',
-    transportType: 'جوي',
-    route: 'شنغهاي - ابوظبي',
-    status: 'في التخليص الجمركي',
-    statusBg: '#E0F2FE',
-    statusColor: '#0284C7',
-    createdAt: '2026/10/18 - 2:40 PM',
-    carrier: 'طيران الخليج للشحن',
-    notes: 'إجراءات التخليص بمطار أبوظبي الدولي جارية'
-  },
-  {
-    id: 'SHN-2026-867',
-    clientName: 'المجموعة الإيطالية للتجارة',
-    transportType: 'بحري',
-    route: 'ميلانو - الدمام',
-    status: 'متأخرة',
-    statusBg: '#FEEAEA',
-    statusColor: '#DC2626',
-    createdAt: '2026/11/20 - 9:22 PM',
-    carrier: 'الخطوط الملاحية العالمية',
-    notes: 'تأخر الإبحار بسبب الأحوال الجوية في البحر المتوسط'
-  },
-  {
-    id: 'SHN-2026-903',
-    clientName: 'شركة البصائر للتوزيع',
-    transportType: 'بري',
-    route: 'الرياض - دبي',
-    status: 'مكتملة',
-    statusBg: '#E6F9F0',
-    statusColor: '#009F65',
-    createdAt: '2026/11/8 - 10:40 PM',
-    carrier: 'شركة النخبة للنقل',
-    notes: 'تمت الرحلة وفق الجدول الزمني المحدد'
-  },
-  {
-    id: 'SHN-2026-912',
-    clientName: 'شركة الرافدين للتوريدات',
-    transportType: 'جوي',
-    route: 'جبل علي - الرياض',
-    status: 'تحت المراجعة',
-    statusBg: '#FFF4E8',
-    statusColor: '#EA580C',
-    createdAt: '2026/7/8 - 10:20 PM',
-    carrier: 'أجنحة الشحن السريع',
-    notes: 'مراجعة أوراق المنشأ والفاتورة الجمركية'
-  },
-  {
-    id: 'SHN-2026-966',
-    clientName: 'شركة المشرق للنقل',
-    transportType: 'بحري',
-    route: 'أبو ظبي - جدة',
-    status: 'تحت المراجعة',
-    statusBg: '#FFF4E8',
-    statusColor: '#EA580C',
-    createdAt: '2026/8/9 - 12:20 PM',
-    carrier: 'شركة النخبة للنقل',
-    notes: 'تحت المراقبة التشغيلية لمتابعة مسار الرحلة'
-  },
-  {
-    id: 'SHN-2026-812',
-    clientName: 'العربية الدولية للتجارة',
-    transportType: 'بري',
-    route: 'عمان - دبي',
-    status: 'مكتملة',
-    statusBg: '#E6F9F0',
-    statusColor: '#009F65',
-    createdAt: '2026/7/24 - 2:30 PM',
-    carrier: 'الناقل العربي المشترك',
-    notes: 'تم التسليم وتوقيع إيصال الاستلام الرقمي'
-  }
-]
-
-// Audit Trail Data matching screenshot 1:1
-const initialAuditTrail = [
-  {
-    id: 1,
-    details: 'تم تغيير الحالة إلى: مكتملة',
-    performedBy: 'أحمد المدير العام',
-    event: 'تغيير الحالة',
-    dateTime: '2026/8/2 - 1:40 PM',
-    colorDot: 'bg-[#009F65]'
-  },
-  {
-    id: 2,
-    details: 'تم إضافة الملاحظة: تم إنهاء إجراءات التخليص',
-    performedBy: 'محمد وليد',
-    event: 'ملاحظة',
-    dateTime: '2026/1/9 - 10:40 PM',
-    colorDot: 'bg-[#0284C7]'
-  },
-  {
-    id: 3,
-    details: 'تم تحديث المسار إلى: الجدة',
-    performedBy: 'سارة حسن',
-    event: 'تحديث المسار',
-    dateTime: '2026/9/8 - 9:40 PM',
-    colorDot: 'bg-gray-500'
-  }
-]
-
 export default function AdminShipmentsPage() {
   const [shipments, setShipments] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedShipment, setSelectedShipment] = useState(null)
-  const [auditTrail, setAuditTrail] = useState(initialAuditTrail)
+  const [auditTrail, setAuditTrail] = useState([])
   const [loading, setLoading] = useState(true)
 
   // قراءة كافة شحنات المنصة من قاعدة البيانات مباشرة
@@ -1033,34 +905,43 @@ export default function AdminShipmentsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50 font-medium">
-                  {auditTrail.map((log) => (
-                    <tr key={log.id} className="hover:bg-gray-50/50 transition-colors">
-                      {/* التفاصيل */}
-                      <td className="py-3.5 text-gray-700 font-medium text-right">
-                        {log.details}
-                      </td>
-
-                      {/* من قام بالإجراء */}
-                      <td className="py-3.5 text-[#011222] font-bold text-center">
-                        {log.performedBy}
-                      </td>
-
-                      {/* الحدث */}
-                      <td className="py-3.5 text-gray-600 font-bold text-center">
-                        {log.event}
-                      </td>
-
-                      {/* التاريخ و الوقت */}
-                      <td className="py-3.5 font-mono text-gray-500 text-center">
-                        {log.dateTime}
-                      </td>
-
-                      {/* Status Dot */}
-                      <td className="py-3.5 text-center">
-                        <span className={`w-2.5 h-2.5 rounded-full inline-block ${log.colorDot}`} />
+                  {auditTrail.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-gray-400">
+                        <Clock className="w-6 h-6 mx-auto mb-1 opacity-40 text-gray-400" />
+                        <p className="font-bold text-xs">لا يوجد سجل تدقيق للشحنة المحددة حالياً</p>
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    auditTrail.map((log) => (
+                      <tr key={log.id} className="hover:bg-gray-50/50 transition-colors">
+                        {/* التفاصيل */}
+                        <td className="py-3.5 text-gray-700 font-medium text-right">
+                          {log.details}
+                        </td>
+
+                        {/* من قام بالإجراء */}
+                        <td className="py-3.5 text-[#011222] font-bold text-center">
+                          {log.performedBy}
+                        </td>
+
+                        {/* الحدث */}
+                        <td className="py-3.5 text-gray-600 font-bold text-center">
+                          {log.event}
+                        </td>
+
+                        {/* التاريخ و الوقت */}
+                        <td className="py-3.5 font-mono text-gray-500 text-center">
+                          {log.dateTime}
+                        </td>
+
+                        {/* Status Dot */}
+                        <td className="py-3.5 text-center">
+                          <span className={`w-2.5 h-2.5 rounded-full inline-block ${log.colorDot}`} />
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

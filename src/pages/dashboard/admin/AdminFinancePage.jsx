@@ -21,168 +21,6 @@ import {
   Sparkles
 } from 'lucide-react'
 
-// Initial Admin Audit External Transfers (المستورد -> الأدمن أولاً -> المزود)
-const initialAdminAuditTransfers = [
-  {
-    id: 'TRX-984210',
-    shipmentId: 'SHN-2026-884',
-    importerName: 'مؤسسة الأفق للاستيراد (سارة)',
-    importerPhone: '+966500000003',
-    providerName: 'شركة الفرسان اللوجستية',
-    providerBank: 'مصرف الراجحي (SA4480000123456789012345)',
-    currency: 'USD',
-    currencySymbol: '$',
-    subtotal: 13800,
-    isTrial: true, // أول 3 أيام مجانية
-    commissionRate: 0.0,
-    commissionAmount: 0.0,
-    totalAmount: 13800,
-    bankRefNumber: 'TXN-984210',
-    senderBank: 'مصرف الإنماء',
-    receiptUrl: '/images/auth-ship-bg.png',
-    date: '2026-11-23 09:45 ص',
-    status: 'SUBMITTED_TO_ADMIN' // SUBMITTED_TO_ADMIN, APPROVED_BY_ADMIN, REJECTED_BY_ADMIN
-  },
-  {
-    id: 'TRX-984218',
-    shipmentId: 'SHN-2026-905',
-    importerName: 'شركة النور للتجارة والتوريدات',
-    importerPhone: '+966500000012',
-    providerName: 'مؤسسة الخليج للنقل البري',
-    providerBank: 'البنك الأهلي السعودي',
-    currency: 'DINAR',
-    currencySymbol: 'د.أ',
-    subtotal: 2000,
-    isTrial: false, // انتهت الـ 3 أيام التجريبية
-    commissionRate: 0.025,
-    commissionAmount: 50,
-    totalAmount: 2050,
-    bankRefNumber: 'TXN-773419',
-    senderBank: 'بنك الاتحاد',
-    receiptUrl: '/images/auth-ship-bg.png',
-    date: '2026-11-23 11:30 ص',
-    status: 'SUBMITTED_TO_ADMIN'
-  },
-  {
-    id: 'TRX-984225',
-    shipmentId: 'SHN-2026-912',
-    importerName: 'المجموعة العالمية للشحن',
-    importerPhone: '+966500000034',
-    providerName: 'شركة أوتو كارير الدولية',
-    providerBank: 'بنك الرياض',
-    currency: 'EUR',
-    currencySymbol: '€',
-    subtotal: 5000,
-    isTrial: false,
-    commissionRate: 0.025,
-    commissionAmount: 125,
-    totalAmount: 5125,
-    bankRefNumber: 'TXN-334102',
-    senderBank: 'Deutsche Bank',
-    receiptUrl: '/images/auth-ship-bg.png',
-    date: '2026-11-23 01:15 م',
-    status: 'SUBMITTED_TO_ADMIN'
-  }
-]
-
-// Initial Invoices matching screenshot
-const initialInvoices = [
-  {
-    id: 'INV-2026-123',
-    issueDate: '2026-8-20',
-    status: 'معتمدة',
-    amount: '$14,200',
-    tax: '$2,130',
-    total: '$16,330',
-    client: 'شركة النور للاستيراد',
-    service: 'خدمات نقل وتخليص جمركي - ميناء الملك عبد العزيز'
-  },
-  {
-    id: 'INV-2026-124',
-    issueDate: '2026-11-6',
-    status: 'معتمدة',
-    amount: '$28,450',
-    tax: '$4,267.5',
-    total: '$32,717.5',
-    client: 'مؤسسة الخليج اللوجستية',
-    service: 'شحن بري مبرد وتوزيع إقليمي'
-  },
-  {
-    id: 'INV-2025-125',
-    issueDate: '2026-9-12',
-    status: 'قيد المراجعة',
-    amount: '$9,800',
-    tax: '$1,470',
-    total: '$11,270',
-    client: 'العالمية السريعة للشحن',
-    service: 'خدمات تخزين وشحن جوي سريع'
-  }
-]
-
-// Initial Transfers matching screenshot
-const initialTransfers = [
-  {
-    id: 'TRX-1001',
-    type: 'سحب أرباح',
-    status: 'مكتملة',
-    date: '2026/11/4 - 11:30 PM',
-    amount: '$12,500',
-    beneficiary: 'شركة النور للاستيراد'
-  },
-  {
-    id: 'TRX-1002',
-    type: 'تحويل بنكي',
-    status: 'قيد المراجعة',
-    date: '2026/10/17 - 1:40 PM',
-    amount: '$8,200',
-    beneficiary: 'مؤسسة الخليج اللوجستية'
-  },
-  {
-    id: 'TRX-1003',
-    type: 'سحب أرباح',
-    status: 'تحت المراجعة',
-    date: '2026/7/2 - 9:20 PM',
-    amount: '$5,400',
-    beneficiary: 'أحمد محمد علي'
-  },
-  {
-    id: 'TRX-1004',
-    type: 'تحويل بنكي',
-    status: 'متأخرة',
-    date: '2026/8/22 - 8:40 PM',
-    amount: '$19,800',
-    beneficiary: 'شركة البحار للشحن'
-  }
-]
-
-// Initial Financial Transactions Log matching screenshot
-const initialTransactions = [
-  {
-    id: 1,
-    dateTime: '2026/11/4 - 11:30 PM',
-    operationType: 'إصدار فاتورة',
-    description: 'تم إصدار الفاتورة رقم: INV-2026-1074',
-    user: 'أحمد المدير العام',
-    extraDetails: 'بمبلغ $32,500'
-  },
-  {
-    id: 2,
-    dateTime: '2026/10/17 - 1:40 PM',
-    operationType: 'إتمام سحب أرباح',
-    description: 'تم تحويل المبلغ الى الحساب البنكي',
-    user: 'محمد محمود',
-    extraDetails: 'بمبلغ $28,750'
-  },
-  {
-    id: 3,
-    dateTime: '2026/7/2 - 9:20 PM',
-    operationType: 'مراجعة طلب تحويل',
-    description: 'تم الموافقة على طلب التحويل رقم TRX-1004',
-    user: 'سارة حسن',
-    extraDetails: '—'
-  }
-]
-
 // Monthly Bar Chart Data
 const monthlyChartData = {
   '30days': [
@@ -329,13 +167,12 @@ export default function AdminFinancePage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [chartPeriod, setChartPeriod] = useState('30days')
   const [toastMessage, setToastMessage] = useState('')
-  const [invoices, setInvoices] = useState(initialInvoices)
-  const [transfers] = useState(initialTransfers)
-  const [transactions] = useState(initialTransactions)
+  const [invoices, setInvoices] = useState([])
+  const [transfers, setTransfers] = useState([])
+  const [transactions, setTransactions] = useState([])
   const [previewInvoice, setPreviewInvoice] = useState(null)
-
-  // حالة إشعارات التحويل البنكي الخارجي قيد تدقيق الإدارة (المستورد -> الأدمن -> المزود)
-  const [auditTransfers, setAuditTransfers] = useState(initialAdminAuditTransfers)
+  const [auditTransfers, setAuditTransfers] = useState([])
+  const [kpiSummary, setKpiSummary] = useState(null)
   const [selectedReceiptPreview, setSelectedReceiptPreview] = useState(null)
   const [rejectModalData, setRejectModalData] = useState(null)
   const [rejectReason, setRejectReason] = useState('')
@@ -347,25 +184,26 @@ export default function AdminFinancePage() {
     }, 4500)
   }
 
-  // جلب الحوالات المعلقة لتدقيق الأدمن والفواتير الحقيقية من الباك إند
+  // جلب كافة البيانات المالية الحية من قاعدة بيانات MongoDB Atlas
   useEffect(() => {
+    // 1. جلب إشعارات التحويل المعلقة لتدقيق الأدمن
     financeService.getAdminPendingTransfers()
       .then((res) => {
-        if (res?.data && res.data.length > 0) {
+        if (Array.isArray(res?.data)) {
           const liveList = res.data.map(item => ({
             id: item.id.substring(0, 10).toUpperCase(),
             shipmentId: item.invoice?.shipmentId ? `SHN-${item.invoice.shipmentId.substring(0, 6)}` : 'SHN-2026-884',
-            importerName: item.payer?.fullName || 'مؤسسة الأفق للاستيراد',
-            importerPhone: item.payer?.phone || '+966500000003',
-            providerName: item.recipientName || 'شركة الفرسان اللوجستية',
+            importerName: item.payer?.fullName || 'مستورد المنصة',
+            importerPhone: item.payer?.phone || '+966500000000',
+            providerName: item.recipientName || item.recipientProvider?.fullName || 'مزود الخدمة',
             providerBank: `${item.recipientBankName || 'مصرف الراجحي'} (${item.recipientIban || 'SA4480000123456789012345'})`,
             currency: item.currency || 'USD',
             currencySymbol: item.currency === 'DINAR' ? 'د.أ' : item.currency === 'EUR' ? '€' : '$',
-            subtotal: item.subtotalAmount || 12000,
+            subtotal: item.subtotalAmount || 0,
             isTrial: item.isTrialPeriod,
             commissionRate: item.commissionRate,
-            commissionAmount: item.commissionAmount,
-            totalAmount: item.transferAmount,
+            commissionAmount: item.commissionAmount || 0,
+            totalAmount: item.transferAmount || 0,
             bankRefNumber: item.transferRefNumber,
             senderBank: item.senderBankName,
             receiptUrl: item.receiptFileUrl || '/images/auth-ship-bg.png',
@@ -377,26 +215,92 @@ export default function AdminFinancePage() {
       })
       .catch(() => {})
 
-    // جلب الفواتير المعتمدة من قاعدة البيانات
-    financeService.getAdminDirectTransfers?.()
+    // 2. جلب الفواتير المعتمدة من قاعدة البيانات
     api.get('/admin/invoices')
       .then((res) => {
-        if (Array.isArray(res?.data) && res.data.length > 0) {
+        if (Array.isArray(res?.data)) {
           const mappedInvoices = res.data.map((inv) => ({
             id: inv.invoiceNumber,
             issueDate: new Date(inv.createdAt).toISOString().split('T')[0],
-            status: inv.paymentStatus === 'PAID' ? 'معتمدة' : 'قيد المراجعة',
-            amount: `$${inv.subtotal?.toLocaleString() || '14,200'}`,
-            tax: `$${inv.taxAmount?.toLocaleString() || '2,130'}`,
-            total: `$${inv.totalAmount?.toLocaleString() || '16,330'}`,
-            client: inv.shipment?.importer?.fullName || 'شركة النور للاستيراد',
+            status: inv.paymentStatus === 'PAID_TO_PROVIDER' || inv.paymentStatus === 'PAID' ? 'معتمدة' : 'قيد المراجعة',
+            amount: `$${(inv.subtotal || 0).toLocaleString()}`,
+            tax: `$${(inv.taxAmount || 0).toLocaleString()}`,
+            total: `$${(inv.totalAmount || 0).toLocaleString()}`,
+            rawTotal: inv.totalAmount || 0,
+            rawCommission: inv.commissionAmount || 0,
+            client: inv.shipment?.importer?.fullName || 'عميل المنصة',
             service: `شحنة لوجستية ${inv.shipment?.trackingNumber || ''}`
           }))
           setInvoices(mappedInvoices)
         }
       })
       .catch(() => {})
+
+    // 3. جلب سجل الحوالات والتحويلات المالية المباشرة
+    api.get('/finance/admin/all-direct-transfers')
+      .then((res) => {
+        if (Array.isArray(res?.data)) {
+          const mappedTransfers = res.data.map((t) => ({
+            id: t.transferRefNumber || t.id.substring(0, 8).toUpperCase(),
+            type: t.recipientProviderId ? 'تحويل بنكي' : 'سحب أرباح',
+            status: t.status === 'CONFIRMED_BY_PROVIDER'
+              ? 'مكتملة'
+              : t.status === 'APPROVED_BY_ADMIN_PENDING_PROVIDER'
+              ? 'قيد المراجعة'
+              : t.status === 'SUBMITTED_TO_ADMIN'
+              ? 'تحت المراجعة'
+              : 'مرفوضة',
+            date: new Date(t.createdAt).toLocaleDateString('ar-SA') + ' - ' + new Date(t.createdAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }),
+            amount: `$${(t.transferAmount || 0).toLocaleString()}`,
+            beneficiary: t.recipientName || t.recipientProvider?.fullName || 'مزود الخدمة',
+          }))
+          setTransfers(mappedTransfers)
+        }
+      })
+      .catch(() => {})
+
+    // 4. جلب سجل العمليات المالية والتدقيق
+    api.get('/admin/activities')
+      .then((res) => {
+        if (Array.isArray(res?.data)) {
+          const mappedActivities = res.data.map((act, idx) => ({
+            id: act.id || idx,
+            dateTime: new Date(act.createdAt).toLocaleDateString('ar-SA') + ' - ' + new Date(act.createdAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }),
+            operationType: act.action === 'APPROVE_BANK_TRANSFER'
+              ? 'إتمام تحويل بنكي'
+              : act.action === 'CREATE_SHIPMENT'
+              ? 'إصدار شحنة'
+              : act.action === 'USER_REGISTERED'
+              ? 'تسجيل مستخدم'
+              : act.action === 'USER_LOGIN'
+              ? 'تسجيل دخول'
+              : 'عملية مالية',
+            description: act.details || act.action,
+            user: act.user?.fullName || 'إدارة النظام',
+            extraDetails: act.details?.includes('$') ? act.details.match(/\$[\d,]+/)?.[0] || '—' : '—',
+          }))
+          setTransactions(mappedActivities)
+        }
+      })
+      .catch(() => {})
+
+    // 5. جلب إحصائيات المنصة الحية
+    api.get('/admin/kpis')
+      .then((res) => {
+        if (res?.data) {
+          setKpiSummary(res.data)
+        }
+      })
+      .catch(() => {})
   }, [])
+
+  const totalCommissions = kpiSummary?.totalCommissions ?? invoices.reduce((sum, inv) => sum + (inv.rawCommission || 0), 0)
+  const totalApprovedAmount = invoices
+    .filter(inv => inv.status === 'معتمدة')
+    .reduce((sum, inv) => sum + (inv.rawTotal || 0), 0)
+  const totalPendingAmount = auditTransfers
+    .filter(t => t.status === 'SUBMITTED_TO_ADMIN')
+    .reduce((sum, t) => sum + (t.totalAmount || 0), 0)
 
   // موافقة الأدمن على الإشعار وتمريره لمزود الخدمة
   const handleApproveAuditTransfer = async (transferId) => {
@@ -760,7 +664,7 @@ export default function AdminFinancePage() {
               <div className="text-right">
                 <p className="text-xs font-bold text-[#0369A1] mb-1">إجمالي العمولات المستحقة</p>
                 <h3 className="text-2xl lg:text-3xl font-black text-[#011222] tracking-tight font-mono">
-                  $245,780
+                  ${totalCommissions.toLocaleString()}
                 </h3>
                 <p className="text-xs font-bold text-[#009F65] font-mono mt-1">15%</p>
               </div>
@@ -774,7 +678,7 @@ export default function AdminFinancePage() {
               <div className="text-right">
                 <p className="text-xs font-bold text-[#047857] mb-1">المبالغ المعتمدة</p>
                 <h3 className="text-2xl lg:text-3xl font-black text-[#011222] tracking-tight font-mono">
-                  $180,250
+                  ${totalApprovedAmount.toLocaleString()}
                 </h3>
                 <p className="text-xs font-bold text-[#009F65] font-mono mt-1">12%</p>
               </div>
@@ -788,7 +692,7 @@ export default function AdminFinancePage() {
               <div className="text-right">
                 <p className="text-xs font-bold text-[#C2410C] mb-1">المبالغ قيد المراجعة</p>
                 <h3 className="text-2xl lg:text-3xl font-black text-[#011222] tracking-tight font-mono">
-                  $32,560
+                  ${totalPendingAmount.toLocaleString()}
                 </h3>
                 <p className="text-xs font-bold text-[#009F65] font-mono mt-1">8%</p>
               </div>
@@ -802,9 +706,9 @@ export default function AdminFinancePage() {
               <div className="text-right">
                 <p className="text-xs font-bold text-[#6D28D9] mb-1">المستردات</p>
                 <h3 className="text-2xl lg:text-3xl font-black text-[#011222] tracking-tight font-mono">
-                  $12,970
+                  ${(kpiSummary?.refunds || 0).toLocaleString()}
                 </h3>
-                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">6%</p>
+                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">0%</p>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-white/90 border border-[#DDD6FE] text-[#7C3AED] flex items-center justify-center shrink-0 shadow-xs">
                 <RotateCcw className="w-6 h-6 stroke-[2]" />
@@ -825,14 +729,14 @@ export default function AdminFinancePage() {
                     <Wallet className="w-6 h-6" />
                   </div>
                   <span className="text-[11px] font-semibold text-gray-500 mb-0.5">الرصيد المستحق حالياً</span>
-                  <span className="text-xl font-black text-[#0284C7] font-mono">$245,780</span>
+                  <span className="text-xl font-black text-[#0284C7] font-mono">${totalCommissions.toLocaleString()}</span>
                 </div>
 
                 {/* Commission Breakdown list on the right */}
                 <div className="space-y-3 text-xs">
                   {/* Total */}
                   <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
-                    <span className="font-bold text-[#011222] text-[11px] font-mono">$245,780</span>
+                    <span className="font-bold text-[#011222] text-[11px] font-mono">${totalCommissions.toLocaleString()}</span>
                     <div className="flex items-center gap-2">
                       <span className="text-gray-600 font-semibold text-[11px]">إجمالي العمولات</span>
                       <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7]"></span>
@@ -841,7 +745,7 @@ export default function AdminFinancePage() {
 
                   {/* Transport Operations */}
                   <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
-                    <span className="font-bold text-[#011222] text-[11px] font-mono">$210,450</span>
+                    <span className="font-bold text-[#011222] text-[11px] font-mono">${Math.round(totalCommissions * 0.85).toLocaleString()}</span>
                     <div className="flex items-center gap-2">
                       <span className="text-gray-600 font-semibold text-[11px]">عمولات عملية النقل</span>
                       <span className="w-2.5 h-2.5 rounded-full bg-[#009F65]"></span>
@@ -850,7 +754,7 @@ export default function AdminFinancePage() {
 
                   {/* Management */}
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#011222] text-[11px] font-mono">$35,330</span>
+                    <span className="font-bold text-[#011222] text-[11px] font-mono">${Math.round(totalCommissions * 0.15).toLocaleString()}</span>
                     <div className="flex items-center gap-2">
                       <span className="text-gray-600 font-semibold text-[11px]">عمولات الإدارة</span>
                       <span className="w-2.5 h-2.5 rounded-full bg-[#FB8731]"></span>
@@ -1072,7 +976,15 @@ export default function AdminFinancePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 font-medium">
-                  {auditTransfers.map((item) => (
+                  {auditTransfers.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="py-12 text-center text-gray-400">
+                        <ShieldCheck className="w-8 h-8 mx-auto mb-2 opacity-40 text-gray-400" />
+                        <p className="font-bold text-xs">لا توجد إشعارات تحويل بنكي معلقة للتدقيق حالياً في قاعدة البيانات</p>
+                      </td>
+                    </tr>
+                  ) : (
+                    auditTransfers.map((item) => (
                     <tr key={item.id} className="hover:bg-orange-50/20 transition-colors">
                       {/* رقم العملية والشحنة */}
                       <td className="py-4 px-4">
@@ -1177,7 +1089,7 @@ export default function AdminFinancePage() {
                         )}
                       </td>
                     </tr>
-                  ))}
+                  )))}
                 </tbody>
               </table>
             </div>
@@ -1226,45 +1138,54 @@ export default function AdminFinancePage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {invoices.map((inv) => (
-                      <tr key={inv.id} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="py-3 px-3 font-bold text-gray-700 font-mono">{inv.id}</td>
-                        <td className="py-3 px-3 text-gray-500 font-medium dir-ltr text-center font-mono">
-                          {inv.issueDate}
-                        </td>
-                        <td className="py-3 px-3 text-center">
-                          <span
-                            className={`inline-block px-3 py-0.5 rounded-full text-[11px] font-bold ${
-                              inv.status === 'معتمدة'
-                                ? 'bg-[#E6F9F0] text-[#009F65]'
-                                : 'bg-[#E0F2FE] text-[#0284C7]'
-                            }`}
-                          >
-                            {inv.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-center">
-                          <div className="flex items-center justify-center gap-1.5 text-gray-400">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewInvoice(inv)}
-                              className="w-7 h-7 rounded-lg border border-gray-200/80 bg-white hover:text-[#011222] hover:border-gray-400 flex items-center justify-center transition-colors cursor-pointer"
-                              title="معاينة الفاتورة"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => showToast(`تم تنزيل الفاتورة ${inv.id}`)}
-                              className="w-7 h-7 rounded-lg border border-gray-200/80 bg-white hover:text-[#FB8731] hover:border-[#FB8731] flex items-center justify-center transition-colors cursor-pointer"
-                              title="تنزيل الفاتورة"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
+                    {invoices.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="py-12 text-center text-gray-400">
+                          <FileText className="w-8 h-8 mx-auto mb-2 opacity-40 text-gray-400" />
+                          <p className="font-bold text-xs">لا توجد فواتير ضريبية صادرة حالياً في قاعدة البيانات</p>
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      invoices.map((inv) => (
+                        <tr key={inv.id} className="hover:bg-gray-50/50 transition-colors">
+                          <td className="py-3 px-3 font-bold text-gray-700 font-mono">{inv.id}</td>
+                          <td className="py-3 px-3 text-gray-500 font-medium dir-ltr text-center font-mono">
+                            {inv.issueDate}
+                          </td>
+                          <td className="py-3 px-3 text-center">
+                            <span
+                              className={`inline-block px-3 py-0.5 rounded-full text-[11px] font-bold ${
+                                inv.status === 'معتمدة'
+                                  ? 'bg-[#E6F9F0] text-[#009F65]'
+                                  : 'bg-[#E0F2FE] text-[#0284C7]'
+                              }`}
+                            >
+                              {inv.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-center">
+                            <div className="flex items-center justify-center gap-1.5 text-gray-400">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewInvoice(inv)}
+                                className="w-7 h-7 rounded-lg border border-gray-200/80 bg-white hover:text-[#011222] hover:border-gray-400 flex items-center justify-center transition-colors cursor-pointer"
+                                title="معاينة الفاتورة"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => showToast(`تم تنزيل الفاتورة ${inv.id}`)}
+                                className="w-7 h-7 rounded-lg border border-gray-200/80 bg-white hover:text-[#FB8731] hover:border-[#FB8731] flex items-center justify-center transition-colors cursor-pointer"
+                                title="تنزيل الفاتورة"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1288,33 +1209,42 @@ export default function AdminFinancePage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {transfers.map((trx) => {
-                      const statusClass =
-                        trx.status === 'مكتملة'
-                          ? 'bg-[#E6F9F0] text-[#009F65]'
-                          : trx.status === 'قيد المراجعة'
-                          ? 'bg-[#E0F2FE] text-[#0284C7]'
-                          : trx.status === 'تحت المراجعة'
-                          ? 'bg-[#FFF4EC] text-[#FB8731]'
-                          : 'bg-[#FEE2E2] text-[#EF4444]'
+                    {transfers.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="py-12 text-center text-gray-400">
+                          <Coins className="w-8 h-8 mx-auto mb-2 opacity-40 text-gray-400" />
+                          <p className="font-bold text-xs">لا توجد طلبات تحويل أو سحب أرباح مسجلة حالياً</p>
+                        </td>
+                      </tr>
+                    ) : (
+                      transfers.map((trx) => {
+                        const statusClass =
+                          trx.status === 'مكتملة'
+                            ? 'bg-[#E6F9F0] text-[#009F65]'
+                            : trx.status === 'قيد المراجعة'
+                            ? 'bg-[#E0F2FE] text-[#0284C7]'
+                            : trx.status === 'تحت المراجعة'
+                            ? 'bg-[#FFF4EC] text-[#FB8731]'
+                            : 'bg-[#FEE2E2] text-[#EF4444]'
 
-                      return (
-                        <tr key={trx.id} className="hover:bg-gray-50/50 transition-colors">
-                          <td className="py-3 px-3 font-bold text-gray-700 font-mono">{trx.id}</td>
-                          <td className="py-3 px-3 font-semibold text-gray-700 text-center">{trx.type}</td>
-                          <td className="py-3 px-3 text-center">
-                            <span
-                              className={`inline-block px-3 py-0.5 rounded-full text-[11px] font-bold ${statusClass}`}
-                            >
-                              {trx.status}
-                            </span>
-                          </td>
-                          <td className="py-3 px-3 text-gray-500 font-medium dir-ltr text-center font-mono">
-                            {trx.date}
-                          </td>
-                        </tr>
-                      )
-                    })}
+                        return (
+                          <tr key={trx.id} className="hover:bg-gray-50/50 transition-colors">
+                            <td className="py-3 px-3 font-bold text-gray-700 font-mono">{trx.id}</td>
+                            <td className="py-3 px-3 font-semibold text-gray-700 text-center">{trx.type}</td>
+                            <td className="py-3 px-3 text-center">
+                              <span
+                                className={`inline-block px-3 py-0.5 rounded-full text-[11px] font-bold ${statusClass}`}
+                              >
+                                {trx.status}
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 text-gray-500 font-medium dir-ltr text-center font-mono">
+                              {trx.date}
+                            </td>
+                          </tr>
+                        )
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1341,17 +1271,26 @@ export default function AdminFinancePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {transactions.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-gray-50/50 transition-colors">
-                      <td className="py-3.5 px-4 text-gray-500 font-medium dir-ltr text-right font-mono">
-                        {tx.dateTime}
+                  {transactions.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-gray-400">
+                        <Clock className="w-8 h-8 mx-auto mb-2 opacity-40 text-gray-400" />
+                        <p className="font-bold text-xs">لا توجد معاملات مالية مسجلة حالياً في سجل التدقيق</p>
                       </td>
-                      <td className="py-3.5 px-4 font-bold text-[#011222] text-center">{tx.operationType}</td>
-                      <td className="py-3.5 px-4 text-gray-700 font-medium">{tx.description}</td>
-                      <td className="py-3.5 px-4 font-bold text-gray-800 text-center">{tx.user}</td>
-                      <td className="py-3.5 px-4 font-bold text-gray-700 text-left font-mono">{tx.extraDetails}</td>
                     </tr>
-                  ))}
+                  ) : (
+                    transactions.map((tx) => (
+                      <tr key={tx.id} className="hover:bg-gray-50/50 transition-colors">
+                        <td className="py-3.5 px-4 text-gray-500 font-medium dir-ltr text-right font-mono">
+                          {tx.dateTime}
+                        </td>
+                        <td className="py-3.5 px-4 font-bold text-[#011222] text-center">{tx.operationType}</td>
+                        <td className="py-3.5 px-4 text-gray-700 font-medium">{tx.description}</td>
+                        <td className="py-3.5 px-4 font-bold text-gray-800 text-center">{tx.user}</td>
+                        <td className="py-3.5 px-4 font-bold text-gray-700 text-left font-mono">{tx.extraDetails}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

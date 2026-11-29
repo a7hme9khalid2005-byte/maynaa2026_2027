@@ -19,24 +19,8 @@ import {
   Check
 } from 'lucide-react'
 
-// Mock Fleet List matching screenshot 1:1
-const initialFleet = [
-  {
-    id: 'SHN-2026-884',
-    truckId: 'TRK-104',
-    status: 'متحركة',
-    statusBg: '#E6F9F0',
-    statusColor: '#009F65',
-    city: 'جدة',
-    speed: 85,
-    time: '12:46 PM',
-    driver: 'محمد وليد',
-    driverPhone: '+966 50 847 2291',
-    route: 'ميناء جدة ➔ الرياض',
-    coords: { x: 195, y: 350 },
-    hasAlert: true,
-    alertType: 'temp'
-  },
+// Extended Fleet Alerts
+const _initialFleet = [
   {
     id: 'SHN-2026-966',
     truckId: 'TRK-315',
@@ -194,7 +178,7 @@ const initialFleet = [
 ]
 
 // Real-time Emergency Alerts matching screenshot 1:1 + Extended Fleet Alerts
-const FULL_EMERGENCY_ALERTS = [
+const _FULL_EMERGENCY_ALERTS = [
   {
     id: 1,
     truckIdRef: 'SHN-2026-902',
@@ -331,64 +315,62 @@ const FULL_EMERGENCY_ALERTS = [
 ]
 
 export default function AdminFleetPage() {
-  const [fleetList, setFleetList] = useState(initialFleet)
-  const [selectedTruck, setSelectedTruck] = useState(initialFleet[0])
+  const [fleetList, setFleetList] = useState([])
+  const [selectedTruck, setSelectedTruck] = useState(null)
   const [statusFilter, setStatusFilter] = useState('all') // 'all' | 'متحركة' | 'بانتظار التفتيش الجمركي' | 'استراحة نظامية' | 'معطلة'
   const [searchTerm, setSearchTerm] = useState('')
-  const [alerts, setAlerts] = useState(FULL_EMERGENCY_ALERTS)
+  const [alerts, setAlerts] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
   const mapSectionRef = useRef(null)
 
-  // قراءة شاحنات الأسطول الحية من قاعدة بيانات Supabase
+  // قراءة شاحنات الأسطول والتنبيهات الحية من قاعدة بيانات MongoDB الحية
   useEffect(() => {
-    api.get('/fleet/trucks')
-      .then((res) => {
-        if (Array.isArray(res?.data) && res.data.length > 0) {
-          const mapped = res.data.map((t) => ({
-            id: t.fleetCode || t.id,
-            truckId: t.fleetCode || 'TRK-100',
-            plateNumber: t.plateNumber || '1234 ABC',
-            driver: t.driver?.fullName || 'سائق معتمد',
-            city: t.currentCity || 'الرياض',
-            status: t.status === 'ON_DUTY' ? 'متحركة' : t.status === 'REST' ? 'استراحة نظامية' : t.status === 'MAINTENANCE' ? 'معطلة' : 'بانتظار التفتيش الجمركي',
-            statusBg: '#E8FAF0',
-            statusColor: '#009F65',
-            lat: t.lastLatitude || 24.7136,
-            lng: t.lastLongitude || 46.6753,
-            speed: t.lastSpeed ? `${t.lastSpeed} كم/س` : '80 كم/س',
-            temp: t.lastTemperature ? `${t.lastTemperature}°C` : '-18°C',
-          }))
-          setFleetList(mapped)
-          setSelectedTruck(mapped[0])
-        }
-      })
-      .catch(() => {})
+    Promise.all([
+      api.get('/fleet/trucks').catch(() => ({ data: [] })),
+      api.get('/fleet/alerts').catch(() => ({ data: [] }))
+    ]).then(([trucksRes, alertsRes]) => {
+      if (Array.isArray(trucksRes?.data)) {
+        const mapped = trucksRes.data.map((t) => ({
+          id: t.fleetCode || t.id,
+          truckId: t.fleetCode || 'TRK-100',
+          plateNumber: t.plateNumber || '1234 ABC',
+          driver: t.driver?.fullName || 'سائق معتمد',
+          city: t.currentCity || 'الرياض',
+          status: t.status === 'ON_DUTY' ? 'متحركة' : t.status === 'REST' ? 'استراحة نظامية' : t.status === 'MAINTENANCE' ? 'معطلة' : 'بانتظار التفتيش الجمركي',
+          statusBg: '#E8FAF0',
+          statusColor: '#009F65',
+          lat: t.lastLatitude || 24.7136,
+          lng: t.lastLongitude || 46.6753,
+          speed: t.lastSpeed ? `${t.lastSpeed} كم/س` : '80 كم/س',
+          temp: t.lastTemperature ? `${t.lastTemperature}°C` : '-18°C',
+        }))
+        setFleetList(mapped)
+        setSelectedTruck(mapped.length > 0 ? mapped[0] : null)
+      }
 
-    api.get('/fleet/alerts')
-      .then((res) => {
-        if (Array.isArray(res?.data) && res.data.length > 0) {
-          const mappedAlerts = res.data.map((al) => ({
-            id: al.id,
-            truckIdRef: al.truck?.fleetCode || 'TRK-104',
-            type: al.alertType?.toLowerCase().includes('temp') ? 'temp' : 'route',
-            typeTitle: al.title || 'تنبيه طوارئ',
-            shipment: `شاحنة رقم: ${al.truck?.fleetCode || 'TRK-104'}`,
-            truckNumber: al.truck?.fleetCode || 'TRK-104',
-            location: al.truck?.currentCity || 'الرياض - جدة',
-            time: 'منذ قليل',
-            severity: al.severity?.toLowerCase() === 'critical' ? 'critical' : 'warning',
-            severityLabel: al.severity || 'حرج',
-            status: al.isResolved ? 'resolved' : 'active',
-            bg: al.isResolved ? '#F0FDF4' : '#FFF1F2',
-            border: al.isResolved ? '#BBF7D0' : '#FDA4AF',
-            textColor: al.isResolved ? '#16A34A' : '#DC2626',
-            driver: al.truck?.driver?.fullName || 'محمد وليد',
-            driverPhone: al.truck?.driver?.phone || '+966 50 847 2291',
-            description: al.description || 'تنبيه طارئ من نظام المراقبة والتتبع'
-          }))
-          setAlerts(mappedAlerts)
-        }
-      })
-      .catch(() => {})
+      if (Array.isArray(alertsRes?.data)) {
+        const mappedAlerts = alertsRes.data.map((al) => ({
+          id: al.id,
+          truckIdRef: al.truck?.fleetCode || 'TRK-104',
+          type: al.alertType?.toLowerCase().includes('temp') ? 'temp' : 'route',
+          typeTitle: al.title || 'تنبيه طوارئ',
+          shipment: `شاحنة رقم: ${al.truck?.fleetCode || 'TRK-104'}`,
+          truckNumber: al.truck?.fleetCode || 'TRK-104',
+          location: al.truck?.currentCity || 'الرياض - جدة',
+          time: 'منذ قليل',
+          severity: al.severity?.toLowerCase() === 'critical' ? 'critical' : 'warning',
+          severityLabel: al.severity || 'حرج',
+          status: al.isResolved ? 'resolved' : 'active',
+          bg: al.isResolved ? '#F0FDF4' : '#FFF1F2',
+          border: al.isResolved ? '#BBF7D0' : '#FDA4AF',
+          textColor: al.isResolved ? '#16A34A' : '#DC2626',
+          driver: al.truck?.driver?.fullName || 'محمد وليد',
+          driverPhone: al.truck?.driver?.phone || '+966 50 847 2291',
+          description: al.description || 'تنبيه طارئ من نظام المراقبة والتتبع'
+        }))
+        setAlerts(mappedAlerts)
+      }
+    }).finally(() => setIsLoading(false))
   }, [])
 
   // Emergency Alerts Management State
@@ -704,7 +686,17 @@ export default function AdminFleetPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50 font-medium">
-                    {visibleTrucks.map((truck) => {
+                    {visibleTrucks.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-10 text-center text-gray-400">
+                          <Truck className="w-8 h-8 mx-auto mb-2 opacity-40 text-gray-400" />
+                          <p className="font-bold text-xs">
+                            {isLoading ? 'جاري تحميل الشاحنات من قاعدة البيانات...' : 'لا توجد شاحنات مسجلة في الأسطول حالياً'}
+                          </p>
+                        </td>
+                      </tr>
+                    ) : (
+                      visibleTrucks.map((truck) => {
                       const isSelected = selectedTruck?.id === truck.id
 
                       return (
@@ -766,7 +758,7 @@ export default function AdminFleetPage() {
                           </td>
                         </tr>
                       )
-                    })}
+                    }))}
                   </tbody>
                 </table>
               </div>

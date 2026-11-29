@@ -8,7 +8,7 @@ export default function DashboardHeader({
   searchPlaceholder = '....ابحث',
   children,
 }) {
-  const { openNotifications } = useNotifications()
+  const { openNotifications, unreadCount } = useNotifications()
   return (
     <header className="bg-white border-b border-[#E2E8F0] px-8 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-0 z-30 shadow-xs">
       {/* Title & Subtitle */}
@@ -46,7 +46,11 @@ export default function DashboardHeader({
           title="الإشعارات"
         >
           <Bell className="w-5 h-5 text-[#011222]" />
-          <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#FB8731] ring-2 ring-white"></span>
+          {unreadCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#FB8731] text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white font-mono">
+              {unreadCount}
+            </span>
+          )}
         </button>
       </div>
     </header>

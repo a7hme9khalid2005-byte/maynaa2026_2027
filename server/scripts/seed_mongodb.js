@@ -13,7 +13,7 @@ async function main() {
   console.log('🚀 Starting MongoDB Atlas Complete Seeding...')
 
   const salt = await bcrypt.genSalt(10)
-  const passwordHash = await bcrypt.hash('password123', salt)
+  const passwordHash = await bcrypt.hash('123456', salt)
 
   // 1. Platform Settings & Commission Policies
   const existingConfig = await prisma.platformConfig.findFirst()
@@ -72,6 +72,59 @@ async function main() {
 
   // 3. Official Demo and Real Users
   const usersToSeed = [
+    {
+      email: 'ahmed@meynaa.com',
+      phone: '+966500000000',
+      fullName: 'ahmed (المدير العام)',
+      role: 'SUPER_ADMIN',
+      status: 'ACTIVE',
+      company: {
+        companyNameAr: 'إدارة منصة ميناء اللوجستية',
+        crNumber: '1010000000',
+        vatNumber: '310245678900000',
+        businessSector: 'إدارة المنصات اللوجستية وتكنولوجيا سلاسل الإمداد',
+        headquarters: 'الرياض - المملكة العربية السعودية',
+        jobTitle: 'المدير العام التنفيذي',
+        isVerified: true,
+      },
+    },
+    {
+      email: 'ahmed1@meynaa.com',
+      phone: '+966500000002',
+      fullName: 'ahmed1 (مزود الخدمة)',
+      role: 'PROVIDER',
+      status: 'ACTIVE',
+      company: {
+        companyNameAr: 'مؤسسة أحمد الأولى للخدمات اللوجستية والنقل',
+        crNumber: '1010678999',
+        vatNumber: '310678912999903',
+        bankName: 'مصرف الراجحي',
+        ibanNumber: 'SA4480000123456789012345',
+        businessSector: 'النقل والشحن البري والبحري والتخليص الجمركي',
+        headquarters: 'جدة - المنطقة اللوجستية الحديثة',
+        jobTitle: 'مدير العمليات والشحن',
+        isVerified: true,
+      },
+    },
+    {
+      email: 'ahmed2@meynaa.com',
+      phone: '+966500000003',
+      fullName: 'ahmed2 (المستورد)',
+      role: 'IMPORTER',
+      status: 'ACTIVE',
+      company: {
+        companyNameAr: 'شركة أحمد للاستيراد والتوزيع التجاري',
+        crNumber: '1010894888',
+        vatNumber: '310894521888803',
+        bankName: 'البنك الأهلي السعودي',
+        ibanNumber: 'SA1210000554433221100998',
+        businessSector: 'استيراد المواد الصناعية وقطع الغيار والتجهيزات',
+        headquarters: 'الرياض - حي الملز التجاري',
+        jobTitle: 'مدير المشتريات واللوجستيات',
+        annualImport: '5.5M$',
+        isVerified: true,
+      },
+    },
     {
       email: 'admin@meynaa.com',
       phone: '+966500000001',
@@ -212,6 +265,23 @@ async function main() {
             : undefined,
         },
       })
+    } else {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash,
+          fullName: u.fullName,
+          role: u.role,
+          status: 'ACTIVE',
+        },
+      })
+      if (u.company) {
+        await prisma.companyProfile.upsert({
+          where: { userId: user.id },
+          create: { ...u.company, userId: user.id },
+          update: u.company,
+        })
+      }
     }
     usersMap[u.email] = user
   }
@@ -601,6 +671,110 @@ async function main() {
     await prisma.activityLog.create({ data: al })
   }
   console.log('✓ Seeded Activity Logs')
+
+  // 12. Live Notifications
+  const notificationsToSeed = [
+    {
+      title: 'تسجيل مستخدم جديد في المنصة',
+      message: 'انضم أحمد خالد (مستورد) بحساب تجاري جديد: ahmed2@meynaa.com',
+      type: 'REGISTRATION',
+      targetRole: 'SUPER_ADMIN',
+      link: '/admin/users',
+      isRead: false,
+    },
+    {
+      title: 'طلب تحويل بنكي جديد قيد المراجعة',
+      message: 'تم استلام إشعار تحويل بنكي بقيمة $13,800 للعملية TRX-984210',
+      type: 'PAYMENT',
+      targetRole: 'SUPER_ADMIN',
+      link: '/admin/finance',
+      isRead: false,
+    },
+    {
+      title: 'تنبيه أسطول: خروج شاحنة عن المسار',
+      message: 'الشاحنة TRK-902 انحرفت بمقدار 14 كم عن مسار طريق الرياض - جدة',
+      type: 'ALERT',
+      targetRole: 'SUPER_ADMIN',
+      link: '/admin/fleet',
+      isRead: false,
+    },
+    {
+      title: 'عرض سعر جديد متاح',
+      message: 'قدمت شركة خضير اللوجستية عرض سعر جديد لطلبك RFQ-2026-441 بقيمة $100,625',
+      type: 'RFQ',
+      targetRole: 'IMPORTER',
+      link: '/dashboard/rfq',
+      isRead: false,
+    },
+    {
+      title: 'تحديث حالة الشحنة',
+      message: 'شحنتك رقم SHN-2026-884 وصلت إلى ميناء جبل علي وهي قيد الإجراءات الجمركية',
+      type: 'SHIPMENT',
+      targetRole: 'IMPORTER',
+      link: '/dashboard/shipments',
+      isRead: true,
+    },
+    {
+      title: 'طلب تسعير جديد مناسب لأسطولك',
+      message: 'طلب تسعير جديد لشحن جوي عاجل من فرانكفورت إلى الرياض (RFQ-2026-445)',
+      type: 'RFQ',
+      targetRole: 'PROVIDER',
+      link: '/dashboard/rfq',
+      isRead: false,
+    },
+    {
+      title: 'تم اعتماد الحوالة البنكية',
+      message: 'تم تأكيد وصول مستحقات الشحنة SHN-2026-756 وتحويلها إلى حسابك البنكي المعتمد',
+      type: 'PAYMENT',
+      targetRole: 'PROVIDER',
+      link: '/dashboard/payments',
+      isRead: true,
+    },
+  ]
+
+  for (const n of notificationsToSeed) {
+    await prisma.notification.create({ data: n })
+  }
+  console.log('✓ Seeded Live Notifications')
+
+  // 13. Landed Cost Calculations
+  const calculationsToSeed = [
+    {
+      itemDescription: 'حاوية قطع غيار سيارات ومحركات كهربائية',
+      goodsValue: 45000,
+      freightCost: 4500,
+      insuranceCost: 500,
+      cifValue: 50000,
+      customsRate: 5.0,
+      customsDuty: 2500,
+      portHandlingFee: 1200,
+      clearanceFee: 800,
+      vatRate: 15.0,
+      vatAmount: 8175,
+      totalLandedCost: 62675,
+      currency: 'USD',
+    },
+    {
+      itemDescription: 'معدات اتصالات وأجهزة راوتر شبكات',
+      goodsValue: 28000,
+      freightCost: 2800,
+      insuranceCost: 350,
+      cifValue: 31150,
+      customsRate: 5.0,
+      customsDuty: 1557.5,
+      portHandlingFee: 950,
+      clearanceFee: 650,
+      vatRate: 15.0,
+      vatAmount: 5146.12,
+      totalLandedCost: 39453.62,
+      currency: 'USD',
+    },
+  ]
+
+  for (const c of calculationsToSeed) {
+    await prisma.landedCostCalculation.create({ data: c })
+  }
+  console.log('✓ Seeded Landed Cost Calculations')
 
   console.log('🎉 MongoDB Atlas Complete Seeding Finished Successfully!')
 }

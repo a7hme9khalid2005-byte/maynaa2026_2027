@@ -7,7 +7,7 @@ class RFQService {
     static async createRFQ(params) {
         const count = await prisma_js_1.prisma.rFQRequest.count();
         const rfqNumber = `RFQ-2026-${String(count + 1).padStart(4, '0')}`;
-        return prisma_js_1.prisma.rFQRequest.create({
+        const rfq = await prisma_js_1.prisma.rFQRequest.create({
             data: {
                 rfqNumber,
                 importerId: params.importerId,
@@ -19,6 +19,29 @@ class RFQService {
                 status: 'OPEN',
             },
         });
+        // إشعار فوري لمزودي الخدمة وإدارة المنصة بطلب التسعير الجديد
+        try {
+            await prisma_js_1.prisma.notification.create({
+                data: {
+                    title: 'طلب تسعير جديد متاح',
+                    message: `طلب تسعير جديد (${rfqNumber}) للشحن من ${params.originCity} إلى ${params.destinationCity}`,
+                    type: 'RFQ',
+                    targetRole: 'PROVIDER',
+                    link: '/dashboard/rfq',
+                },
+            });
+            await prisma_js_1.prisma.notification.create({
+                data: {
+                    title: 'طلب تسعير جديد في المنصة',
+                    message: `طلب جديد ${rfqNumber} في مسار ${params.originCity} إلى ${params.destinationCity}`,
+                    type: 'RFQ',
+                    targetRole: 'SUPER_ADMIN',
+                    link: '/admin',
+                },
+            });
+        }
+        catch { }
+        return rfq;
     }
     // 2. استعراض الطلبات المفتوحة لمزودي الخدمة
     static async getOpenMarketRFQs() {
@@ -55,7 +78,7 @@ class RFQService {
     static async submitQuote(params) {
         const taxAmount = params.price * 0.15;
         const totalAmount = params.price + taxAmount;
-        return prisma_js_1.prisma.quote.create({
+        const quote = await prisma_js_1.prisma.quote.create({
             data: {
                 rfqId: params.rfqId,
                 providerId: params.providerId,
@@ -65,7 +88,25 @@ class RFQService {
                 transitDays: params.transitDays,
                 notes: params.notes,
             },
+            include: {
+                rfq: true,
+            },
         });
+        // إشعار فوري للمستورد بتقديم عرض سعر جديد
+        try {
+            await prisma_js_1.prisma.notification.create({
+                data: {
+                    userId: quote.rfq.importerId,
+                    targetRole: 'IMPORTER',
+                    title: 'عرض سعر جديد لطلبك',
+                    message: `قدم مزود خدمة عرض سعر بقيمة $${totalAmount.toLocaleString()} لطلبك (${quote.rfq.rfqNumber})`,
+                    type: 'RFQ',
+                    link: '/dashboard/rfq',
+                },
+            });
+        }
+        catch { }
+        return quote;
     }
     // 4. قبول العرض من قبل المستورد -> تحويله لشحنة وتوليد الفاتورة
     static async acceptQuote(quoteId, importerId) {
@@ -137,6 +178,29 @@ class RFQService {
                 paymentStatus: 'UNPAID',
             },
         });
+        // إشعار فوري لمزود الخدمة والإدارة بقبول العرض
+        try {
+            await prisma_js_1.prisma.notification.create({
+                data: {
+                    userId: quote.providerId,
+                    targetRole: 'PROVIDER',
+                    title: 'تهانينا! تم قبول عرض سعرك',
+                    message: `وافق المستورد على عرض سعرك لطلب (${quote.rfq.rfqNumber}) وتم إنشاء الشحنة (${trackingNumber})`,
+                    type: 'SHIPMENT',
+                    link: '/dashboard/shipments',
+                },
+            });
+            await prisma_js_1.prisma.notification.create({
+                data: {
+                    targetRole: 'SUPER_ADMIN',
+                    title: 'شحنة جديدة قيد انتظار الدفع',
+                    message: `تم إنشاء الشحنة (${trackingNumber}) بمبلغ $${quote.totalAmount.toLocaleString()}`,
+                    type: 'SHIPMENT',
+                    link: '/admin/shipments',
+                },
+            });
+        }
+        catch { }
         return {
             message: 'تم قبول العرض وإنشاء الشحنة وتوليد الفاتورة بنجاح',
             shipment,

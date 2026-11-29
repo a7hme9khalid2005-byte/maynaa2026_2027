@@ -260,6 +260,19 @@ export class FinanceService {
       },
     })
 
+    // تسجيل إشعار فوري لمدير المنصة بتسلم إشعار تحويل جديد
+    try {
+      await prisma.notification.create({
+        data: {
+          title: 'طلب تحويل بنكي جديد قيد التدقيق',
+          message: `تم رفع إشعار تحويل برقم مرجعي: ${params.transferRefNumber} بمبلغ ${totalAmount} ${currency}`,
+          type: 'PAYMENT',
+          targetRole: 'SUPER_ADMIN',
+          link: '/admin/finance',
+        },
+      })
+    } catch {}
+
     return {
       transfer,
       trialStatus,
@@ -320,6 +333,32 @@ export class FinanceService {
         paymentStatus: 'APPROVED_BY_ADMIN_PENDING_PROVIDER',
       },
     })
+
+    // إرسال إشعار فوري لمزود الخدمة والمستورد
+    try {
+      if (transfer.recipientProviderId) {
+        await prisma.notification.create({
+          data: {
+            userId: transfer.recipientProviderId,
+            targetRole: 'PROVIDER',
+            title: 'إشعار تحويل بنكي معتمد من الإدارة',
+            message: `اعتمدت الإدارة إشعار الحوالة للعملية (${transfer.transferRefNumber})، يرجى مطابقتها بحسابك البنكي`,
+            type: 'PAYMENT',
+            link: '/dashboard/payments',
+          },
+        })
+      }
+      await prisma.notification.create({
+        data: {
+          userId: transfer.payerId,
+          targetRole: 'IMPORTER',
+          title: 'تم تدقيق التحويل البنكي بنجاح',
+          message: `تم تدقيق واعتماد إشعار التحويل (${transfer.transferRefNumber}) من قِبل الإدارة`,
+          type: 'PAYMENT',
+          link: '/dashboard/payments',
+        },
+      })
+    } catch {}
 
     return {
       message: 'تم تدقيق الإشعار واعتماده بنجاح وتمريره لمزود الخدمة للتحقق من حسابه البنكي',
@@ -444,6 +483,29 @@ export class FinanceService {
         status: 'READY_FOR_PICKUP',
       },
     })
+
+    // إشعار فوري للمستورد والإدارة العامة بتأكيد التحويل وجاهزية الشحنة
+    try {
+      await prisma.notification.create({
+        data: {
+          userId: transfer.payerId,
+          targetRole: 'IMPORTER',
+          title: 'تم تأكيد وصول الدفعة وانطلاق الشحنة',
+          message: `أكد مزود الخدمة استلام الحوالة (${transfer.transferRefNumber}) والشحنة جاهزة للتحميل`,
+          type: 'SHIPMENT',
+          link: '/dashboard/shipments',
+        },
+      })
+      await prisma.notification.create({
+        data: {
+          targetRole: 'SUPER_ADMIN',
+          title: 'تم تأكيد تحويل بنكي وإطلاق شحنة',
+          message: `أكد المزود استلام مستحقات العملية ${transfer.transferRefNumber}`,
+          type: 'PAYMENT',
+          link: '/admin/finance',
+        },
+      })
+    } catch {}
 
     return {
       message: 'تم تأكيد استلام الحوالة في الحساب البنكي وتفعيل الشحنة للانطلاق بنجاح',

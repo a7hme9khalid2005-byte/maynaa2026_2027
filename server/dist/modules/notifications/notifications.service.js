@@ -1,0 +1,53 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.NotificationsService = void 0;
+const prisma_js_1 = require("../../config/prisma.js");
+class NotificationsService {
+    static async getNotifications(user) {
+        const whereClause = {
+            OR: [
+                { userId: user.id },
+                { targetRole: user.role },
+            ],
+        };
+        if (user.role === 'SUPER_ADMIN') {
+            whereClause.OR.push({ userId: null });
+            whereClause.OR.push({ targetRole: null });
+        }
+        return prisma_js_1.prisma.notification.findMany({
+            where: whereClause,
+            orderBy: { createdAt: 'desc' },
+            take: 50,
+        });
+    }
+    static async markAsRead(id) {
+        return prisma_js_1.prisma.notification.update({
+            where: { id },
+            data: { isRead: true },
+        });
+    }
+    static async markAllAsRead(userId, role) {
+        return prisma_js_1.prisma.notification.updateMany({
+            where: {
+                OR: [
+                    { userId },
+                    { targetRole: role },
+                ],
+            },
+            data: { isRead: true },
+        });
+    }
+    static async createNotification(data) {
+        return prisma_js_1.prisma.notification.create({
+            data: {
+                title: data.title,
+                message: data.message,
+                type: data.type || 'INFO',
+                targetRole: data.targetRole || null,
+                userId: data.userId || null,
+                link: data.link || null,
+            },
+        });
+    }
+}
+exports.NotificationsService = NotificationsService;

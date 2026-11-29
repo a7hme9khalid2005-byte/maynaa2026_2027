@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const notifications_controller_js_1 = require("./notifications.controller.js");
+const auth_middleware_js_1 = require("../../middlewares/auth.middleware.js");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_js_1.authenticate);
+router.get('/', notifications_controller_js_1.NotificationsController.getMyNotifications);
+router.patch('/:id/read', notifications_controller_js_1.NotificationsController.markAsRead);
+router.post('/read-all', notifications_controller_js_1.NotificationsController.markAllAsRead);
+exports.default = router;

@@ -82,6 +82,27 @@ export class AuthService {
     })
 
     const token = this.generateToken(user)
+
+    // تسجيل إشعار فوري للإدارة العامة وسجل النشاطات عند تسجيل أي مستخدم جديد
+    try {
+      await prisma.notification.create({
+        data: {
+          title: 'تسجيل مستخدم جديد في المنصة',
+          message: `انضم ${user.fullName} (${user.role === 'IMPORTER' ? 'مستورد' : 'مزود خدمة'}) بحساب جديد: ${user.email}`,
+          type: 'REGISTRATION',
+          targetRole: 'SUPER_ADMIN',
+          link: '/admin/users',
+        },
+      })
+      await prisma.activityLog.create({
+        data: {
+          userId: user.id,
+          action: 'USER_REGISTERED',
+          details: `انضمام مستخدم جديد: ${user.fullName} (${user.email})`,
+        },
+      })
+    } catch {}
+
     return { user, token }
   }
 
@@ -117,6 +138,18 @@ export class AuthService {
     }
 
     const token = this.generateToken(user)
+
+    // تسجيل نشاط تسجيل الدخول
+    try {
+      await prisma.activityLog.create({
+        data: {
+          userId: user.id,
+          action: 'USER_LOGIN',
+          details: `تسجيل دخول: ${user.fullName} (${user.email})`,
+        },
+      })
+    } catch {}
+
     return { user, token }
   }
 

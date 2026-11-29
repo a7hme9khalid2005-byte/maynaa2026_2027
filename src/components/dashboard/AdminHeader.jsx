@@ -240,7 +240,7 @@ export default function AdminHeader({
   children
 }) {
   const navigate = useNavigate()
-  const { openNotifications } = useNotifications()
+  const { openNotifications, unreadCount } = useNotifications()
   const searchWrapperRef = useRef(null)
 
   const [isOpen, setIsOpen] = useState(false)
@@ -519,9 +519,11 @@ export default function AdminHeader({
           title="الإشعارات والتنبيهات"
         >
           <Bell className="w-6 h-6" />
-          <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center ring-2 ring-white">
-            3
-          </span>
+          {unreadCount > 0 && (
+            <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center ring-2 ring-white font-mono">
+              {unreadCount}
+            </span>
+          )}
         </button>
       </div>
     </header>

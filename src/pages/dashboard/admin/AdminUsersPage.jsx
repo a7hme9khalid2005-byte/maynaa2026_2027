@@ -30,7 +30,7 @@ import {
 } from 'lucide-react'
 
 // Mock Users Data matching screenshot with credentials
-const initialUsers = [
+const _initialUsers = [
   {
     id: 'USR-101',
     name: 'شركة النور للاستيراد',
@@ -228,19 +228,20 @@ ${divider}
 }
 
 export default function AdminUsersPage() {
-  const [usersList, setUsersList] = useState(initialUsers)
-  const [selectedUser, setSelectedUser] = useState(initialUsers[0])
+  const [usersList, setUsersList] = useState([])
+  const [selectedUser, setSelectedUser] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterCategory, setFilterCategory] = useState('جميع التصنيفات')
   const [filterAccountType, setFilterAccountType] = useState('جميع الحسابات')
   const [filterStatus, setFilterStatus] = useState('جميع الحالات')
   const [actionFeedback, setActionFeedback] = useState('')
 
-  // قراءة المستخدمين المسجلين الفعليين من قاعدة بيانات Supabase
+  // قراءة المستخدمين المسجلين الفعليين من قاعدة بيانات MongoDB الحية
   useEffect(() => {
     api.get('/admin/users')
       .then((res) => {
-        if (Array.isArray(res?.data) && res.data.length > 0) {
+        if (Array.isArray(res?.data)) {
           const mapped = res.data.map((u, idx) => ({
             id: u.id,
             numId: idx + 1,
@@ -250,11 +251,11 @@ export default function AdminUsersPage() {
             passwordPlain: '••••••••',
             company: u.companyProfile?.companyNameAr || (u.role === 'IMPORTER' ? 'مؤسسة استيراد' : u.role === 'PROVIDER' ? 'شركة لوجستية' : 'إدارة ميناء'),
             role: u.role === 'IMPORTER' ? 'مستورد' : u.role === 'PROVIDER' ? 'مزود خدمة' : 'مدير النظام',
-            category: u.role === 'IMPORTER' ? 'مستورد' : u.role === 'PROVIDER' ? 'مزود خدمة' : 'إدارة',
+            category: u.role === 'IMPORTER' ? 'مستورد' : u.role === 'PROVIDER' ? 'مزود خدمات' : 'إدارة',
             accountType: u.companyProfile?.companyNameAr ? 'شركة' : 'مستخدم فردي',
-            status: u.status === 'ACTIVE' ? 'مفعل' : u.status === 'BLOCKED' ? 'مرفوض' : 'قيد المراجعة',
-            statusBg: u.status === 'ACTIVE' ? '#E6F9F0' : u.status === 'BLOCKED' ? '#FEEAEA' : '#FFF4E8',
-            statusColor: u.status === 'ACTIVE' ? '#009F65' : u.status === 'BLOCKED' ? '#DC2626' : '#EA580C',
+            status: u.status === 'ACTIVE' ? 'مفعل' : u.status === 'BLOCKED' ? 'مرفوض' : u.status === 'SUSPENDED' ? 'معلق مؤقتاً' : 'قيد المراجعة',
+            statusBg: u.status === 'ACTIVE' ? '#E6F9F0' : u.status === 'BLOCKED' ? '#FEEAEA' : u.status === 'SUSPENDED' ? '#FFF0E6' : '#FFF4E8',
+            statusColor: u.status === 'ACTIVE' ? '#009F65' : u.status === 'BLOCKED' ? '#DC2626' : u.status === 'SUSPENDED' ? '#D97706' : '#EA580C',
             avatar: (u.fullName || 'مي').slice(0, 2),
             regDate: new Date(u.createdAt || Date.now()).toLocaleDateString('ar-SA'),
             crNumber: u.companyProfile?.crNumber || 'CR:1010000000',
@@ -269,10 +270,15 @@ export default function AdminUsersPage() {
             address: u.companyProfile?.companyNameAr ? `${u.companyProfile.companyNameAr} - المملكة العربية السعودية` : 'المملكة العربية السعودية'
           }))
           setUsersList(mapped)
-          setSelectedUser(mapped[0])
+          if (mapped.length > 0) {
+            setSelectedUser(mapped[0])
+          } else {
+            setSelectedUser(null)
+          }
         }
       })
       .catch(() => {})
+      .finally(() => setIsLoading(false))
   }, [])
 
   // Modal 1: Rejection Modal State
@@ -508,7 +514,8 @@ export default function AdminUsersPage() {
               </div>
 
               {/* Company / User Inspection Card */}
-              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-5 text-right">
+              {selectedUser ? (
+                <div className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-5 text-right">
                 
                 {/* Section 1: معلومات الشركة */}
                 <div className="text-right">
@@ -672,6 +679,12 @@ export default function AdminUsersPage() {
                   </div>
                 </div>
               </div>
+              ) : (
+                <div className="bg-white rounded-3xl p-8 border border-gray-100 text-center text-gray-400">
+                  <Users className="w-10 h-10 mx-auto mb-3 text-gray-300" />
+                  <p className="text-sm font-bold">لا يوجد مستخدم محدد لعرض تفاصيله</p>
+                </div>
+              )}
             </div>
 
             {/* LEFT COLUMN (in RTL): Filters and Users Table matching screenshot */}
@@ -740,8 +753,18 @@ export default function AdminUsersPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50 font-medium">
-                      {filteredUsers.map((item) => {
-                        const isSelected = selectedUser.id === item.id
+                      {filteredUsers.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-12 text-center text-gray-400">
+                            <Users className="w-8 h-8 mx-auto mb-2 opacity-40 text-gray-400" />
+                            <p className="font-bold text-xs">
+                              {isLoading ? 'جاري تحميل المستخدمين من قاعدة البيانات...' : 'لا يوجد مستخدمون حالياً في قاعدة البيانات'}
+                            </p>
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredUsers.map((item) => {
+                          const isSelected = selectedUser?.id === item.id
 
                         return (
                           <tr
@@ -809,16 +832,9 @@ export default function AdminUsersPage() {
                             </td>
                           </tr>
                         )
-                      })}
+                      }))}
                     </tbody>
                   </table>
-
-                  {filteredUsers.length === 0 && (
-                    <div className="text-center py-12 text-gray-400 text-xs font-bold">
-                      <FileText className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                      لا توجد شركات أو مستخدمين يطابقون خيارات البحث والتصفية.
-                    </div>
-                  )}
                 </div>
               </div>
             </div>

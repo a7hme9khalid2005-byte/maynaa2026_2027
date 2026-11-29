@@ -34,6 +34,7 @@ model User {
   activityLogs        ActivityLog[]
   documents           Document[]
   landedCostCalculations LandedCostCalculation[]
+  notifications       Notification[]
 }
 
 model CompanyProfile {
@@ -306,4 +307,18 @@ model LandedCostCalculation {
   totalLandedCost Float
   currency        String   @default("USD")
   createdAt       DateTime @default(now())
+}
+
+// 12. الإشعارات والتنبيهات الحية (Live Notifications & Activity Alerts)
+model Notification {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String?  @db.ObjectId // فارغ يعني إشعار لجميع الإداريين أو عام
+  user       User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  message    String
+  type       String   @default("INFO") // REGISTRATION, SHIPMENT, RFQ, PAYMENT, SYSTEM, ALERT
+  targetRole String?  // SUPER_ADMIN, PROVIDER, IMPORTER
+  link       String?  // رابط الانتقال السريع
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
 }

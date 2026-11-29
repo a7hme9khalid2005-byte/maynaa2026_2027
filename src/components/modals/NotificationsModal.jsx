@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import api from '../../services/api'
 import {
   Bell,
   X,
@@ -12,7 +13,8 @@ import {
   Clock,
   Trash2,
   Settings,
-  ChevronLeft
+  ChevronLeft,
+  UserCheck
 } from 'lucide-react'
 
 export const initialNotifications = [
@@ -83,10 +85,49 @@ export const initialNotifications = [
   }
 ]
 
-export default function NotificationsModal({ isOpen, onClose }) {
+export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
   const navigate = useNavigate()
-  const [notifications, setNotifications] = useState(initialNotifications)
+  const [notifications, setNotifications] = useState([])
   const [activeFilter, setActiveFilter] = useState('all')
+
+  useEffect(() => {
+    if (!isOpen) return
+    api.get('/notifications')
+      .then((res) => {
+        if (Array.isArray(res?.data)) {
+          const typeConfigs = {
+            REGISTRATION: { category: 'alerts', icon: UserCheck, iconBg: 'bg-[#EBF5FE]', iconColor: 'text-[#0284C7]' },
+            SHIPMENT: { category: 'shipments', icon: Ship, iconBg: 'bg-[#E6F9F0]', iconColor: 'text-[#009F65]' },
+            RFQ: { category: 'rfq', icon: FileText, iconBg: 'bg-[#FFF3EA]', iconColor: 'text-[#FB8731]' },
+            PAYMENT: { category: 'payments', icon: DollarSign, iconBg: 'bg-[#E6F9F0]', iconColor: 'text-[#009F65]' },
+            ALERT: { category: 'alerts', icon: AlertTriangle, iconBg: 'bg-[#FEF3C7]', iconColor: 'text-[#D97706]' },
+            INFO: { category: 'alerts', icon: Bell, iconBg: 'bg-[#F1F5F9]', iconColor: 'text-[#011222]' },
+          }
+
+          const mapped = res.data.map((n) => {
+            const conf = typeConfigs[n.type] || typeConfigs.INFO
+            const diffMin = Math.round((Date.now() - new Date(n.createdAt).getTime()) / 60000)
+            const timeStr = diffMin < 1 ? 'الآن' : diffMin < 60 ? `منذ ${diffMin} دقيقة` : `منذ ${Math.round(diffMin / 60)} ساعة`
+
+            return {
+              id: n.id,
+              category: conf.category,
+              title: n.title,
+              message: n.message,
+              time: timeStr,
+              date: new Date(n.createdAt).toLocaleDateString('ar-SA'),
+              unread: !n.isRead,
+              icon: conf.icon,
+              iconBg: conf.iconBg,
+              iconColor: conf.iconColor,
+              link: n.link || null,
+            }
+          })
+          setNotifications(mapped)
+        }
+      })
+      .catch(() => {})
+  }, [isOpen])
 
   if (!isOpen) return null
 
@@ -94,12 +135,18 @@ export default function NotificationsModal({ isOpen, onClose }) {
 
   const markAllAsRead = () => {
     setNotifications(notifications.map((n) => ({ ...n, unread: false })))
+    api.post('/notifications/read-all')
+      .then(() => onRefresh?.())
+      .catch(() => {})
   }
 
   const markAsRead = (id) => {
     setNotifications(
       notifications.map((n) => (n.id === id ? { ...n, unread: false } : n))
     )
+    api.patch(`/notifications/${id}/read`)
+      .then(() => onRefresh?.())
+      .catch(() => {})
   }
 
   const deleteNotification = (e, id) => {

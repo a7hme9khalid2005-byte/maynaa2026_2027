@@ -55,40 +55,6 @@ const shipmentTypeData = [
   { name: 'جوي', value: 30, count: '2,625', color: '#0284C7' },
 ]
 
-// Recent Platform Activities (أحدث الأنشطة في المنصة)
-const recentActivities = [
-  {
-    id: 1,
-    title: 'طلب شحنة جديدة من العميل أحمد محمد',
-    time: 'منذ 5 دقائق',
-    dotColor: '#0284C7'
-  },
-  {
-    id: 2,
-    title: 'تم اعتماد شركة النقل البحري',
-    time: 'منذ 15 دقيقة',
-    dotColor: '#009F65'
-  },
-  {
-    id: 3,
-    title: 'تم تحديث حالة الشحنة SHN-2026-884',
-    time: 'منذ 30 دقيقة',
-    dotColor: '#FB8731'
-  },
-  {
-    id: 4,
-    title: 'رسالة جديدة من أحد المستخدمين',
-    time: 'منذ ساعة',
-    dotColor: '#011222'
-  },
-  {
-    id: 5,
-    title: 'تم إتمام عملية دفع بنجاح',
-    time: 'منذ ساعتين',
-    dotColor: '#009F65'
-  }
-]
-
 export default function AdminDashboard() {
   const [searchTerm, setSearchTerm] = useState('')
   const [timeFilter, setTimeFilter] = useState('شهري')
@@ -121,14 +87,14 @@ export default function AdminDashboard() {
   const currentRevenueData = timeFilter === 'أسبوعي' ? revenueDataWeekly : revenueDataMonthly
   const peakRevenueBadge = timeFilter === 'أسبوعي' ? '$250K' : '$845K'
 
-  const activeActivities = (kpiData?.recentActivities && kpiData.recentActivities.length > 0)
+  const activeActivities = Array.isArray(kpiData?.recentActivities)
     ? kpiData.recentActivities.map((act, idx) => ({
         id: act.id,
         title: act.details || act.action,
         time: act.createdAt ? new Date(act.createdAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }) : 'الآن',
         dotColor: idx % 3 === 0 ? '#0284C7' : idx % 3 === 1 ? '#009F65' : '#FB8731'
       }))
-    : recentActivities
+    : []
 
   const filteredActivities = activeActivities.filter((act) => {
     if (!searchTerm.trim()) return true

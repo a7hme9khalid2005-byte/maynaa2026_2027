@@ -29,7 +29,7 @@ import {
 } from 'lucide-react'
 
 // Initial Shipments Data matching screenshot 1:1
-const initialShipments = [
+const _initialShipments = [
   {
     id: 'SHN-2026-884',
     clientName: 'شركة النور للاستيراد',
@@ -157,34 +157,44 @@ const initialAuditTrail = [
 ]
 
 export default function AdminShipmentsPage() {
-  const [shipments, setShipments] = useState(initialShipments)
+  const [shipments, setShipments] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedShipment, setSelectedShipment] = useState(initialShipments[6])
+  const [selectedShipment, setSelectedShipment] = useState(null)
   const [auditTrail, setAuditTrail] = useState(initialAuditTrail)
+  const [loading, setLoading] = useState(true)
 
   // قراءة كافة شحنات المنصة من قاعدة البيانات مباشرة
   useEffect(() => {
     api.get('/shipments')
       .then((res) => {
-        if (Array.isArray(res?.data) && res.data.length > 0) {
+        if (Array.isArray(res?.data)) {
           const mapped = res.data.map((s) => ({
             id: s.trackingNumber || s.id,
             dbId: s.id,
-            clientName: s.importer?.fullName || 'مستورد معتمد',
+            clientName: s.importer?.fullName || s.importer?.companyProfile?.companyNameAr || 'مستورد معتمد',
             transportType: s.sector === 'SEA_FREIGHT' ? 'بحري' : s.sector === 'AIR_FREIGHT' ? 'جوي' : 'بري',
             route: `${s.originName || 'المصدر'} - ${s.destName || 'الوجهة'}`,
             status: s.status === 'DELIVERED' ? 'مكتملة' : s.status === 'CUSTOMS_HOLD' ? 'في التخليص الجمركي' : s.status === 'DELAYED' ? 'متأخرة' : 'تحت المراجعة',
             statusBg: s.status === 'DELIVERED' ? '#E6F9F0' : s.status === 'CUSTOMS_HOLD' ? '#E0F2FE' : s.status === 'DELAYED' ? '#FEEAEA' : '#FFF4E8',
             statusColor: s.status === 'DELIVERED' ? '#009F65' : s.status === 'CUSTOMS_HOLD' ? '#0284C7' : s.status === 'DELAYED' ? '#DC2626' : '#EA580C',
             createdAt: new Date(s.createdAt || Date.now()).toLocaleDateString('ar-SA'),
-            carrier: s.provider?.fullName || 'شركة الشحن المعتمدة',
+            carrier: s.provider?.fullName || s.provider?.companyProfile?.companyNameAr || 'شركة الشحن المعتمدة',
             notes: `شحنة مسجلة برقم تتبع ${s.trackingNumber || s.id}`
           }))
           setShipments(mapped)
-          setSelectedShipment(mapped[0])
+          setSelectedShipment(mapped[0] || null)
+        } else {
+          setShipments([])
+          setSelectedShipment(null)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        setShipments([])
+        setSelectedShipment(null)
+      })
+      .finally(() => {
+        setLoading(false)
+      })
   }, [])
 
   // Manual Control Form State
@@ -730,7 +740,9 @@ export default function AdminShipmentsPage() {
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* RIGHT COLUMN (in RTL): تفاصيل الشحنة والتحكم اليدوي matching screenshot */}
             <div className="lg:col-span-4 bg-white rounded-3xl p-5 sm:p-6 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-4 text-right">
-              {/* Header */}
+              {selectedShipment ? (
+                <>
+                  {/* Header */}
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <span
                   className="px-3 py-1 rounded-full text-[11px] font-bold"
@@ -867,6 +879,14 @@ export default function AdminShipmentsPage() {
                   </button>
                 </form>
               </div>
+                </>
+              ) : (
+                <div className="py-16 text-center text-gray-400 space-y-2">
+                  <Truck className="w-8 h-8 mx-auto text-gray-300 stroke-[1.5]" />
+                  <p className="text-xs font-bold text-gray-600">لا توجد شحنة محددة</p>
+                  <p className="text-[11px] text-gray-400">قاعدة بيانات الشحنات فارغة حالياً</p>
+                </div>
+              )}
             </div>
 
             {/* LEFT COLUMN (in RTL): Shipments Table matching screenshot */}
@@ -884,7 +904,23 @@ export default function AdminShipmentsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50 font-medium">
-                    {filteredShipments.map((shipment) => {
+                    {loading ? (
+                      <tr>
+                        <td colSpan={6} className="py-16 text-center text-gray-400">
+                          <div className="w-8 h-8 border-2 border-[#FB8731]/30 border-t-[#FB8731] rounded-full animate-spin mx-auto mb-3" />
+                          <p className="text-xs font-bold text-gray-500">جاري قراءة الشحنات الحية من قاعدة البيانات...</p>
+                        </td>
+                      </tr>
+                    ) : filteredShipments.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-16 text-center text-gray-400">
+                          <Box className="w-10 h-10 mx-auto text-gray-300 mb-2 stroke-[1.2]" />
+                          <p className="text-xs font-bold text-gray-600">لا توجد أي شحنات مسجلة حالياً في قاعدة البيانات</p>
+                          <p className="text-[11px] text-gray-400 mt-1">تم إفراغ جدول الشحنات بنجاح (0 شحنة)</p>
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredShipments.map((shipment) => {
                       const isSelected = selectedShipment?.id === shipment.id
 
                       return (
@@ -967,7 +1003,7 @@ export default function AdminShipmentsPage() {
                           </td>
                         </tr>
                       )
-                    })}
+                    }))}
                   </tbody>
                 </table>
               </div>

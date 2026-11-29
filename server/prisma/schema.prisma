@@ -140,15 +140,15 @@ model Quote {
   isAccepted  Boolean    @default(false)
   createdAt   DateTime   @default(now())
 
-  shipment Shipment?
+  shipments   Shipment[]
 }
 
 // 5. الشحنات والعمليات اللوجستية (Shipments)
 model Shipment {
-  id             String   @id @default(auto()) @map("_id") @db.ObjectId
-  trackingNumber String   @unique // SHN-2026-884
-  quoteId        String?  @unique @db.ObjectId
-  quote          Quote?   @relation(fields: [quoteId], references: [id])
+  id             String     @id @default(auto()) @map("_id") @db.ObjectId
+  trackingNumber String     @unique // SHN-2026-884
+  quoteId        String?    @db.ObjectId
+  quote          Quote?     @relation(fields: [quoteId], references: [id])
   importerId     String   @db.ObjectId
   importer       User     @relation("ImporterShipments", fields: [importerId], references: [id])
   providerId     String   @db.ObjectId

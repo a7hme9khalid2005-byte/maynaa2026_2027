@@ -50,7 +50,6 @@ class AdminService {
         if (!config) {
             config = await prisma_js_1.prisma.platformConfig.create({
                 data: {
-                    id: 'global-config',
                     commissionSea: 2.5,
                     commissionAir: 3.0,
                     commissionLand: 1.5,
@@ -62,16 +61,10 @@ class AdminService {
         return config;
     }
     static async updateCommissions(params) {
-        return prisma_js_1.prisma.platformConfig.upsert({
-            where: { id: 'global-config' },
-            update: {
-                commissionSea: params.commissionSea,
-                commissionAir: params.commissionAir,
-                commissionLand: params.commissionLand,
-                commissionCustom: params.commissionCustom,
-            },
-            create: {
-                id: 'global-config',
+        const config = await this.getPlatformConfig();
+        return prisma_js_1.prisma.platformConfig.update({
+            where: { id: config.id },
+            data: {
                 commissionSea: params.commissionSea,
                 commissionAir: params.commissionAir,
                 commissionLand: params.commissionLand,
@@ -81,18 +74,10 @@ class AdminService {
     }
     // تحديث سياسات المنصة والشروط وبوابات الربط في قاعدة البيانات
     static async updatePolicy(params) {
-        return prisma_js_1.prisma.platformConfig.upsert({
-            where: { id: 'global-config' },
-            update: params,
-            create: {
-                id: 'global-config',
-                commissionSea: 2.5,
-                commissionAir: 3.0,
-                commissionLand: 1.5,
-                commissionCustom: 1.0,
-                vatPercentage: 15.0,
-                ...params,
-            },
+        const config = await this.getPlatformConfig();
+        return prisma_js_1.prisma.platformConfig.update({
+            where: { id: config.id },
+            data: params,
         });
     }
     // 3. محرك البحث الشامل والسريع في المنصة (Global Platform Search)

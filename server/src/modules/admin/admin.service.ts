@@ -53,7 +53,6 @@ export class AdminService {
     if (!config) {
       config = await prisma.platformConfig.create({
         data: {
-          id: 'global-config',
           commissionSea: 2.5,
           commissionAir: 3.0,
           commissionLand: 1.5,
@@ -71,16 +70,10 @@ export class AdminService {
     commissionLand: number
     commissionCustom: number
   }) {
-    return prisma.platformConfig.upsert({
-      where: { id: 'global-config' },
-      update: {
-        commissionSea: params.commissionSea,
-        commissionAir: params.commissionAir,
-        commissionLand: params.commissionLand,
-        commissionCustom: params.commissionCustom,
-      },
-      create: {
-        id: 'global-config',
+    const config = await this.getPlatformConfig()
+    return prisma.platformConfig.update({
+      where: { id: config.id },
+      data: {
         commissionSea: params.commissionSea,
         commissionAir: params.commissionAir,
         commissionLand: params.commissionLand,
@@ -100,18 +93,10 @@ export class AdminService {
     webhookEnabled?: boolean
     webhookUrl?: string
   }) {
-    return prisma.platformConfig.upsert({
-      where: { id: 'global-config' },
-      update: params,
-      create: {
-        id: 'global-config',
-        commissionSea: 2.5,
-        commissionAir: 3.0,
-        commissionLand: 1.5,
-        commissionCustom: 1.0,
-        vatPercentage: 15.0,
-        ...params,
-      },
+    const config = await this.getPlatformConfig()
+    return prisma.platformConfig.update({
+      where: { id: config.id },
+      data: params,
     })
   }
 

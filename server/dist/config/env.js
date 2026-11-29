@@ -7,11 +7,15 @@ exports.ENV = void 0;
 const dotenv_1 = __importDefault(require("dotenv"));
 const path_1 = __importDefault(require("path"));
 dotenv_1.default.config({ path: path_1.default.resolve(process.cwd(), '.env') });
+const MONGODB_DEFAULT = 'mongodb+srv://a7hme9khalid2005_db_user:AZqYTYAadzWtYJBH@cluster0.yw6oap0.mongodb.net/meynaa_logistics?retryWrites=true&w=majority&tlsAllowInvalidCertificates=true';
+const resolvedDbUrl = process.env.DATABASE_URL && process.env.DATABASE_URL.startsWith('mongodb')
+    ? process.env.DATABASE_URL
+    : MONGODB_DEFAULT;
 exports.ENV = {
     PORT: parseInt(process.env.PORT || '5000', 10),
     NODE_ENV: process.env.NODE_ENV || 'development',
     CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
-    DATABASE_URL: process.env.DATABASE_URL || 'file:./dev.db',
+    DATABASE_URL: resolvedDbUrl,
     JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET || 'meynaa_access_secret_2026',
     JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'meynaa_refresh_secret_2026',
     JWT_ACCESS_EXPIRY: process.env.JWT_ACCESS_EXPIRY || '1d',

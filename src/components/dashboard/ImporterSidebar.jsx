@@ -8,7 +8,6 @@ import {
   Wallet,
   Settings as SettingsIcon,
   Zap,
-  Calculator,
   LogOut
 } from 'lucide-react'
 
@@ -16,7 +15,6 @@ const navItems = [
   { icon: LayoutGrid, label: 'لوحة القيادة', path: '/importer' },
   { icon: Zap, label: 'طلبات الأسعار (RFQ)', path: '/importer/rfq' },
   { icon: Ship, label: 'شحناتي', path: '/importer/shipments' },
-  { icon: Calculator, label: 'حاسبة التكاليف', path: '/calculator' },
   { icon: FileText, label: 'مستنداتي', path: '/importer/documents' },
   { icon: Wallet, label: 'المدفوعات', path: '/importer/payments' },
   { icon: SettingsIcon, label: 'الإعدادات', path: '/importer/settings' },

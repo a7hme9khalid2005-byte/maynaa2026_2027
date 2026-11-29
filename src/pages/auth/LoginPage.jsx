@@ -39,10 +39,12 @@ export default function LoginPage() {
       val === 'khalid' ||
       val === 'khalid@meynaa.com'
 
-    // المستورد - Importer checks (ahmed2)
+    // المستورد - Importer checks (ahmed2 & a7hme9khalid2005@gmail.com)
     const isImporter =
       val === 'ahmed2' ||
       val === 'ahmed2@meynaa.com' ||
+      val === 'a7hme9khalid2005@gmail.com' ||
+      val === 'a7hme9khalid2005' ||
       val === 'importer' ||
       val === 'importer@meynaa.com' ||
       val === 'sara' ||
@@ -98,15 +100,16 @@ export default function LoginPage() {
         return
       }
       if (isImporter && (pwd === '123456' || pwd === 'password123')) {
+        const isPersonalAccount = val.includes('a7hme9')
         const dummyUser = {
-          id: 'usr_ahmed2',
-          fullName: 'أحمد المستورد',
-          email: 'ahmed2@meynaa.com',
+          id: isPersonalAccount ? '6b0c9e17e19d312463229f02' : 'usr_ahmed2',
+          fullName: isPersonalAccount ? 'ahmed khalid khudir' : 'أحمد المستورد',
+          email: isPersonalAccount ? 'a7hme9khalid2005@gmail.com' : 'ahmed2@meynaa.com',
           role: 'IMPORTER',
-          companyName: 'مؤسسة أحمد للاستيراد والتجارة',
+          companyName: isPersonalAccount ? 'خضير للتجارة العامة' : 'مؤسسة أحمد للاستيراد والتجارة',
         }
         localStorage.setItem('meynaa_user', JSON.stringify(dummyUser))
-        localStorage.setItem('meynaa_token', 'meynaa_importer_token_ahmed2')
+        localStorage.setItem('meynaa_token', isPersonalAccount ? 'meynaa_token_a7hme9khalid' : 'meynaa_importer_token_ahmed2')
         navigate('/importer')
         return
       }

@@ -73,6 +73,22 @@ async function main() {
   // 3. Official Demo and Real Users
   const usersToSeed = [
     {
+      email: 'a7hme9khalid2005@gmail.com',
+      phone: '+970599123456',
+      fullName: 'ahmed khalid khudir',
+      role: 'IMPORTER',
+      status: 'ACTIVE',
+      company: {
+        companyNameAr: 'خضير للتجارة العامة',
+        crNumber: 'CR-10293847',
+        vatNumber: '310998877665544',
+        businessSector: 'تجارة عامة واستيراد وتصدير',
+        headquarters: 'نابلس - فلسطين',
+        jobTitle: 'صاحب المنشأة',
+        isVerified: true,
+      },
+    },
+    {
       email: 'ahmed@meynaa.com',
       phone: '+966500000000',
       fullName: 'ahmed (المدير العام)',

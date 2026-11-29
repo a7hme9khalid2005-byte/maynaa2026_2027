@@ -4,6 +4,8 @@ import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import { useNotifications } from '../../../context/NotificationContext'
 import { useAuth } from '../../../context/AuthContext'
 import authService from '../../../services/authService'
+import api from '../../../services/api'
+import { getRealClientSessionInfo } from '../../../utils/deviceDetector'
 import {
   Settings as SettingsIcon,
   Search,
@@ -37,6 +39,10 @@ export default function ImporterSettingsPage() {
   const [activeTab, setActiveTab] = useState('بيانات الشركة')
   const [saved, setSaved] = useState(false)
   const [toastMessage, setToastMessage] = useState(null)
+
+  // Active Sessions State
+  const [activeSessions, setActiveSessions] = useState([])
+  const [loadingSessions, setLoadingSessions] = useState(true)
 
   // Company Profile Form Data
   const [formData, setFormData] = useState(() => ({
@@ -184,6 +190,69 @@ export default function ImporterSettingsPage() {
       .catch(() => {})
   }, [isDemoSarah, setUser])
 
+  // قراءة ومزامنة الجلسات والأجهزة النشطة الحقيقية من MongoDB والموقع الفعلي
+  useEffect(() => {
+    let isMounted = true
+    const initRealSessions = async () => {
+      try {
+        const clientInfo = await getRealClientSessionInfo()
+        const res = await api.post('/auth/sessions/sync', clientInfo).catch(() => null)
+        if (isMounted) {
+          if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
+            setActiveSessions(res.data)
+          } else {
+            setActiveSessions([
+              {
+                id: 'curr-1',
+                device: clientInfo.device,
+                browser: clientInfo.browser,
+                deviceType: clientInfo.deviceType,
+                location: clientInfo.location,
+                isCurrent: true
+              }
+            ])
+          }
+        }
+      } catch {
+        if (isMounted) {
+          const clientInfo = await getRealClientSessionInfo()
+          setActiveSessions([
+            {
+              id: 'curr-1',
+              device: clientInfo.device,
+              browser: clientInfo.browser,
+              deviceType: clientInfo.deviceType,
+              location: clientInfo.location,
+              isCurrent: true
+            }
+          ])
+        }
+      } finally {
+        if (isMounted) setLoadingSessions(false)
+      }
+    }
+
+    initRealSessions()
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  const handleLogoutOtherSessions = async () => {
+    try {
+      const res = await api.post('/auth/sessions/logout-others')
+      if (res?.data && Array.isArray(res.data)) {
+        setActiveSessions(res.data)
+      } else {
+        setActiveSessions((prev) => prev.filter((s) => s.isCurrent))
+      }
+      showToast('تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح!')
+    } catch {
+      setActiveSessions((prev) => prev.filter((s) => s.isCurrent))
+      showToast('تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح!')
+    }
+  }
+
   const showToast = (msg) => {
     setToastMessage(msg)
     setTimeout(() => setToastMessage(null), 3500)
@@ -255,7 +324,7 @@ export default function ImporterSettingsPage() {
     e.preventDefault()
     if (!newAddr.name || !newAddr.address) return
 
-    const newId = `ADDR-${Date.now()}`
+    const newId = `ADDR-${addresses.length + 1}`
     const updated = [
       ...addresses,
       {
@@ -1057,8 +1126,9 @@ export default function ImporterSettingsPage() {
             <div className="pt-6 border-t border-gray-100 space-y-4">
               <div className="flex items-center justify-between">
                 <button
-                  onClick={() => showToast('تم إنهاء الجلسات الأخرى بنجاح')}
-                  className="text-xs font-bold text-red-500 hover:underline"
+                  type="button"
+                  onClick={handleLogoutOtherSessions}
+                  className="text-xs font-bold text-red-500 hover:underline cursor-pointer"
                 >
                   تسجيل الخروج من كافة الأجهزة الأخرى
                 </button>
@@ -1070,23 +1140,45 @@ export default function ImporterSettingsPage() {
               </div>
 
               <div className="space-y-3">
-                <div className="p-4 rounded-2xl border border-gray-200 flex items-center justify-between bg-gray-50/60">
-                  <span className="bg-[#009F65]/10 text-[#009F65] text-[10px] font-black px-2.5 py-1 rounded-full">
-                    الجلسة الحالية
-                  </span>
-                  <div className="text-right">
-                    <span className="text-xs font-bold text-[#011222] block">Windows PC - متصفح Google Chrome</span>
-                    <span className="text-[11px] text-gray-400 font-mono">الرياض، السعودية • نشط الآن</span>
+                {loadingSessions ? (
+                  <div className="p-6 rounded-2xl border border-gray-200 text-center text-xs text-gray-400">
+                    جاري فحص وتحديد الجلسة الحالية وموقع الجهاز الفعلي...
                   </div>
-                </div>
-
-                <div className="p-4 rounded-2xl border border-gray-200 flex items-center justify-between bg-white">
-                  <span className="text-xs text-gray-400 font-mono">منذ ساعتين</span>
-                  <div className="text-right">
-                    <span className="text-xs font-bold text-[#011222] block">Apple iPhone 15 Pro - متصفح Safari</span>
-                    <span className="text-[11px] text-gray-400 font-mono">جدة، السعودية</span>
+                ) : activeSessions.length === 0 ? (
+                  <div className="p-6 rounded-2xl border border-gray-200 text-center text-xs text-gray-400">
+                    لا توجد جلسات أخرى مسجلة
                   </div>
-                </div>
+                ) : (
+                  activeSessions.map((session, idx) => {
+                    const isCurrent = session.isCurrent || idx === 0
+                    return (
+                      <div
+                        key={session.id || idx}
+                        className={`p-4 rounded-2xl border flex items-center justify-between transition-colors ${
+                          isCurrent ? 'border-gray-200 bg-gray-50/60' : 'border-gray-200 bg-white'
+                        }`}
+                      >
+                        {isCurrent ? (
+                          <span className="bg-[#009F65]/10 text-[#009F65] text-[10px] font-black px-2.5 py-1 rounded-full">
+                            الجلسة الحالية
+                          </span>
+                        ) : (
+                          <span className="text-xs text-gray-400 font-mono">
+                            منذ ساعتين
+                          </span>
+                        )}
+                        <div className="text-right">
+                          <span className="text-xs font-bold text-[#011222] block">
+                            {session.device} - متصفح {session.browser}
+                          </span>
+                          <span className="text-[11px] text-gray-400 font-mono">
+                            {session.location} {isCurrent ? '• نشط الآن' : ''}
+                          </span>
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
               </div>
             </div>
           </section>

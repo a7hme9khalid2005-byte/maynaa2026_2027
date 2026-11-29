@@ -21,4 +21,7 @@ router.patch('/me', auth_middleware_js_1.authenticate, auth_controller_js_1.Auth
 router.post('/me', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthController.updateProfile);
 router.post('/change-password', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthController.changePassword);
 router.put('/change-password', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthController.changePassword);
+router.get('/sessions', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthController.getSessions);
+router.post('/sessions/sync', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthController.syncSession);
+router.post('/sessions/logout-others', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthController.logoutOtherSessions);
 exports.default = router;

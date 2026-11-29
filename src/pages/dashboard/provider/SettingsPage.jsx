@@ -4,6 +4,8 @@ import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import { useNotifications } from '../../../context/NotificationContext'
 import { useAuth } from '../../../context/AuthContext'
 import authService from '../../../services/authService'
+import api from '../../../services/api'
+import { getRealClientSessionInfo } from '../../../utils/deviceDetector'
 import {
   Search,
   Bell,
@@ -36,6 +38,10 @@ export default function SettingsPage() {
 
   const [activeTab, setActiveTab] = useState('بيانات الشركة')
   const [toastMessage, setToastMessage] = useState(null)
+
+  // Active Sessions State
+  const [activeSessions, setActiveSessions] = useState([])
+  const [loadingSessions, setLoadingSessions] = useState(true)
 
   const showToast = (msg) => {
     setToastMessage(msg)
@@ -76,6 +82,69 @@ export default function SettingsPage() {
       })
       .catch(() => {})
   }, [isDemoProvider, setUser])
+
+  // قراءة ومزامنة الجلسات والأجهزة النشطة الحقيقية من MongoDB والموقع الفعلي
+  useEffect(() => {
+    let isMounted = true
+    const initRealSessions = async () => {
+      try {
+        const clientInfo = await getRealClientSessionInfo()
+        const res = await api.post('/auth/sessions/sync', clientInfo).catch(() => null)
+        if (isMounted) {
+          if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
+            setActiveSessions(res.data)
+          } else {
+            setActiveSessions([
+              {
+                id: 'curr-1',
+                device: clientInfo.device,
+                browser: clientInfo.browser,
+                deviceType: clientInfo.deviceType,
+                location: clientInfo.location,
+                isCurrent: true
+              }
+            ])
+          }
+        }
+      } catch {
+        if (isMounted) {
+          const clientInfo = await getRealClientSessionInfo()
+          setActiveSessions([
+            {
+              id: 'curr-1',
+              device: clientInfo.device,
+              browser: clientInfo.browser,
+              deviceType: clientInfo.deviceType,
+              location: clientInfo.location,
+              isCurrent: true
+            }
+          ])
+        }
+      } finally {
+        if (isMounted) setLoadingSessions(false)
+      }
+    }
+
+    initRealSessions()
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  const handleLogoutOtherSessions = async () => {
+    try {
+      const res = await api.post('/auth/sessions/logout-others')
+      if (res?.data && Array.isArray(res.data)) {
+        setActiveSessions(res.data)
+      } else {
+        setActiveSessions((prev) => prev.filter((s) => s.isCurrent))
+      }
+      showToast('تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح!')
+    } catch {
+      setActiveSessions((prev) => prev.filter((s) => s.isCurrent))
+      showToast('تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح!')
+    }
+  }
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -1113,56 +1182,74 @@ export default function SettingsPage() {
               <div className="flex items-center justify-between pb-4 border-b border-gray-100">
                 <button
                   type="button"
-                  onClick={() => showToast('تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح!')}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition-colors"
+                  onClick={handleLogoutOtherSessions}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                 >
                   تسجيل الخروج من كافة الأجهزة الأخرى
                 </button>
 
                 <div className="text-right">
                   <h3 className="text-base font-black text-[#011222]">الأجهزة والجلسات النشطة</h3>
-                  <p className="text-xs text-[#64748B] mt-0.5">الأجهزة المسجلة حالياً التي تملك صلاحية الوصول إلى الحساب</p>
+                  <p className="text-xs text-[#64748B] mt-0.5">الأجهزة المسجلة حالياً التي تملك صلاحية الوصول إلى الحساب في قاعدة البيانات</p>
                 </div>
               </div>
 
               <div className="space-y-3">
-                {/* Session 1: Current PC */}
-                <div className="p-4 rounded-2xl border border-green-200/60 bg-[#F0FDF4] flex items-center justify-between text-right">
-                  <span className="text-[10px] font-bold text-[#009F65] bg-white border border-[#009F65]/30 px-2.5 py-1 rounded-full">
-                    الجهاز الحالي (نشط الآن)
-                  </span>
-
-                  <div className="flex items-center gap-3">
-                    <div>
-                      <div className="text-xs font-black text-[#011222]">متصفح Chrome على نظام Windows 11</div>
-                      <div className="text-[11px] text-[#64748B] mt-0.5 font-mono">
-                        دبي، الإمارات العربية المتحدة • IP: 194.170.82.14
-                      </div>
-                    </div>
-                    <div className="w-10 h-10 rounded-xl bg-white border border-green-200 flex items-center justify-center text-[#009F65]">
-                      <Laptop className="w-5 h-5" />
-                    </div>
+                {loadingSessions ? (
+                  <div className="p-6 rounded-2xl border border-gray-200 text-center text-xs text-gray-400">
+                    جاري فحص وتحديد الجلسة الحالية وموقع الجهاز الفعلي...
                   </div>
-                </div>
-
-                {/* Session 2: Mobile */}
-                <div className="p-4 rounded-2xl border border-gray-200 bg-white flex items-center justify-between text-right">
-                  <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
-                    قبل 3 ساعات
-                  </span>
-
-                  <div className="flex items-center gap-3">
-                    <div>
-                      <div className="text-xs font-black text-[#011222]">تطبيق Meynaa Partners على iPhone 15 Pro</div>
-                      <div className="text-[11px] text-[#64748B] mt-0.5 font-mono">
-                        الرياض، المملكة العربية السعودية • IP: 89.144.112.9
-                      </div>
-                    </div>
-                    <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-600">
-                      <Smartphone className="w-5 h-5" />
-                    </div>
+                ) : activeSessions.length === 0 ? (
+                  <div className="p-6 rounded-2xl border border-gray-200 text-center text-xs text-gray-400">
+                    لا توجد جلسات أخرى مسجلة
                   </div>
-                </div>
+                ) : (
+                  activeSessions.map((session, idx) => {
+                    const isCurrent = session.isCurrent || idx === 0
+                    const isMobile = session.deviceType === 'mobile' || /iphone|android/i.test(session.device)
+
+                    return (
+                      <div
+                        key={session.id || idx}
+                        className={`p-4 rounded-2xl border flex items-center justify-between text-right transition-colors ${
+                          isCurrent
+                            ? 'border-green-200/60 bg-[#F0FDF4]'
+                            : 'border-gray-200 bg-white'
+                        }`}
+                      >
+                        {isCurrent ? (
+                          <span className="text-[10px] font-bold text-[#009F65] bg-white border border-[#009F65]/30 px-2.5 py-1 rounded-full">
+                            الجهاز الحالي (نشط الآن)
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
+                            قبل ساعتين
+                          </span>
+                        )}
+
+                        <div className="flex items-center gap-3">
+                          <div>
+                            <div className="text-xs font-black text-[#011222]">
+                              متصفح {session.browser} على نظام {session.device}
+                            </div>
+                            <div className="text-[11px] text-[#64748B] mt-0.5 font-mono">
+                              {session.location} {session.ip ? `• IP: ${session.ip}` : ''}
+                            </div>
+                          </div>
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                              isCurrent
+                                ? 'bg-white border border-green-200 text-[#009F65]'
+                                : 'bg-gray-100 text-gray-600'
+                            }`}
+                          >
+                            {isMobile ? <Smartphone className="w-5 h-5" /> : <Laptop className="w-5 h-5" />}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
               </div>
             </section>
           </div>

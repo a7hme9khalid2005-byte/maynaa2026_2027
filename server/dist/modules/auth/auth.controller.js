@@ -162,5 +162,163 @@ class AuthController {
             return (0, response_util_js_1.sendError)(res, err.message || 'فشل تحديث كلمة المرور', 400);
         }
     }
+    static async getSessions(req, res) {
+        try {
+            const userId = req.user?.id;
+            if (!userId)
+                return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
+            let sessions = await prisma_js_1.prisma.userSession.findMany({
+                where: { userId },
+                orderBy: [{ isCurrent: 'desc' }, { lastActive: 'desc' }],
+            });
+            if (sessions.length === 0) {
+                const ua = req.headers['user-agent'];
+                const parsed = parseClientDeviceInfo(ua);
+                const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || '';
+                const city = req.headers['x-vercel-ip-city'] || '';
+                const country = req.headers['x-vercel-ip-country'] || '';
+                const location = city && country ? `${city}، ${country}` : 'فلسطين';
+                const newSession = await prisma_js_1.prisma.userSession.create({
+                    data: {
+                        userId,
+                        device: parsed.device,
+                        browser: parsed.browser,
+                        deviceType: parsed.deviceType,
+                        location,
+                        ip,
+                        isCurrent: true,
+                    },
+                });
+                sessions = [newSession];
+            }
+            return (0, response_util_js_1.sendSuccess)(res, sessions, 'تم جلب الجلسات النشطة بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.sendError)(res, err.message || 'فشل جلب الجلسات', 400);
+        }
+    }
+    static async syncSession(req, res) {
+        try {
+            const userId = req.user?.id;
+            if (!userId)
+                return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
+            const { device, browser, deviceType, location, ip } = req.body;
+            const ua = req.headers['user-agent'];
+            const parsed = parseClientDeviceInfo(ua);
+            const finalDevice = device || parsed.device;
+            const finalBrowser = browser || parsed.browser;
+            const finalDeviceType = deviceType || parsed.deviceType;
+            const finalLocation = location || 'فلسطين';
+            const finalIp = ip || req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || '';
+            // إبقاء الجلسة الحالية نشطة وإلغاء حالة الحالية عن باقي الجلسات
+            await prisma_js_1.prisma.userSession.updateMany({
+                where: { userId },
+                data: { isCurrent: false },
+            });
+            const existing = await prisma_js_1.prisma.userSession.findFirst({
+                where: { userId, device: finalDevice, browser: finalBrowser },
+            });
+            if (existing) {
+                await prisma_js_1.prisma.userSession.update({
+                    where: { id: existing.id },
+                    data: {
+                        location: finalLocation,
+                        ip: finalIp,
+                        isCurrent: true,
+                        lastActive: new Date(),
+                    },
+                });
+            }
+            else {
+                await prisma_js_1.prisma.userSession.create({
+                    data: {
+                        userId,
+                        device: finalDevice,
+                        browser: finalBrowser,
+                        deviceType: finalDeviceType,
+                        location: finalLocation,
+                        ip: finalIp,
+                        isCurrent: true,
+                    },
+                });
+            }
+            const sessions = await prisma_js_1.prisma.userSession.findMany({
+                where: { userId },
+                orderBy: [{ isCurrent: 'desc' }, { lastActive: 'desc' }],
+            });
+            return (0, response_util_js_1.sendSuccess)(res, sessions, 'تمت مزامنة الجلسة الحقيقية بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.sendError)(res, err.message || 'فشل مزامنة الجلسة', 400);
+        }
+    }
+    static async logoutOtherSessions(req, res) {
+        try {
+            const userId = req.user?.id;
+            if (!userId)
+                return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
+            await prisma_js_1.prisma.userSession.deleteMany({
+                where: {
+                    userId,
+                    isCurrent: false,
+                },
+            });
+            const remaining = await prisma_js_1.prisma.userSession.findMany({
+                where: { userId },
+            });
+            return (0, response_util_js_1.sendSuccess)(res, remaining, 'تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.sendError)(res, err.message || 'فشل إنهاء الجلسات الأخرى', 400);
+        }
+    }
 }
 exports.AuthController = AuthController;
+function parseClientDeviceInfo(ua) {
+    if (!ua) {
+        return { device: 'Windows PC', browser: 'Google Chrome', deviceType: 'desktop' };
+    }
+    let device = 'كمبيوتر شخصي';
+    let deviceType = 'desktop';
+    let browser = 'متصفح الإنترنت';
+    if (/windows/i.test(ua)) {
+        device = 'Windows PC';
+        deviceType = 'desktop';
+    }
+    else if (/iphone/i.test(ua)) {
+        device = 'Apple iPhone';
+        deviceType = 'mobile';
+    }
+    else if (/ipad/i.test(ua)) {
+        device = 'Apple iPad';
+        deviceType = 'tablet';
+    }
+    else if (/macintosh|mac os/i.test(ua)) {
+        device = 'MacBook';
+        deviceType = 'desktop';
+    }
+    else if (/android/i.test(ua)) {
+        device = 'Android Device';
+        deviceType = 'mobile';
+    }
+    else if (/linux/i.test(ua)) {
+        device = 'Linux Workstation';
+        deviceType = 'desktop';
+    }
+    if (/edg/i.test(ua)) {
+        browser = 'Microsoft Edge';
+    }
+    else if (/chrome|crios/i.test(ua) && !/opr|opera/i.test(ua)) {
+        browser = 'Google Chrome';
+    }
+    else if (/safari/i.test(ua) && !/chrome/i.test(ua)) {
+        browser = 'Safari';
+    }
+    else if (/firefox|fxios/i.test(ua)) {
+        browser = 'Firefox';
+    }
+    else if (/opr|opera/i.test(ua)) {
+        browser = 'Opera';
+    }
+    return { device, browser, deviceType };
+}

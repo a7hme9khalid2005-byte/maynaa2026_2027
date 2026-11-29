@@ -35,6 +35,7 @@ model User {
   documents           Document[]
   landedCostCalculations LandedCostCalculation[]
   notifications       Notification[]
+  sessions            UserSession[]
 }
 
 model CompanyProfile {
@@ -320,5 +321,20 @@ model Notification {
   targetRole String?  // SUPER_ADMIN, PROVIDER, IMPORTER
   link       String?  // رابط الانتقال السريع
   isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+// 13. الجلسات والأجهزة النشطة الحقيقية (Real User Active Sessions)
+model UserSession {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String   @db.ObjectId
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device     String   // e.g. "Windows PC", "Apple iPhone"
+  browser    String   // e.g. "Google Chrome", "Safari"
+  deviceType String   @default("desktop") // "desktop", "mobile", "tablet"
+  location   String   // e.g. "نابلس، فلسطين", "الرياض، السعودية"
+  ip         String?
+  isCurrent  Boolean  @default(false)
+  lastActive DateTime @default(now())
   createdAt  DateTime @default(now())
 }

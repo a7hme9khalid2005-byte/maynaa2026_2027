@@ -26,5 +26,8 @@ router.patch('/me', authenticate, AuthController.updateProfile)
 router.post('/me', authenticate, AuthController.updateProfile)
 router.post('/change-password', authenticate, AuthController.changePassword)
 router.put('/change-password', authenticate, AuthController.changePassword)
+router.get('/sessions', authenticate, AuthController.getSessions)
+router.post('/sessions/sync', authenticate, AuthController.syncSession)
+router.post('/sessions/logout-others', authenticate, AuthController.logoutOtherSessions)
 
 export default router

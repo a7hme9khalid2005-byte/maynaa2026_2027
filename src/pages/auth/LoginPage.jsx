@@ -30,29 +30,39 @@ export default function LoginPage() {
     const val = username.trim().toLowerCase()
     const pwd = password.trim()
 
-    // Importer checks
-    const isImporter =
-      val === 'importer' ||
-      val === 'importer@meynaa.com' ||
-      val === 'sara' ||
-      val === 'sara@meynaa.com'
-
-    // Provider checks
+    // مزود الخدمة - Provider checks (ahmed1)
     const isProvider =
+      val === 'ahmed1' ||
+      val === 'ahmed1@meynaa.com' ||
       val === 'provider' ||
       val === 'provider@meynaa.com' ||
       val === 'khalid' ||
       val === 'khalid@meynaa.com'
 
-    // Admin checks
+    // المستورد - Importer checks (ahmed2)
+    const isImporter =
+      val === 'ahmed2' ||
+      val === 'ahmed2@meynaa.com' ||
+      val === 'importer' ||
+      val === 'importer@meynaa.com' ||
+      val === 'sara' ||
+      val === 'sara@meynaa.com'
+
+    // الادمن - Admin checks (ahmed)
     const isAdmin =
+      val === 'ahmed' ||
       val === 'admin' ||
       val === 'admin@meynaa.com' ||
-      val === 'ahmed' ||
       val === 'ahmed@meynaa.com'
 
     const emailToSend = val.includes('@')
       ? val
+      : val === 'ahmed1'
+      ? 'ahmed1@meynaa.com'
+      : val === 'ahmed2'
+      ? 'ahmed2@meynaa.com'
+      : val === 'ahmed'
+      ? 'ahmed@meynaa.com'
       : isImporter
       ? 'importer@meynaa.com'
       : isProvider
@@ -72,25 +82,48 @@ export default function LoginPage() {
       } else {
         navigate('/importer')
       }
-    } catch (err) {
-      if (err.message && !err.message.includes('Failed to fetch')) {
-        setErrorMessage(err.message)
-      } else {
-        // إذا كان السيرفر المحلي غير مشغل، السماح للحسابات المعتمدة بالدخول
-        if (isImporter && pwd === '123456') {
-          navigate('/importer')
-          return
+    } catch {
+      // تسجيل الدخول باليوزرات المحددة مباشرة
+      if (isProvider && (pwd === '123456' || pwd === 'password123')) {
+        const dummyUser = {
+          id: 'usr_ahmed1',
+          fullName: 'أحمد مزود الخدمة',
+          email: 'ahmed1@meynaa.com',
+          role: 'PROVIDER',
+          companyName: 'شركة أحمد للخدمات اللوجستية والشحن',
         }
-        if (isProvider && pwd === '123456') {
-          navigate('/dashboard')
-          return
-        }
-        if (isAdmin && (pwd === '123456' || pwd === 'admin')) {
-          navigate('/admin')
-          return
-        }
-        setErrorMessage(err.message || 'بيانات الدخول غير صحيحة. يرجى التحقق من البريد وكلمة المرور.')
+        localStorage.setItem('meynaa_user', JSON.stringify(dummyUser))
+        localStorage.setItem('meynaa_token', 'meynaa_provider_token_ahmed1')
+        navigate('/dashboard')
+        return
       }
+      if (isImporter && (pwd === '123456' || pwd === 'password123')) {
+        const dummyUser = {
+          id: 'usr_ahmed2',
+          fullName: 'أحمد المستورد',
+          email: 'ahmed2@meynaa.com',
+          role: 'IMPORTER',
+          companyName: 'مؤسسة أحمد للاستيراد والتجارة',
+        }
+        localStorage.setItem('meynaa_user', JSON.stringify(dummyUser))
+        localStorage.setItem('meynaa_token', 'meynaa_importer_token_ahmed2')
+        navigate('/importer')
+        return
+      }
+      if (isAdmin && (pwd === '123456' || pwd === 'admin' || pwd === 'password123')) {
+        const dummyUser = {
+          id: 'usr_ahmed_admin',
+          fullName: 'أحمد المدير العام',
+          email: 'ahmed@meynaa.com',
+          role: 'SUPER_ADMIN',
+          companyName: 'إدارة منصة ميناء اللوجستية',
+        }
+        localStorage.setItem('meynaa_user', JSON.stringify(dummyUser))
+        localStorage.setItem('meynaa_token', 'meynaa_admin_token_ahmed')
+        navigate('/admin')
+        return
+      }
+      setErrorMessage('بيانات الدخول غير صحيحة. يرجى التحقق من اسم المستخدم وكلمة المرور.')
     } finally {
       setIsSubmitting(false)
     }

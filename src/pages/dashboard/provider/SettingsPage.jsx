@@ -68,7 +68,9 @@ export default function SettingsPage() {
             companyName: u.companyName || u.companyProfile?.companyNameAr || prev.companyName,
             email: u.email || prev.email,
             phone: u.phone || prev.phone,
-            licenseNumber: u.crNumber || u.companyProfile?.crNumber || prev.licenseNumber
+            licenseNumber: u.crNumber || u.companyProfile?.crNumber || prev.licenseNumber,
+            headquarters: u.companyProfile?.headquarters || prev.headquarters,
+            taxNumber: u.companyProfile?.vatNumber || prev.taxNumber
           }))
         }
       })
@@ -83,12 +85,17 @@ export default function SettingsPage() {
     e.preventDefault()
 
     try {
-      await authService.updateProfile({
+      const res = await authService.updateProfile({
         fullName: formData.managerName,
         companyName: formData.companyName,
         phone: formData.phone,
-        crNumber: formData.licenseNumber
+        crNumber: formData.licenseNumber,
+        headquarters: formData.headquarters,
+        vatNumber: formData.taxNumber
       })
+      if (res?.data && setUser) {
+        setUser(res.data)
+      }
       showToast('تم تحديث وحفظ بيانات المنشأة في قاعدة البيانات بنجاح!')
     } catch {
       if (currentUser) {

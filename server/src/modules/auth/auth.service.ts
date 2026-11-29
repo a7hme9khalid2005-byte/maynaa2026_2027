@@ -13,47 +13,21 @@ export class AuthService {
     companyName?: string
     crNumber?: string
   }) {
+    const normalizedEmail = data.email.trim().toLowerCase()
+    const normalizedPhone = data.phone.trim()
+
+    // 1. التحقق الصارم من عدم تكرار البريد الإلكتروني أو رقم الهاتف
     const existing = await prisma.user.findFirst({
       where: {
-        OR: [{ email: data.email.toLowerCase() }, { phone: data.phone }],
+        OR: [{ email: normalizedEmail }, { phone: normalizedPhone }],
       },
     })
 
     if (existing) {
-      // إذا كان المستخدم موجوداً مسبقاً، نقوم بتحديث بياناته وتسجيل دخوله مباشرة لضمان عدم تعطل تجربته
-      const salt = await bcrypt.genSalt(10)
-      const passwordHash = data.password ? await bcrypt.hash(data.password, salt) : existing.passwordHash
-
-      const updatedUser = await prisma.user.update({
-        where: { id: existing.id },
-        data: {
-          fullName: data.fullName || existing.fullName,
-          phone: data.phone || existing.phone,
-          passwordHash,
-          role: data.role || existing.role,
-          status: 'ACTIVE',
-          companyProfile: data.companyName
-            ? {
-                upsert: {
-                  create: {
-                    companyNameAr: data.companyName,
-                    crNumber: data.crNumber || '1010000000',
-                  },
-                  update: {
-                    companyNameAr: data.companyName,
-                    crNumber: data.crNumber || '1010000000',
-                  },
-                },
-              }
-            : undefined,
-        },
-        include: {
-          companyProfile: true,
-        },
-      })
-
-      const token = this.generateToken(updatedUser)
-      return { user: updatedUser, token }
+      if (existing.email.toLowerCase() === normalizedEmail) {
+        throw new Error('البريد الإلكتروني مسجل مسبقاً في المنصة، يرجى تسجيل الدخول أو استخدام بريد إلكتروني آخر')
+      }
+      throw new Error('رقم الهاتف مسجل مسبقاً في المنصة، يرجى استخدام رقم هاتف آخر')
     }
 
     const salt = await bcrypt.genSalt(10)
@@ -62,8 +36,8 @@ export class AuthService {
     const user = await prisma.user.create({
       data: {
         fullName: data.fullName,
-        email: data.email.toLowerCase(),
-        phone: data.phone,
+        email: normalizedEmail,
+        phone: normalizedPhone,
         passwordHash,
         role: data.role,
         status: 'ACTIVE',
@@ -103,7 +77,8 @@ export class AuthService {
       })
     } catch {}
 
-    return { user, token }
+    const { passwordHash: _, ...safeUser } = user
+    return { user: safeUser, token }
   }
 
   static async login(usernameOrEmail: string, password: string) {
@@ -150,7 +125,8 @@ export class AuthService {
       })
     } catch {}
 
-    return { user, token }
+    const { passwordHash: _, ...safeUser } = user
+    return { user: safeUser, token }
   }
 
   static generateToken(user: { id: string; email: string; role: string; fullName: string }) {

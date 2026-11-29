@@ -115,12 +115,7 @@ export default function ImporterRFQPage() {
   const [activeTab, setActiveTab] = useState('الكل')
   const [rfqList, setRfqList] = useState(() => {
     if (isDemoSarah) return allRfqs
-    try {
-      const stored = localStorage.getItem(`meynaa_rfqs_${currentUser?.email || 'new'}`)
-      return stored ? JSON.parse(stored) : []
-    } catch {
-      return []
-    }
+    return []
   })
   const [selectedRfqId, setSelectedRfqId] = useState(() => {
     if (isDemoSarah) return 'RFQ-2026-441'
@@ -170,9 +165,14 @@ export default function ImporterRFQPage() {
           }))
           setRfqList(mapped)
           setSelectedRfqId((prev) => prev || mapped[0].id)
+        } else {
+          setRfqList([])
+          setSelectedRfqId(null)
         }
       } catch (err) {
         console.warn('Fetch RFQ error:', err.message)
+        setRfqList([])
+        setSelectedRfqId(null)
       }
     }
 

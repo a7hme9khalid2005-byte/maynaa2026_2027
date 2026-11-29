@@ -10,52 +10,27 @@ const prisma_js_1 = require("../../config/prisma.js");
 const env_js_1 = require("../../config/env.js");
 class AuthService {
     static async register(data) {
+        const normalizedEmail = data.email.trim().toLowerCase();
+        const normalizedPhone = data.phone.trim();
+        // 1. التحقق الصارم من عدم تكرار البريد الإلكتروني أو رقم الهاتف
         const existing = await prisma_js_1.prisma.user.findFirst({
             where: {
-                OR: [{ email: data.email.toLowerCase() }, { phone: data.phone }],
+                OR: [{ email: normalizedEmail }, { phone: normalizedPhone }],
             },
         });
         if (existing) {
-            // إذا كان المستخدم موجوداً مسبقاً، نقوم بتحديث بياناته وتسجيل دخوله مباشرة لضمان عدم تعطل تجربته
-            const salt = await bcryptjs_1.default.genSalt(10);
-            const passwordHash = data.password ? await bcryptjs_1.default.hash(data.password, salt) : existing.passwordHash;
-            const updatedUser = await prisma_js_1.prisma.user.update({
-                where: { id: existing.id },
-                data: {
-                    fullName: data.fullName || existing.fullName,
-                    phone: data.phone || existing.phone,
-                    passwordHash,
-                    role: data.role || existing.role,
-                    status: 'ACTIVE',
-                    companyProfile: data.companyName
-                        ? {
-                            upsert: {
-                                create: {
-                                    companyNameAr: data.companyName,
-                                    crNumber: data.crNumber || '1010000000',
-                                },
-                                update: {
-                                    companyNameAr: data.companyName,
-                                    crNumber: data.crNumber || '1010000000',
-                                },
-                            },
-                        }
-                        : undefined,
-                },
-                include: {
-                    companyProfile: true,
-                },
-            });
-            const token = this.generateToken(updatedUser);
-            return { user: updatedUser, token };
+            if (existing.email.toLowerCase() === normalizedEmail) {
+                throw new Error('البريد الإلكتروني مسجل مسبقاً في المنصة، يرجى تسجيل الدخول أو استخدام بريد إلكتروني آخر');
+            }
+            throw new Error('رقم الهاتف مسجل مسبقاً في المنصة، يرجى استخدام رقم هاتف آخر');
         }
         const salt = await bcryptjs_1.default.genSalt(10);
         const passwordHash = await bcryptjs_1.default.hash(data.password, salt);
         const user = await prisma_js_1.prisma.user.create({
             data: {
                 fullName: data.fullName,
-                email: data.email.toLowerCase(),
-                phone: data.phone,
+                email: normalizedEmail,
+                phone: normalizedPhone,
                 passwordHash,
                 role: data.role,
                 status: 'ACTIVE',
@@ -93,7 +68,8 @@ class AuthService {
             });
         }
         catch { }
-        return { user, token };
+        const { passwordHash: _, ...safeUser } = user;
+        return { user: safeUser, token };
     }
     static async login(usernameOrEmail, password) {
         const term = usernameOrEmail.trim().toLowerCase();
@@ -133,7 +109,8 @@ class AuthService {
             });
         }
         catch { }
-        return { user, token };
+        const { passwordHash: _, ...safeUser } = user;
+        return { user: safeUser, token };
     }
     static generateToken(user) {
         const payload = {

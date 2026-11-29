@@ -5,6 +5,7 @@ import { useState } from 'react'
 const navLinks = [
   { label: 'الرئيسية', path: '/' },
   { label: 'خدماتنا', path: '/services' },
+  { label: 'حاسبة التكاليف', path: '/calculator' },
   { label: 'لماذا ميناء؟', path: '/why-meynaa' },
   { label: 'الأسعار', path: '/pricing' },
   { label: 'تواصل معنا', path: '/contact' },

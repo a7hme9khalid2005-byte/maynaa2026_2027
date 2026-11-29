@@ -22,6 +22,7 @@ import DocumentsPage from './pages/dashboard/provider/DocumentsPage'
 import ReviewsPage from './pages/dashboard/provider/ReviewsPage'
 import SettingsPage from './pages/dashboard/provider/SettingsPage'
 import WhyMeynaaPage from './pages/public/WhyMeynaaPage'
+import LandedCostCalculatorPage from './pages/public/LandedCostCalculatorPage'
 
 // Importer Pages (لوحة تحكم المستورد)
 import ImporterDashboard from './pages/dashboard/importer/ImporterDashboard'
@@ -53,6 +54,8 @@ function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/services" element={<ServicesPage />} />
                 <Route path="/pricing" element={<PricingPage />} />
+                <Route path="/calculator" element={<LandedCostCalculatorPage />} />
+                <Route path="/landed-cost" element={<LandedCostCalculatorPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/why-meynaa" element={<WhyMeynaaPage />} />
                 <Route path="/privacy" element={<PrivacyPolicyPage />} />

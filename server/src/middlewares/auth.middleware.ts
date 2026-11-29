@@ -59,3 +59,37 @@ export async function authenticate(req: AuthRequest, res: Response, next: NextFu
     return sendError(res, 'جلسة غير صالحة أو انتهت مدة الرمز', 401)
   }
 }
+
+export async function optionalAuthenticate(req: AuthRequest, _res: Response, next: NextFunction) {
+  try {
+    const authHeader = req.headers.authorization
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return next()
+    }
+    const token = authHeader.split(' ')[1]
+    const decoded = jwt.verify(token, ENV.JWT_ACCESS_SECRET) as {
+      id: string
+      email: string
+    }
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      include: { companyProfile: true },
+    })
+    if (user && user.status !== 'BLOCKED' && user.status !== 'SUSPENDED') {
+      req.user = {
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        fullName: user.fullName,
+        status: user.status,
+        companyName: user.companyProfile?.companyNameAr || '',
+        crNumber: user.companyProfile?.crNumber || '',
+        companyProfile: user.companyProfile,
+      }
+    }
+  } catch {
+    // Ignore invalid token for optional auth
+  }
+  return next()
+}

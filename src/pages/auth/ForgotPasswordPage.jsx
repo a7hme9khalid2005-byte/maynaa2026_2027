@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ShieldCheck, Zap, Users, Send, ArrowLeft } from 'lucide-react'
+import { ShieldCheck, Send, ArrowLeft, Loader2, Users, Zap } from 'lucide-react'
+import api from '../../services/api.js'
 
 export default function ForgotPasswordPage() {
   const [submitted, setSubmitted] = useState(false)
   const [email, setEmail] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
   return (
     <div className="min-h-screen font-almarai bg-[#011222] relative flex items-center justify-center p-4 md:p-10 select-none overflow-x-hidden" dir="rtl">
@@ -81,12 +84,27 @@ export default function ForgotPasswordPage() {
               </div>
             ) : (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault()
-                  setSubmitted(true)
+                  if (!email) return
+                  setLoading(true)
+                  setErrorMessage('')
+                  try {
+                    await api.post('/auth/forgot-password', { email: email.trim() })
+                    setSubmitted(true)
+                  } catch (err) {
+                    setErrorMessage(err.message || 'فشل إرسال الرابط، يرجى المحاولة لاحقاً')
+                  } finally {
+                    setLoading(false)
+                  }
                 }}
                 className="space-y-5"
               >
+                {errorMessage && (
+                  <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs text-right">
+                    {errorMessage}
+                  </div>
+                )}
                 {/* Email Field with Label Above */}
                 <div className="text-right">
                   <label className="block text-xs font-bold text-[#011222] mb-1.5">
@@ -105,10 +123,17 @@ export default function ForgotPasswordPage() {
                 {/* Submit Button with Paper Plane Icon */}
                 <button
                   type="submit"
-                  className="w-full bg-[#FB8731] hover:bg-[#E06F1B] text-white py-3.5 md:py-4 rounded-xl font-bold text-base md:text-lg shadow-md shadow-orange-500/20 flex items-center justify-center gap-2.5 transition-all cursor-pointer"
+                  disabled={loading}
+                  className="w-full bg-[#FB8731] hover:bg-[#E06F1B] disabled:opacity-50 text-white py-3.5 md:py-4 rounded-xl font-bold text-base md:text-lg shadow-md shadow-orange-500/20 flex items-center justify-center gap-2.5 transition-all cursor-pointer"
                 >
-                  <span>إرسال رابط الاستعادة</span>
-                  <Send className="w-5 h-5 stroke-[2] -rotate-45" />
+                  {loading ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <>
+                      <span>إرسال رابط الاستعادة</span>
+                      <Send className="w-5 h-5 stroke-[2] -rotate-45" />
+                    </>
+                  )}
                 </button>
               </form>
             )}

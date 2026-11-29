@@ -18,6 +18,7 @@ const rfq_routes_js_1 = __importDefault(require("./modules/rfq/rfq.routes.js"));
 const shipments_routes_js_1 = __importDefault(require("./modules/shipments/shipments.routes.js"));
 const documents_routes_js_1 = __importDefault(require("./modules/documents/documents.routes.js"));
 const admin_routes_js_1 = __importDefault(require("./modules/admin/admin.routes.js"));
+const calculator_routes_js_1 = __importDefault(require("./modules/calculator/calculator.routes.js"));
 const app = (0, express_1.default)();
 // 1. حماية وتأمين الرؤوس (Security Headers)
 app.use((0, helmet_1.default)({
@@ -58,6 +59,7 @@ app.use('/api/v1/rfq', rfq_routes_js_1.default);
 app.use('/api/v1/shipments', shipments_routes_js_1.default);
 app.use('/api/v1/documents', documents_routes_js_1.default);
 app.use('/api/v1/admin', admin_routes_js_1.default);
+app.use('/api/v1/calculator', calculator_routes_js_1.default);
 // 8. معالج الأخطاء المركزي
 app.use(error_middleware_js_1.errorHandler);
 exports.default = app;

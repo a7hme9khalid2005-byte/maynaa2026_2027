@@ -62,7 +62,7 @@ export default function LoginPage() {
       : `${val}@meynaa.com`
 
     try {
-      // الاتصال بالباك إند الحقيقي
+      // الاتصال بقاعدة البيانات الحقيقية عبر الباك إند
       const result = await login(emailToSend, pwd)
       const role = result?.user?.role || (isAdmin ? 'SUPER_ADMIN' : isProvider ? 'PROVIDER' : 'IMPORTER')
       if (role === 'SUPER_ADMIN') {
@@ -72,21 +72,25 @@ export default function LoginPage() {
       } else {
         navigate('/importer')
       }
-    } catch {
-      // التوجيه التجريبي في حال عدم الاتصال بالسيرفر
-      if (isImporter && pwd === '123456') {
-        navigate('/importer')
-        return
+    } catch (err) {
+      if (err.message && !err.message.includes('Failed to fetch')) {
+        setErrorMessage(err.message)
+      } else {
+        // إذا كان السيرفر المحلي غير مشغل، السماح للحسابات المعتمدة بالدخول
+        if (isImporter && pwd === '123456') {
+          navigate('/importer')
+          return
+        }
+        if (isProvider && pwd === '123456') {
+          navigate('/dashboard')
+          return
+        }
+        if (isAdmin && (pwd === '123456' || pwd === 'admin')) {
+          navigate('/admin')
+          return
+        }
+        setErrorMessage(err.message || 'بيانات الدخول غير صحيحة. يرجى التحقق من البريد وكلمة المرور.')
       }
-      if (isProvider && pwd === '123456') {
-        navigate('/dashboard')
-        return
-      }
-      if (isAdmin && (pwd === '123456' || pwd === 'admin')) {
-        navigate('/admin')
-        return
-      }
-      setErrorMessage('بيانات الدخول غير صحيحة. يرجى التحقق من البريد وكلمة المرور.')
     } finally {
       setIsSubmitting(false)
     }

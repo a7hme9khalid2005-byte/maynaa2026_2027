@@ -14,6 +14,7 @@ import rfqRoutes from './modules/rfq/rfq.routes.js'
 import shipmentRoutes from './modules/shipments/shipments.routes.js'
 import documentRoutes from './modules/documents/documents.routes.js'
 import adminRoutes from './modules/admin/admin.routes.js'
+import calculatorRoutes from './modules/calculator/calculator.routes.js'
 
 const app = express()
 
@@ -66,6 +67,7 @@ app.use('/api/v1/rfq', rfqRoutes)
 app.use('/api/v1/shipments', shipmentRoutes)
 app.use('/api/v1/documents', documentRoutes)
 app.use('/api/v1/admin', adminRoutes)
+app.use('/api/v1/calculator', calculatorRoutes)
 
 // 8. معالج الأخطاء المركزي
 app.use(errorHandler)

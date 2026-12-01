@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 
 export default function OtpVerificationPage() {
-  const [otp, setOtp] = useState(['', '', '', '', ''])
+  const [otp, setOtp] = useState(['', '', '', '', '', ''])
   const [timer, setTimer] = useState(20)
   const [errorMessage, setErrorMessage] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
@@ -29,7 +29,7 @@ export default function OtpVerificationPage() {
 
   // Data passed from Register Page
   const accountType = location.state?.accountType || 'importer'
-  const userEmail = location.state?.email || 'a7hme9khalid2005@gmail.com'
+  const userEmail = location.state?.email || ''
   const fullName = location.state?.fullName || 'العميل'
 
   const [tokenMeta, setTokenMeta] = useState(() => {
@@ -51,7 +51,7 @@ export default function OtpVerificationPage() {
             setTokenMeta(meta)
             sessionStorage.setItem(`meynaa_otp_${userEmail}`, JSON.stringify(meta))
           }
-          setStatusMessage(`تم إرسال رمز التحقق بنجاح من بريد المنصة (maynaa26.27logistics@gmail.com) إلى بريدك (${userEmail}) - يصلك خلال 20 ثانية`)
+          setStatusMessage(`تم إرسال رمز التحقق بنجاح من بريد المنصة الرسمي إلى بريدك (${userEmail}) - يصلك خلال 20 ثانية`)
         })
         .catch(() => {
           setStatusMessage(`يرجى مراجعة بريدك الإلكتروني والرسائل غير المرغوب فيها (Spam)`)
@@ -80,7 +80,7 @@ export default function OtpVerificationPage() {
     setErrorMessage('')
 
     // Auto-focus next input
-    if (numericValue && index < 4) {
+    if (numericValue && index < 5) {
       inputRefs.current[index + 1]?.focus()
     }
   }
@@ -92,17 +92,17 @@ export default function OtpVerificationPage() {
     }
   }
 
-  // Handle paste full 5-digit code
+  // Handle paste full 6-digit code
   const handlePaste = (e) => {
     e.preventDefault()
-    const pastedData = e.clipboardData.getData('text').replace(/[^0-9]/g, '').slice(0, 5)
+    const pastedData = e.clipboardData.getData('text').replace(/[^0-9]/g, '').slice(0, 6)
     if (pastedData) {
       const newOtp = [...otp]
       for (let i = 0; i < pastedData.length; i++) {
         newOtp[i] = pastedData[i]
       }
       setOtp(newOtp)
-      const nextIndex = Math.min(pastedData.length, 4)
+      const nextIndex = Math.min(pastedData.length, 5)
       inputRefs.current[nextIndex]?.focus()
     }
   }
@@ -112,8 +112,8 @@ export default function OtpVerificationPage() {
     e.preventDefault()
     const fullCode = otp.join('')
 
-    if (fullCode.length < 5) {
-      setErrorMessage('يرجى إدخال رمز التحقق كاملاً المكون من 5 أرقام')
+    if (fullCode.length < 6) {
+      setErrorMessage('يرجى إدخال رمز التحقق كاملاً المكون من 6 أرقام')
       return
     }
 
@@ -202,7 +202,7 @@ export default function OtpVerificationPage() {
   // Handle Resend code
   const handleResend = () => {
     if (!canResend) return
-    setOtp(['', '', '', '', ''])
+    setOtp(['', '', '', '', '', ''])
     setTimer(20)
     setErrorMessage('')
     setStatusMessage('جاري إعادة إرسال رمز جديد إلى بريدك...')
@@ -252,21 +252,21 @@ export default function OtpVerificationPage() {
                 رمز التحقق
               </h1>
               <p className="text-[#64748B] text-xs md:text-sm mt-2 leading-relaxed max-w-sm mx-auto font-normal">
-                تم إرسال رمز التحقق المكون من <span className="font-bold text-[#011222]">5 أرقام</span> إلى:
+                تم إرسال رمز التحقق المكون من <span className="font-bold text-[#011222]">6 أرقام</span> إلى:
               </p>
               <div className="mt-2 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gray-50 border border-gray-200/80 text-xs font-bold text-[#011222] font-sans" dir="ltr">
                 <Mail className="w-3.5 h-3.5 text-[#FB8731]" />
                 <span>{userEmail}</span>
               </div>
               <p className="text-[11px] text-gray-400 mt-2 font-medium">
-                البريد المرسل منه: <span className="text-[#011222] font-sans font-bold" dir="ltr">maynaa26.27logistics@gmail.com</span>
+                تم الإرسال عبر البريد الرسمي لمنصة ميناء اللوجستية
               </p>
             </div>
 
             {/* OTP Form */}
             <form onSubmit={handleVerify} className="space-y-6">
-              {/* 5 Input Boxes */}
-              <div className="flex items-center justify-center gap-2.5 sm:gap-3.5" dir="ltr">
+              {/* 6 Input Boxes */}
+              <div className="flex items-center justify-center gap-2 sm:gap-2.5" dir="ltr">
                 {otp.map((digit, index) => (
                   <input
                     key={index}
@@ -279,7 +279,7 @@ export default function OtpVerificationPage() {
                     onKeyDown={(e) => handleKeyDown(index, e)}
                     onPaste={handlePaste}
                     autoFocus={index === 0}
-                    className={`w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-black rounded-2xl border-2 transition-all font-sans focus:outline-none ${
+                    className={`w-11 h-13 sm:w-13 sm:h-15 text-center text-2xl font-black rounded-2xl border-2 transition-all font-sans focus:outline-none ${
                       digit
                         ? 'border-[#FB8731] bg-[#FFF8F3] text-[#011222] shadow-xs'
                         : 'border-gray-200 bg-gray-50/50 text-gray-800 focus:border-[#FB8731] focus:bg-white'

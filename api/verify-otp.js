@@ -1,17 +1,18 @@
-import crypto from 'crypto'
-
-const SECRET = 'meynaa_otp_hmac_secret_2026_production'
-
-function createOtpHash(email, code, expiresAt) {
-  return crypto.createHmac('sha256', SECRET).update(`${email}:${code}:${expiresAt}`).digest('hex')
-}
-
-globalThis._meynaa_otps = globalThis._meynaa_otps || new Map()
+import {
+  applyCors,
+  checkChallengeState,
+  checkRateLimit,
+  getClientIp,
+  isValidEmail,
+  markChallengeUsed,
+  parseAndVerifyOtpToken,
+  recordFailedChallengeAttempt,
+} from './_otpSecurity.js'
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+  if (!applyCors(req, res)) {
+    return res.status(403).json({ success: false, message: 'غير مصرح بالوصول من هذا النطاق' })
+  }
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end()
@@ -23,46 +24,87 @@ export default async function handler(req, res) {
 
   try {
     const { email, phoneOrEmail, otpCode, token, expiresAt } = req.body || {}
-    const targetEmail = (email || phoneOrEmail || '').toLowerCase().trim()
+    const rawEmail = email || phoneOrEmail || ''
+
+    if (!isValidEmail(rawEmail)) {
+      return res.status(400).json({ success: false, message: 'البريد الإلكتروني غير صحيح' })
+    }
+
+    const targetEmail = rawEmail.toLowerCase().trim()
     const code = String(otpCode || '').trim()
 
-    // 1. التحقق الصارم والآمن عبر HMAC Token للرمز المرسل للإيميل فقط
-    if (token && expiresAt) {
-      if (Date.now() > Number(expiresAt)) {
+    if (!/^\d{6}$/.test(code)) {
+      return res.status(400).json({
+        success: false,
+        message: 'يرجى إدخال رمز تحقق صحيح مكون من 6 أرقام',
+      })
+    }
+
+    const clientIp = getClientIp(req)
+    const ipAllowed = await checkRateLimit(`rl:verify-otp:ip:${clientIp}`, 15, 15 * 60)
+    if (!ipAllowed) {
+      return res.status(429).json({
+        success: false,
+        message: 'تم تجاوز الحد المسموح من محاولات التحقق، يرجى الانتظار قليلاً',
+      })
+    }
+
+    const expiryMs = Number(expiresAt)
+    if (!token || !Number.isFinite(expiryMs)) {
+      return res.status(400).json({
+        success: false,
+        message: 'جلسة التحقق غير صالحة، يرجى طلب رمز تحقق جديد',
+      })
+    }
+
+    if (Date.now() > expiryMs) {
+      return res.status(400).json({
+        success: false,
+        message: 'انتهت صلاحية رمز التحقق، يرجى طلب رمز جديد',
+      })
+    }
+
+    const { valid, jti } = parseAndVerifyOtpToken(token, targetEmail, code, expiryMs)
+    const remainingTtl = Math.max(Math.ceil((expiryMs - Date.now()) / 1000), 60)
+
+    if (jti) {
+      const challengeState = await checkChallengeState(jti)
+      if (!challengeState.allowed) {
+        if (challengeState.reason === 'locked') {
+          return res.status(429).json({
+            success: false,
+            message: 'تم قفل الرمز بسبب تكرار المحاولات الخاطئة، يرجى طلب رمز جديد',
+          })
+        }
         return res.status(400).json({
           success: false,
-          message: 'انتهت صلاحية رمز التحقق، يرجى طلب رمز جديد'
-        })
-      }
-      const expectedHash = createOtpHash(targetEmail, code, expiresAt)
-      if (expectedHash === token) {
-        return res.status(200).json({
-          success: true,
-          message: 'تم التحقق من الرمز بنجاح وتفعيل الحساب',
-          data: { verified: true }
+          message: 'تم استخدام رمز التحقق مسبقاً أو انتهت صلاحيته، يرجى طلب رمز جديد',
         })
       }
     }
 
-    // 3. التحقق من الذاكرة المؤقتة (إن وجدت في نفس الـ Instance)
-    const stored = globalThis._meynaa_otps.get(targetEmail)
-    if (stored && stored.code === code && Date.now() < stored.expiresAt) {
-      globalThis._meynaa_otps.delete(targetEmail)
+    if (valid && jti) {
+      await markChallengeUsed(jti, remainingTtl)
       return res.status(200).json({
         success: true,
         message: 'تم التحقق من الرمز بنجاح وتفعيل الحساب',
-        data: { verified: true }
+        data: { verified: true },
       })
+    }
+
+    if (jti) {
+      await recordFailedChallengeAttempt(jti, remainingTtl)
     }
 
     return res.status(400).json({
       success: false,
-      message: 'رمز التحقق غير صحيح، يرجى التأكد من الرمز المرسل إلى بريدك'
+      message: 'رمز التحقق غير صحيح، يرجى التأكد من الرمز المرسل إلى بريدك',
     })
   } catch (error) {
+    console.error('[Vercel Serverless] Error verifying OTP:', error)
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: 'حدث خطأ أثناء التحقق من الرمز، يرجى المحاولة لاحقاً',
     })
   }
 }

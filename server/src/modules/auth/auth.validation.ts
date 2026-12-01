@@ -16,9 +16,9 @@ export const LoginSchema = z.object({
 })
 
 export const VerifyOtpSchema = z.object({
-  email: z.string().optional(),
+  email: z.string().email('البريد الإلكتروني غير صحيح').optional(),
   phoneOrEmail: z.string().optional(),
-  otpCode: z.string().min(4).max(6, 'رمز التحقق غير صحيح'),
+  otpCode: z.string().regex(/^\d{6}$/, 'رمز التحقق يجب أن يتكون من 6 أرقام'),
 })
 
 export const ForgotPasswordSchema = z.object({

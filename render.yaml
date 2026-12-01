@@ -13,6 +13,8 @@ services:
         value: 10000
       - key: CLIENT_URL
         value: https://maynaa-logistics.vercel.app
+      - key: ALLOWED_ORIGINS
+        value: https://maynaa-logistics.vercel.app,https://meynaa-logistics.vercel.app
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
@@ -21,11 +23,15 @@ services:
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
+      - key: OTP_HMAC_SECRET
+        generateValue: true
       - key: SMTP_HOST
         value: smtp.gmail.com
       - key: SMTP_PORT
         value: 587
       - key: SMTP_USER
-        value: maynaa26.27logistics@gmail.com
+        sync: false
       - key: SMTP_PASS
-        value: uwwklbhfnglwxjar
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false

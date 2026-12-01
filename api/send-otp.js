@@ -1,36 +1,51 @@
-import crypto from 'crypto'
 import nodemailer from 'nodemailer'
+import {
+  applyCors,
+  checkRateLimit,
+  createSignedOtpToken,
+  escapeHtml,
+  generateSecureOtpCode,
+  getClientIp,
+  isValidEmail,
+  registerOtpChallenge,
+  sanitizeRecipientName,
+} from './_otpSecurity.js'
 
-const SECRET = 'meynaa_otp_hmac_secret_2026_production'
+const OTP_TTL_SECONDS = 10 * 60
 
-function createOtpHash(email, code, expiresAt) {
-  return crypto.createHmac('sha256', SECRET).update(`${email}:${code}:${expiresAt}`).digest('hex')
+function createSmtpTransporter() {
+  const user = process.env.SMTP_USER
+  const pass = process.env.SMTP_PASS
+
+  if (!user || !pass) {
+    throw new Error('SMTP credentials are not configured')
+  }
+
+  const port = parseInt(process.env.SMTP_PORT || '587', 10)
+
+  return {
+    user,
+    transporter: nodemailer.createTransport({
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port,
+      secure: port === 465, // TLS on 465, STARTTLS on 587 with strict certificate validation
+      auth: {
+        user,
+        pass,
+      },
+      pool: true,
+      maxConnections: 3,
+      connectionTimeout: 8000,
+      greetingTimeout: 5000,
+      socketTimeout: 8000,
+    }),
+  }
 }
 
-const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 587,
-  secure: false, // STARTTLS
-  auth: {
-    user: 'maynaa26.27logistics@gmail.com',
-    pass: 'uwwklbhfnglwxjar',
-  },
-  tls: {
-    rejectUnauthorized: false,
-  },
-  pool: true,
-  maxConnections: 3,
-  connectionTimeout: 8000,
-  greetingTimeout: 5000,
-  socketTimeout: 8000,
-})
-
-globalThis._meynaa_otps = globalThis._meynaa_otps || new Map()
-
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+  if (!applyCors(req, res)) {
+    return res.status(403).json({ success: false, message: 'غير مصرح بالوصول من هذا النطاق' })
+  }
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end()
@@ -42,21 +57,32 @@ export default async function handler(req, res) {
 
   try {
     const { email, fullName } = req.body || {}
-    if (!email || !email.includes('@')) {
+    if (!isValidEmail(email)) {
       return res.status(400).json({ success: false, message: 'البريد الإلكتروني غير صحيح' })
     }
 
     const targetEmail = email.toLowerCase().trim()
-    const otpCode = String(Math.floor(10000 + Math.random() * 90000))
-    const recipient = fullName || 'عميلنا العزيز'
-    const expiresAt = Date.now() + 10 * 60 * 1000
-    const token = createOtpHash(targetEmail, otpCode, expiresAt)
+    const clientIp = getClientIp(req)
 
-    // Save in serverless memory map as well
-    globalThis._meynaa_otps.set(targetEmail, {
-      code: otpCode,
-      expiresAt,
-    })
+    const ipAllowed = await checkRateLimit(`rl:send-otp:ip:${clientIp}`, 5, 15 * 60)
+    const emailAllowed = await checkRateLimit(`rl:send-otp:email:${targetEmail}`, 3, 10 * 60)
+
+    if (!ipAllowed || !emailAllowed) {
+      return res.status(429).json({
+        success: false,
+        message: 'تم تجاوز الحد المسموح لطلبات رمز التحقق، يرجى المحاولة بعد عدة دقائق',
+      })
+    }
+
+    const otpCode = generateSecureOtpCode()
+    const safeName = escapeHtml(sanitizeRecipientName(fullName))
+    const expiresAt = Date.now() + OTP_TTL_SECONDS * 1000
+    const { jti, token } = createSignedOtpToken(targetEmail, otpCode, expiresAt)
+
+    await registerOtpChallenge(jti, OTP_TTL_SECONDS)
+
+    const { user: smtpUser, transporter } = createSmtpTransporter()
+    const safeSupportEmail = escapeHtml(smtpUser)
 
     const htmlContent = `
       <!DOCTYPE html>
@@ -86,7 +112,7 @@ export default async function handler(req, res) {
             <div class="platform-sub">المنصة اللوجستية الرقمية الموحدة</div>
           </div>
           <div class="content">
-            <div class="greeting">مرحباً بك، ${recipient} 👋</div>
+            <div class="greeting">مرحباً بك، ${safeName}</div>
             <p class="desc">
               شكراً لانضمامك إلى منصة ميناء اللوجستية. لتأكيد وتفعيل حسابك والبدء في إدارة عمليات الشحن والاستيراد، يرجى إدخال رمز التحقق التالي:
             </p>
@@ -97,38 +123,37 @@ export default async function handler(req, res) {
             </div>
 
             <div class="security-note">
-              ⚠️ <strong>ملاحظة أمنية:</strong> لا تشارك رمز التحقق هذا مع أي شخص إطلاقاً. فريق منصة ميناء لن يطلب منك هذا الرمز أبداً تحت أي ظرف.
+              <strong>ملاحظة أمنية:</strong> لا تشارك رمز التحقق هذا مع أي شخص إطلاقاً. فريق منصة ميناء لن يطلب منك هذا الرمز أبداً تحت أي ظرف.
             </div>
           </div>
           <div class="footer">
             جميع الحقوق محفوظة © ${new Date().getFullYear()} شركة ميناء للخدمات اللوجستية المحدودة<br>
-            البريد الرسمي: maynaa26.27logistics@gmail.com
+            البريد الرسمي: ${safeSupportEmail}
           </div>
         </div>
       </body>
       </html>
     `
 
-    // إرسال الإيميل الفعلي عبر Gmail الرسمي
     const info = await transporter.sendMail({
-      from: '"منصة ميناء اللوجستية" <maynaa26.27logistics@gmail.com>',
+      from: `"منصة ميناء اللوجستية" <${smtpUser}>`,
       to: targetEmail,
-      subject: `رمز التحقق لتفعيل حسابك في منصة ميناء: ${otpCode}`,
+      subject: 'رمز التحقق لتفعيل حسابك في منصة ميناء',
       html: htmlContent,
     })
 
-    console.log(`[Vercel Serverless] OTP sent to ${targetEmail} | MessageId: ${info.messageId}`)
+    console.info(`[Vercel Serverless] OTP dispatched | MessageId: ${info.messageId}`)
 
     return res.status(200).json({
       success: true,
-      message: `تم إرسال رمز التحقق بنجاح من بريد المنصة إلى (${targetEmail})`,
-      data: { email: targetEmail, messageId: info.messageId, token, expiresAt }
+      message: `تم إرسال رمز التحقق بنجاح إلى (${targetEmail})`,
+      data: { email: targetEmail, messageId: info.messageId, token, expiresAt },
     })
   } catch (error) {
     console.error('[Vercel Serverless] Error sending OTP:', error)
     return res.status(500).json({
       success: false,
-      message: `فشل إرسال البريد: ${error.message}`
+      message: 'حدث خطأ أثناء إرسال رمز التحقق، يرجى المحاولة لاحقاً',
     })
   }
 }

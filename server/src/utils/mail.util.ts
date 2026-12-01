@@ -2,24 +2,48 @@ import nodemailer from 'nodemailer'
 import { ENV } from '../config/env.js'
 import { logger } from './logger.util.js'
 
-export const mailTransporter = nodemailer.createTransport({
-  host: ENV.SMTP_HOST,
-  port: ENV.SMTP_PORT,
-  secure: false, // STARTTLS
-  auth: {
-    user: ENV.SMTP_USER,
-    pass: ENV.SMTP_PASS,
-  },
-  tls: {
-    rejectUnauthorized: false,
-  },
-  connectionTimeout: 4000,
-  greetingTimeout: 4000,
-  socketTimeout: 5000,
-})
+function escapeHtml(value: string): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function sanitizeText(value: string, maxLength = 80): string {
+  const input = String(value || '')
+  let cleaned = ''
+  for (let i = 0; i < input.length; i += 1) {
+    const code = input.charCodeAt(i)
+    cleaned += code < 32 || code === 127 ? ' ' : input[i]
+  }
+  return cleaned.trim().slice(0, maxLength)
+}
+
+function createTransporter() {
+  if (!ENV.SMTP_USER || !ENV.SMTP_PASS) {
+    return null
+  }
+  return nodemailer.createTransport({
+    host: ENV.SMTP_HOST,
+    port: ENV.SMTP_PORT,
+    secure: ENV.SMTP_PORT === 465, // TLS on 465, STARTTLS on 587
+    auth: {
+      user: ENV.SMTP_USER,
+      pass: ENV.SMTP_PASS,
+    },
+    connectionTimeout: 8000,
+    greetingTimeout: 5000,
+    socketTimeout: 8000,
+  })
+}
 
 export async function sendOtpEmail(toEmail: string, otpCode: string, fullName?: string) {
-  const recipient = fullName || 'عميلنا العزيز'
+  const safeName = escapeHtml(sanitizeText(fullName || 'عميلنا العزيز', 80) || 'عميلنا العزيز')
+  const safeOtp = escapeHtml(sanitizeText(otpCode, 10))
+  const supportEmail = escapeHtml(ENV.SMTP_USER || 'support@meynaa.com')
+
   const htmlContent = `
     <!DOCTYPE html>
     <html lang="ar" dir="rtl">
@@ -48,56 +72,59 @@ export async function sendOtpEmail(toEmail: string, otpCode: string, fullName?: 
           <div class="platform-sub">المنصة اللوجستية الرقمية الموحدة</div>
         </div>
         <div class="content">
-          <div class="greeting">مرحباً بك، ${recipient} 👋</div>
+          <div class="greeting">مرحباً بك، ${safeName}</div>
           <p class="desc">
             شكراً لانضمامك إلى منصة ميناء اللوجستية. لتأكيد وتفعيل حسابك والبدء في إدارة عمليات الشحن والاستيراد، يرجى إدخال رمز التحقق التالي:
           </p>
 
           <div class="otp-box">
-            <div class="otp-code">${otpCode}</div>
+            <div class="otp-code">${safeOtp}</div>
             <div class="otp-hint">صالح لمدة 10 دقائق فقط</div>
           </div>
 
           <div class="security-note">
-            ⚠️ <strong>ملاحظة أمنية:</strong> لا تشارك رمز التحقق هذا مع أي شخص إطلاقاً. فريق منصة ميناء لن يطلب منك هذا الرمز أبداً تحت أي ظرف.
+            <strong>ملاحظة أمنية:</strong> لا تشارك رمز التحقق هذا مع أي شخص إطلاقاً. فريق منصة ميناء لن يطلب منك هذا الرمز أبداً تحت أي ظرف.
           </div>
         </div>
         <div class="footer">
           جميع الحقوق محفوظة © ${new Date().getFullYear()} شركة ميناء للخدمات اللوجستية المحدودة<br>
-          البريد الرسمي: ${ENV.SMTP_USER}
+          البريد الرسمي: ${supportEmail}
         </div>
       </div>
     </body>
     </html>
   `
 
-  // 1. تجربة الإرسال عبر Gmail SMTP أولاً
-  try {
-    const info = await mailTransporter.sendMail({
-      from: `"منصة ميناء اللوجستية" <${ENV.SMTP_USER}>`,
-      to: toEmail,
-      subject: `رمز التحقق لتفعيل حسابك في منصة ميناء: ${otpCode}`,
-      html: htmlContent,
-    })
-    logger.info(`OTP Email sent via Gmail SMTP to ${toEmail} | MessageId: ${info.messageId}`)
-    return { success: true, messageId: info.messageId, provider: 'gmail' }
-  } catch (smtpError: any) {
-    logger.warn(`Gmail SMTP port timeout on cloud host: ${smtpError.message}. Switching to HTTPS API...`)
+  // 1. تجربة الإرسال عبر SMTP الرسمي مع التحقق الكامل من شهادات TLS
+  const transporter = createTransporter()
+  if (transporter) {
+    try {
+      const info = await transporter.sendMail({
+        from: `"منصة ميناء اللوجستية" <${ENV.SMTP_USER}>`,
+        to: toEmail,
+        subject: 'رمز التحقق لتفعيل حسابك في منصة ميناء',
+        html: htmlContent,
+      })
+      logger.info(`OTP Email sent via SMTP to ${toEmail} | MessageId: ${info.messageId}`)
+      return { success: true, messageId: info.messageId, provider: 'smtp' }
+    } catch (smtpError: any) {
+      logger.warn(`SMTP send failed: ${smtpError.message}`)
+    }
   }
 
-  // 2. إذا حجب الخادم السحابي منافذ SMTP، نرسل فوراً عبر Resend API المدمج بمنفذ 443
+  // 2. الإرسال عبر Resend HTTPS API عند توفر المفتاح
   if (ENV.RESEND_API_KEY) {
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${ENV.RESEND_API_KEY}`,
+          Authorization: `Bearer ${ENV.RESEND_API_KEY}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           from: 'Meynaa Logistics <onboarding@resend.dev>',
           to: [toEmail],
-          subject: `رمز التحقق لتفعيل حسابك في منصة ميناء: ${otpCode}`,
+          subject: 'رمز التحقق لتفعيل حسابك في منصة ميناء',
           html: htmlContent,
         }),
       })
@@ -106,13 +133,11 @@ export async function sendOtpEmail(toEmail: string, otpCode: string, fullName?: 
         logger.info(`OTP Email sent via Resend API to ${toEmail} | Id: ${data.id}`)
         return { success: true, messageId: data.id, provider: 'resend' }
       }
-      logger.warn(`Resend API response: ${JSON.stringify(data)}`)
+      logger.warn(`Resend API error status: ${res.status}`)
     } catch (resendError: any) {
-      logger.error(`Resend API failed: ${resendError.message}`)
+      logger.error(`Resend API request failed: ${resendError.message}`)
     }
   }
 
-  // 3. حفظ الرمز والسماح بالمتابعة دون تعطيل العميل
-  logger.info(`OTP Code generated for ${toEmail}: [${otpCode}]`)
-  return { success: true, otpCode, provider: 'fallback' }
+  throw new Error('تعذر إرسال البريد الإلكتروني، يرجى التحقق من إعدادات مزود البريد')
 }

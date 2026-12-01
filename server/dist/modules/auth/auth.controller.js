@@ -1,12 +1,15 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AuthController = void 0;
+const crypto_1 = __importDefault(require("crypto"));
 const auth_service_js_1 = require("./auth.service.js");
 const response_util_js_1 = require("../../utils/response.util.js");
 const mail_util_js_1 = require("../../utils/mail.util.js");
 const prisma_js_1 = require("../../config/prisma.js");
-// مخزن مؤقت لرموز التحقق في الذاكرة (Email -> { code, expiresAt })
-const otpStore = new Map();
+const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
 class AuthController {
     static async register(req, res) {
         try {
@@ -28,45 +31,91 @@ class AuthController {
             return (0, response_util_js_1.sendError)(res, err.message || 'فشل تسجيل الدخول', 401);
         }
     }
-    // إرسال رمز التحقق (OTP) الحقيقي إلى بريد العميل من إيميل الموقع الرسمي
+    // إرسال رمز التحقق (OTP) الحقيقي إلى بريد العميل وحفظه في MongoDB
     static async sendOtp(req, res) {
         try {
             const { email, fullName } = req.body;
-            if (!email) {
-                return (0, response_util_js_1.sendError)(res, 'البريد الإلكتروني مطلوب لإرسال رمز التحقق', 400);
+            const normalizedEmail = typeof email === 'string' ? email.toLowerCase().trim() : '';
+            if (!normalizedEmail || normalizedEmail.length > 254 || !EMAIL_REGEX.test(normalizedEmail)) {
+                return (0, response_util_js_1.sendError)(res, 'البريد الإلكتروني غير صحيح', 400);
             }
-            // توليد رمز تحقق عشوائي من 5 أرقام
-            const otpCode = String(Math.floor(10000 + Math.random() * 90000));
-            // حفظ الرمز لمدة 10 دقائق
-            otpStore.set(email.toLowerCase().trim(), {
-                code: otpCode,
-                expiresAt: Date.now() + 10 * 60 * 1000,
+            // تحديد معدل إرسال الرموز لنفس البريد الإلكتروني
+            const recentCount = await prisma_js_1.prisma.otpCode.count({
+                where: {
+                    email: normalizedEmail,
+                    createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) },
+                },
             });
-            // إرسال الإيميل الحقيقي عبر Gmail SMTP الرسمي لمنصة ميناء
-            await (0, mail_util_js_1.sendOtpEmail)(email, otpCode, fullName);
-            return (0, response_util_js_1.sendSuccess)(res, { email, sent: true }, `تم إرسال رمز التحقق بنجاح من بريد المنصة الرسمي إلى (${email})`);
+            if (recentCount >= 3) {
+                return (0, response_util_js_1.sendError)(res, 'تم تجاوز الحد المسموح لطلبات رمز التحقق، يرجى الانتظار قليلاً', 429);
+            }
+            // توليد رمز تحقق آمن تشفيرياً من 6 أرقام
+            const otpCode = String(crypto_1.default.randomInt(100000, 1000000));
+            const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+            // إبطال الرموز السابقة غير المستخدمة وحفظ الرمز الجديد في MongoDB
+            await prisma_js_1.prisma.otpCode.updateMany({
+                where: { email: normalizedEmail, used: false },
+                data: { used: true },
+            });
+            await prisma_js_1.prisma.otpCode.create({
+                data: {
+                    email: normalizedEmail,
+                    code: otpCode,
+                    expiresAt,
+                },
+            });
+            await (0, mail_util_js_1.sendOtpEmail)(normalizedEmail, otpCode, fullName);
+            return (0, response_util_js_1.sendSuccess)(res, { email: normalizedEmail, sent: true, expiresAt: expiresAt.getTime() }, `تم إرسال رمز التحقق بنجاح إلى (${normalizedEmail})`);
         }
-        catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message || 'فشل إرسال رمز التحقق عبر البريد', 500);
+        catch {
+            return (0, response_util_js_1.sendError)(res, 'حدث خطأ أثناء إرسال رمز التحقق عبر البريد', 500);
         }
     }
-    // التحقق من رمز الـ OTP
+    // التحقق من رمز الـ OTP عبر MongoDB مع حماية التوقيت وتحديد المحاولات
     static async verifyOtp(req, res) {
         try {
             const { email, phoneOrEmail, otpCode } = req.body;
-            const targetEmail = (email || phoneOrEmail || '').toLowerCase().trim();
-            const stored = otpStore.get(targetEmail);
-            // التحقق الصارم من تطابق الرمز الفعلي وصلاحيته
-            if (stored && stored.code === otpCode && Date.now() < stored.expiresAt) {
-                if (stored) {
-                    otpStore.delete(targetEmail);
-                }
+            const targetEmail = String(email || phoneOrEmail || '').toLowerCase().trim();
+            const code = String(otpCode || '').trim();
+            if (!EMAIL_REGEX.test(targetEmail) || !/^\d{6}$/.test(code)) {
+                return (0, response_util_js_1.sendError)(res, 'بيانات التحقق غير صالحة', 400);
+            }
+            const record = await prisma_js_1.prisma.otpCode.findFirst({
+                where: {
+                    email: targetEmail,
+                    used: false,
+                    expiresAt: { gt: new Date() },
+                },
+                orderBy: { createdAt: 'desc' },
+            });
+            if (!record) {
+                return (0, response_util_js_1.sendError)(res, 'رمز التحقق غير صحيح أو انتهت صلاحيته، يرجى إعادة الإرسال', 400);
+            }
+            if (record.attempts >= 5) {
+                await prisma_js_1.prisma.otpCode.update({
+                    where: { id: record.id },
+                    data: { used: true },
+                });
+                return (0, response_util_js_1.sendError)(res, 'تم تجاوز الحد الأقصى للمحاولات الخاطئة، يرجى طلب رمز جديد', 429);
+            }
+            const expectedBuf = Buffer.from(record.code, 'utf8');
+            const actualBuf = Buffer.from(code, 'utf8');
+            const isMatch = expectedBuf.length === actualBuf.length && crypto_1.default.timingSafeEqual(expectedBuf, actualBuf);
+            if (isMatch) {
+                await prisma_js_1.prisma.otpCode.update({
+                    where: { id: record.id },
+                    data: { used: true },
+                });
                 return (0, response_util_js_1.sendSuccess)(res, { verified: true }, 'تم التحقق من الرمز بنجاح وتفعيل الحساب');
             }
-            return (0, response_util_js_1.sendError)(res, 'رمز التحقق غير صحيح أو انتهت صلاحيته، يرجى إعادة الإرسال', 400);
+            await prisma_js_1.prisma.otpCode.update({
+                where: { id: record.id },
+                data: { attempts: { increment: 1 } },
+            });
+            return (0, response_util_js_1.sendError)(res, 'رمز التحقق غير صحيح، يرجى التأكد من الرمز المرسل إلى بريدك', 400);
         }
-        catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, 400);
+        catch {
+            return (0, response_util_js_1.sendError)(res, 'حدث خطأ أثناء التحقق من الرمز', 500);
         }
     }
     static async forgotPassword(req, res) {

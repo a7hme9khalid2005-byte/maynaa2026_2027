@@ -26,11 +26,17 @@ app.use(
   })
 )
 
-// 2. ضبط الـ CORS مع واجهة المستخدم
+// 2. ضبط الـ CORS مع النطاقات المعتمدة لمنصة ميناء فقط
 app.use(
   cors({
-    origin: '*',
+    origin(origin, callback) {
+      if (!origin || ENV.ALLOWED_ORIGINS.includes(origin)) {
+        return callback(null, true)
+      }
+      return callback(new Error('Not allowed by CORS'))
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   })
 )
 

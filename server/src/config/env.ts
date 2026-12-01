@@ -3,21 +3,38 @@ import path from 'path'
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') })
 
-const MONGODB_DEFAULT =
-  'mongodb+srv://a7hme9khalid2005_db_user:AZqYTYAadzWtYJBH@cluster0.yw6oap0.mongodb.net/meynaa_logistics?retryWrites=true&w=majority&tlsAllowInvalidCertificates=true'
+function getAllowedOrigins(): string[] {
+  const defaults = [
+    'https://maynaa-logistics.vercel.app',
+    'https://meynaa-logistics.vercel.app',
+    'https://meynaa.com',
+    'https://www.meynaa.com',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:4173',
+  ]
 
-const resolvedDbUrl =
-  process.env.DATABASE_URL && process.env.DATABASE_URL.startsWith('mongodb')
-    ? process.env.DATABASE_URL
-    : MONGODB_DEFAULT
+  const extra = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean)
+
+  if (process.env.CLIENT_URL) {
+    extra.push(process.env.CLIENT_URL.trim())
+  }
+
+  return Array.from(new Set([...defaults, ...extra]))
+}
 
 export const ENV = {
   PORT: parseInt(process.env.PORT || '5000', 10),
   NODE_ENV: process.env.NODE_ENV || 'development',
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
-  DATABASE_URL: resolvedDbUrl,
-  JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET || 'meynaa_access_secret_2026',
-  JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'meynaa_refresh_secret_2026',
+  ALLOWED_ORIGINS: getAllowedOrigins(),
+  DATABASE_URL: process.env.DATABASE_URL || '',
+  JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET || '',
+  JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || '',
+  OTP_HMAC_SECRET: process.env.OTP_HMAC_SECRET || '',
   JWT_ACCESS_EXPIRY: process.env.JWT_ACCESS_EXPIRY || '1d',
   JWT_REFRESH_EXPIRY: process.env.JWT_REFRESH_EXPIRY || '7d',
   UPLOAD_DIR: process.env.UPLOAD_DIR || './uploads',
@@ -26,7 +43,15 @@ export const ENV = {
   PLATFORM_VAT_NUMBER: process.env.PLATFORM_VAT_NUMBER || '310245678900003',
   SMTP_HOST: process.env.SMTP_HOST || 'smtp.gmail.com',
   SMTP_PORT: parseInt(process.env.SMTP_PORT || '587', 10),
-  SMTP_USER: process.env.SMTP_USER || 'maynaa26.27logistics@gmail.com',
-  SMTP_PASS: process.env.SMTP_PASS || 'uwwklbhfnglwxjar',
+  SMTP_USER: process.env.SMTP_USER || '',
+  SMTP_PASS: process.env.SMTP_PASS || '',
   RESEND_API_KEY: process.env.RESEND_API_KEY || '',
+}
+
+if (ENV.NODE_ENV === 'production') {
+  const required: Array<keyof typeof ENV> = ['DATABASE_URL', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET']
+  const missing = required.filter((key) => !ENV[key])
+  if (missing.length > 0) {
+    throw new Error(`Missing required production environment variables: ${missing.join(', ')}`)
+  }
 }

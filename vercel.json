@@ -1,4 +1,5 @@
 {
+  "installCommand": "npm install && npm --prefix api install",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",

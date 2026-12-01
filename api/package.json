@@ -1,0 +1,10 @@
+{
+  "name": "meynaa-serverless-api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Isolated Vercel Serverless Functions for Meynaa OTP Email Verification",
+  "dependencies": {
+    "nodemailer": "^10.6.1"
+  }
+}

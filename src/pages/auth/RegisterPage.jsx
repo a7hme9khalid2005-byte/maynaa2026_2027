@@ -115,7 +115,8 @@ export default function RegisterPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (!formData.email || !formData.email.includes('@')) {
+    const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/
+    if (!formData.email || !emailRegex.test(formData.email.trim())) {
       alert('يرجى إدخال بريد إلكتروني صحيح لاستلام رمز التحقق')
       return
     }

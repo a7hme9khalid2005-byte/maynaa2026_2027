@@ -25,10 +25,16 @@ const app = (0, express_1.default)();
 app.use((0, helmet_1.default)({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
-// 2. ضبط الـ CORS مع واجهة المستخدم
+// 2. ضبط الـ CORS مع النطاقات المعتمدة لمنصة ميناء فقط
 app.use((0, cors_1.default)({
-    origin: '*',
+    origin(origin, callback) {
+        if (!origin || env_js_1.ENV.ALLOWED_ORIGINS.includes(origin)) {
+            return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 }));
 // 3. محدد معدل الطلبات (Rate Limiting) لمنع الهجمات
 const limiter = (0, express_rate_limit_1.default)({

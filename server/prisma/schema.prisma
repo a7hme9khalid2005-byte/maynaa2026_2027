@@ -344,6 +344,7 @@ model OtpCode {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   email     String
   code      String
+  attempts  Int      @default(0)
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())

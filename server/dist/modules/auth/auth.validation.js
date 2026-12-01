@@ -16,9 +16,9 @@ exports.LoginSchema = zod_1.z.object({
     password: zod_1.z.string().min(1, 'يرجى إدخال كلمة المرور'),
 });
 exports.VerifyOtpSchema = zod_1.z.object({
-    email: zod_1.z.string().optional(),
+    email: zod_1.z.string().email('البريد الإلكتروني غير صحيح').optional(),
     phoneOrEmail: zod_1.z.string().optional(),
-    otpCode: zod_1.z.string().min(4).max(6, 'رمز التحقق غير صحيح'),
+    otpCode: zod_1.z.string().regex(/^\d{6}$/, 'رمز التحقق يجب أن يتكون من 6 أرقام'),
 });
 exports.ForgotPasswordSchema = zod_1.z.object({
     email: zod_1.z.string().email('يرجى إدخال بريد إلكتروني صالح'),

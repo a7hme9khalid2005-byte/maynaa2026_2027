@@ -92,6 +92,21 @@ export class RFQService {
     transitDays: number
     notes?: string
   }) {
+    if (!Number.isFinite(params.price) || params.price <= 0) {
+      throw new Error('يرجى إدخال سعر عرض صالح أكبر من الصفر')
+    }
+    if (!Number.isInteger(params.transitDays) || params.transitDays <= 0) {
+      throw new Error('يرجى إدخال مدة توصيل صالحة بالأيام')
+    }
+
+    const rfq = await prisma.rFQRequest.findUnique({ where: { id: params.rfqId } })
+    if (!rfq) {
+      throw new Error('طلب التسعير غير موجود')
+    }
+    if (rfq.status !== 'OPEN') {
+      throw new Error('عذراً، هذا الطلب مغلق ولا يقبل عروضاً جديدة')
+    }
+
     const taxAmount = params.price * 0.15
     const totalAmount = params.price + taxAmount
 
@@ -127,7 +142,7 @@ export class RFQService {
     return quote
   }
 
-  // 4. قبول العرض من قبل المستورد -> تحويله لشحنة وتوليد الفاتورة
+  // 4. قبول العرض من قبل المستورد -> تحويله لشحنة وتوليد الفاتورة بشكل ذري يمنع التكرار
   static async acceptQuote(quoteId: string, importerId: string) {
     const quote = await prisma.quote.findUnique({
       where: { id: quoteId },
@@ -138,18 +153,27 @@ export class RFQService {
     if (quote.rfq.importerId !== importerId) {
       throw new Error('غير مصرح لك بقبول هذا العرض')
     }
+    if (quote.isAccepted || quote.rfq.status !== 'OPEN') {
+      throw new Error('تم قبول عرض لهذا الطلب مسبقاً ولا يمكن تكرار القبول')
+    }
 
-    // 1. تحديد العرض كمقبول
-    await prisma.quote.update({
-      where: { id: quoteId },
-      data: { isAccepted: true },
-    })
-
-    // 2. إغلاق الـ RFQ
-    await prisma.rFQRequest.update({
-      where: { id: quote.rfqId },
+    // 1. تحديث ذري للطلب لمنع قبول أكثر من عرض عند التزامن
+    const closedRfq = await prisma.rFQRequest.updateMany({
+      where: { id: quote.rfqId, status: 'OPEN' },
       data: { status: 'AWARDED' },
     })
+    if (closedRfq.count !== 1) {
+      throw new Error('تم قبول عرض لهذا الطلب مسبقاً')
+    }
+
+    // 2. تحديد العرض كمقبول
+    const acceptedQuote = await prisma.quote.updateMany({
+      where: { id: quoteId, isAccepted: false },
+      data: { isAccepted: true },
+    })
+    if (acceptedQuote.count !== 1) {
+      throw new Error('تم اعتماد هذا العرض مسبقاً')
+    }
 
     // 3. جلب نسبة عمولة المنصة حسب قطاع الشحن
     const config = (await prisma.platformConfig.findFirst()) || {
@@ -160,10 +184,11 @@ export class RFQService {
     }
 
     let rate = 2.0
-    if (quote.rfq.sector === 'SEA_FREIGHT') rate = config.commissionSea
-    else if (quote.rfq.sector === 'AIR_FREIGHT') rate = config.commissionAir
-    else if (quote.rfq.sector === 'LAND_TRANSPORT') rate = config.commissionLand
-    else if (quote.rfq.sector === 'CUSTOMS_CLEARANCE') rate = config.commissionCustom
+    const sector = (quote.rfq.sector || '').toUpperCase()
+    if (sector === 'SEA' || sector === 'SEA_FREIGHT') rate = config.commissionSea
+    else if (sector === 'AIR' || sector === 'AIR_FREIGHT') rate = config.commissionAir
+    else if (sector === 'LAND' || sector === 'LAND_TRANSPORT') rate = config.commissionLand
+    else if (sector === 'CUSTOMS' || sector === 'CUSTOMS_CLEARANCE') rate = config.commissionCustom
 
     const commissionAmount = (quote.price * rate) / 100
     const providerPayoutNet = quote.totalAmount - commissionAmount

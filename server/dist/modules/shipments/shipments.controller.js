@@ -11,28 +11,28 @@ class ShipmentsController {
             return (0, response_util_js_1.sendSuccess)(res, shipments, 'تم استرجاع قائمة الشحنات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async getShipmentById(req, res) {
         try {
             const { id } = req.params;
-            const shipment = await shipments_service_js_1.ShipmentsService.getShipmentById(id);
+            const shipment = await shipments_service_js_1.ShipmentsService.getShipmentById(id, req.user);
             return (0, response_util_js_1.sendSuccess)(res, shipment, 'تم استرجاع تفاصيل الشحنة');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async updateStatus(req, res) {
         try {
             const { id } = req.params;
             const { status } = req.body;
-            const shipment = await shipments_service_js_1.ShipmentsService.updateStatus(id, status);
+            const shipment = await shipments_service_js_1.ShipmentsService.updateStatus(id, status, req.user);
             return (0, response_util_js_1.sendSuccess)(res, shipment, 'تم تحديث حالة الشحنة بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
 }

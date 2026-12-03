@@ -1,29 +1,50 @@
-import { Request, Response } from 'express'
+import { Response } from 'express'
 import { FleetService } from './fleet.service.js'
 import { sendSuccess, sendError } from '../../utils/response.util.js'
 import { SocketService } from '../websocket/socket.service.js'
+import { AuthRequest } from '../../middlewares/auth.middleware.js'
 
 export class FleetController {
-  static async getTrucks(req: Request, res: Response) {
+  static async getTrucks(req: AuthRequest, res: Response) {
     try {
       const { status, truckType } = req.query as { status?: string; truckType?: string }
-      const trucks = await FleetService.getTrucks({ status, truckType })
+      const trucks = await FleetService.getTrucks(req.user!, { status, truckType })
       return sendSuccess(res, trucks, 'تم استرجاع قائمة الشاحنات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
-  static async updateTelemetry(req: Request, res: Response) {
+  static async updateTelemetry(req: AuthRequest, res: Response) {
     try {
       const { truckId, latitude, longitude, speed, temperature } = req.body
-      const truck = await FleetService.updateTelemetry({
-        truckId,
-        latitude: parseFloat(latitude),
-        longitude: parseFloat(longitude),
-        speed: parseFloat(speed || '0'),
-        temperature: temperature ? parseFloat(temperature) : undefined,
-      })
+      const lat = parseFloat(latitude)
+      const lng = parseFloat(longitude)
+      const spd = parseFloat(speed || '0')
+      const temp = temperature !== undefined && temperature !== '' ? parseFloat(temperature) : undefined
+
+      if (
+        !truckId ||
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lng) ||
+        lat < -90 ||
+        lat > 90 ||
+        lng < -180 ||
+        lng > 180
+      ) {
+        return sendError(res, 'بيانات إحداثيات التتبع غير صالحة', 400)
+      }
+
+      const truck = await FleetService.updateTelemetry(
+        {
+          truckId,
+          latitude: lat,
+          longitude: lng,
+          speed: Number.isFinite(spd) && spd >= 0 ? spd : 0,
+          temperature: temp !== undefined && Number.isFinite(temp) ? temp : undefined,
+        },
+        req.user!
+      )
 
       // بث التحديث عبر الـ WebSockets فوراً لخريطة الأدمن
       SocketService.broadcastLocation({
@@ -37,26 +58,26 @@ export class FleetController {
 
       return sendSuccess(res, truck, 'تم تحديث إحداثيات الشاحنة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
-  static async getActiveAlerts(_req: Request, res: Response) {
+  static async getActiveAlerts(req: AuthRequest, res: Response) {
     try {
-      const alerts = await FleetService.getActiveAlerts()
+      const alerts = await FleetService.getActiveAlerts(req.user!)
       return sendSuccess(res, alerts, 'تم استرجاع تنبيهات الطوارئ النشطة')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
-  static async resolveAlert(req: Request, res: Response) {
+  static async resolveAlert(req: AuthRequest, res: Response) {
     try {
       const { id } = req.params
       const alert = await FleetService.resolveAlert(id)
       return sendSuccess(res, alert, 'تمت معالجة التنبيه بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 }

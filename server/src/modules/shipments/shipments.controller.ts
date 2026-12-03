@@ -10,17 +10,17 @@ export class ShipmentsController {
       const shipments = await ShipmentsService.getShipments(req.user!, { status })
       return sendSuccess(res, shipments, 'تم استرجاع قائمة الشحنات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
   static async getShipmentById(req: AuthRequest, res: Response) {
     try {
       const { id } = req.params
-      const shipment = await ShipmentsService.getShipmentById(id)
+      const shipment = await ShipmentsService.getShipmentById(id, req.user!)
       return sendSuccess(res, shipment, 'تم استرجاع تفاصيل الشحنة')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -28,10 +28,10 @@ export class ShipmentsController {
     try {
       const { id } = req.params
       const { status } = req.body
-      const shipment = await ShipmentsService.updateStatus(id, status)
+      const shipment = await ShipmentsService.updateStatus(id, status, req.user!)
       return sendSuccess(res, shipment, 'تم تحديث حالة الشحنة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 }

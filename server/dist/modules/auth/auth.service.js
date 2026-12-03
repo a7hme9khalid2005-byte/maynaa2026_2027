@@ -73,14 +73,13 @@ class AuthService {
     }
     static async login(usernameOrEmail, password) {
         const term = usernameOrEmail.trim().toLowerCase();
-        // فحص المستخدم بالبريد أو رقم الهاتف أو الاسم أو اسم المستخدم
+        // فحص المستخدم بالمعرّفات الفريدة فقط (البريد الإلكتروني أو رقم الهاتف)
         const user = await prisma_js_1.prisma.user.findFirst({
             where: {
                 OR: [
                     { email: term },
                     { email: `${term}@meynaa.com` },
                     { phone: term },
-                    { fullName: term },
                 ],
             },
             include: {

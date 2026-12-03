@@ -2,14 +2,27 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.FleetService = void 0;
 const prisma_js_1 = require("../../config/prisma.js");
+function isAdminRole(role) {
+    const normalized = (role || '').toUpperCase();
+    return normalized === 'SUPER_ADMIN' || normalized === 'ADMIN';
+}
 class FleetService {
     // 1. استرجاع قائمة الشاحنات مع الإحداثيات المباشرة للخريطة
-    static async getTrucks(filters) {
+    static async getTrucks(user, filters) {
+        const where = {
+            status: filters?.status ? filters.status : undefined,
+            truckType: filters?.truckType ? filters.truckType : undefined,
+        };
+        if (!isAdminRole(user.role)) {
+            if (user.role === 'DRIVER') {
+                where.driverId = user.id;
+            }
+            else {
+                where.providerId = user.id;
+            }
+        }
         return prisma_js_1.prisma.truck.findMany({
-            where: {
-                status: filters?.status ? filters.status : undefined,
-                truckType: filters?.truckType ? filters.truckType : undefined,
-            },
+            where,
             include: {
                 driver: {
                     select: { id: true, fullName: true, phone: true },
@@ -24,8 +37,19 @@ class FleetService {
             orderBy: { createdAt: 'desc' },
         });
     }
-    // 2. تحديث الإحداثيات اللحظية للشاحنة من قبل السائق أو جهاز التتبع
-    static async updateTelemetry(params) {
+    // 2. تحديث الإحداثيات اللحظية للشاحنة بعد التحقق من الملكية
+    static async updateTelemetry(params, user) {
+        const existing = await prisma_js_1.prisma.truck.findUnique({ where: { id: params.truckId } });
+        if (!existing) {
+            const err = new Error('الشاحنة غير موجودة');
+            err.status = 404;
+            throw err;
+        }
+        if (!isAdminRole(user.role) && existing.providerId !== user.id && existing.driverId !== user.id) {
+            const err = new Error('غير مصرح لك بتحديث بيانات هذه الشاحنة');
+            err.status = 403;
+            throw err;
+        }
         const truck = await prisma_js_1.prisma.truck.update({
             where: { id: params.truckId },
             data: {
@@ -37,7 +61,7 @@ class FleetService {
             },
         });
         // فحص الحرارة التلقائي (إذا كانت مبردة وتجاوزت 4 درجات مئوية مثلاً)
-        if (params.temperature && params.temperature > 4.0) {
+        if (params.temperature !== undefined && params.temperature > 4.0) {
             await prisma_js_1.prisma.fleetAlert.create({
                 data: {
                     truckId: params.truckId,
@@ -52,10 +76,14 @@ class FleetService {
         }
         return truck;
     }
-    // 3. استرجاع جميع تنبيهات الطوارئ النشطة
-    static async getActiveAlerts() {
+    // 3. استرجاع تنبيهات الطوارئ النشطة حسب الصلاحية
+    static async getActiveAlerts(user) {
+        const where = { isResolved: false };
+        if (!isAdminRole(user.role)) {
+            where.truck = user.role === 'DRIVER' ? { driverId: user.id } : { providerId: user.id };
+        }
         return prisma_js_1.prisma.fleetAlert.findMany({
-            where: { isResolved: false },
+            where,
             include: {
                 truck: {
                     select: {

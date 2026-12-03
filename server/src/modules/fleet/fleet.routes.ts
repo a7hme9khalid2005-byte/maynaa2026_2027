@@ -5,14 +5,34 @@ import { requireRole } from '../../middlewares/role.middleware.js'
 
 const router = Router()
 
-// استرجاع الشاحنات للخريطة
-router.get('/trucks', authenticate, FleetController.getTrucks)
+// استرجاع الشاحنات للخريطة (لمزود الخدمة والسائق والإدارة فقط)
+router.get(
+  '/trucks',
+  authenticate,
+  requireRole('PROVIDER', 'DRIVER', 'SUPER_ADMIN', 'ADMIN'),
+  FleetController.getTrucks
+)
 
-// إرسال الإحداثيات اللحظية (تطبيق السائق أو أجهزة التتبع)
-router.post('/telemetry', authenticate, FleetController.updateTelemetry)
+// إرسال الإحداثيات اللحظية (مزود الخدمة أو السائق أو الإدارة مع التحقق من الملكية)
+router.post(
+  '/telemetry',
+  authenticate,
+  requireRole('PROVIDER', 'DRIVER', 'SUPER_ADMIN', 'ADMIN'),
+  FleetController.updateTelemetry
+)
 
 // التنبيهات وإغلاقها
-router.get('/alerts', authenticate, FleetController.getActiveAlerts)
-router.patch('/alerts/:id/resolve', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), FleetController.resolveAlert)
+router.get(
+  '/alerts',
+  authenticate,
+  requireRole('PROVIDER', 'DRIVER', 'SUPER_ADMIN', 'ADMIN'),
+  FleetController.getActiveAlerts
+)
+router.patch(
+  '/alerts/:id/resolve',
+  authenticate,
+  requireRole('SUPER_ADMIN', 'ADMIN'),
+  FleetController.resolveAlert
+)
 
 export default router

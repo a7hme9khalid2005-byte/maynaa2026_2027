@@ -40,7 +40,7 @@ class FinanceService {
         };
     }
     // 2. استرجاع بيانات الحساب البنكي لمزود الخدمة الخاص بالشحنة (التحويل البنكي الخارجي)
-    static async getProviderBankDetails(shipmentId) {
+    static async getProviderBankDetails(shipmentId, user) {
         const shipment = await prisma_js_1.prisma.shipment.findUnique({
             where: { id: shipmentId },
             include: {
@@ -55,7 +55,16 @@ class FinanceService {
             },
         });
         if (!shipment) {
-            throw new Error('الشحنة غير موجودة');
+            const err = new Error('الشحنة غير موجودة');
+            err.status = 404;
+            throw err;
+        }
+        const role = (user.role || '').toUpperCase();
+        const isAdmin = role === 'SUPER_ADMIN' || role === 'ADMIN';
+        if (!isAdmin && shipment.importerId !== user.id && shipment.providerId !== user.id) {
+            const err = new Error('غير مصرح لك بالوصول إلى بيانات البنك لهذه الشحنة');
+            err.status = 403;
+            throw err;
         }
         const profile = shipment.provider.companyProfile;
         return {
@@ -104,9 +113,12 @@ class FinanceService {
                 },
             });
         }
-        // إذا لم تكن الفاتورة محددة، نربطها بأحدث شحنة للعميل أو ننشئ فاتورة نظامية
+        if (invoice && invoice.shipment && invoice.shipment.importerId !== params.payerId) {
+            throw new Error('غير مصرح لك بإرسال حوالة لفاتورة مستخدم آخر');
+        }
+        // إذا لم تكن الفاتورة محددة، نربطها بأحدث شحنة مملوكة للمستورد نفسه
         if (!invoice) {
-            let shipment = await prisma_js_1.prisma.shipment.findFirst({
+            const shipment = await prisma_js_1.prisma.shipment.findFirst({
                 where: { importerId: params.payerId },
                 include: {
                     invoice: true,
@@ -115,28 +127,7 @@ class FinanceService {
                 orderBy: { createdAt: 'desc' },
             });
             if (!shipment) {
-                // نربط بمزود خدمة معتمد
-                const provider = await prisma_js_1.prisma.user.findFirst({
-                    where: { role: 'PROVIDER' },
-                    include: { companyProfile: true },
-                });
-                if (!provider)
-                    throw new Error('لا يوجد مزود خدمة متاح');
-                shipment = await prisma_js_1.prisma.shipment.create({
-                    data: {
-                        trackingNumber: `SHN-2026-${Math.floor(100 + Math.random() * 900)}`,
-                        sector: 'SEA_FREIGHT',
-                        originName: 'شنغهاي - الصين',
-                        destName: 'ميناء الملك عبد العزيز - الدمام',
-                        importerId: params.payerId,
-                        providerId: provider.id,
-                        status: 'PENDING_PAYMENT',
-                    },
-                    include: {
-                        invoice: true,
-                        provider: { include: { companyProfile: true } },
-                    },
-                });
+                throw new Error('لا توجد شحنة أو فاتورة مرتبطة بحسابك، يرجى إنشاء طلب شحن أولاً');
             }
             if (shipment.invoice) {
                 invoice = await prisma_js_1.prisma.invoice.findUnique({

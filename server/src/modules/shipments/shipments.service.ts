@@ -1,5 +1,10 @@
 import { prisma } from '../../config/prisma.js'
 
+function isAdminRole(role: string) {
+  const normalized = (role || '').toUpperCase()
+  return normalized === 'SUPER_ADMIN' || normalized === 'ADMIN'
+}
+
 export class ShipmentsService {
   static async getShipments(user: { id: string; role: string }, filters?: { status?: string }) {
     const where: any = {}
@@ -27,7 +32,7 @@ export class ShipmentsService {
     })
   }
 
-  static async getShipmentById(id: string) {
+  static async getShipmentById(id: string, user: { id: string; role: string }) {
     const shipment = await prisma.shipment.findUnique({
       where: { id },
       include: {
@@ -45,11 +50,30 @@ export class ShipmentsService {
       },
     })
 
-    if (!shipment) throw new Error('الشحنة غير موجودة')
+    if (!shipment) {
+      const err: any = new Error('الشحنة غير موجودة')
+      err.status = 404
+      throw err
+    }
+
+    if (!isAdminRole(user.role) && shipment.importerId !== user.id && shipment.providerId !== user.id) {
+      const err: any = new Error('غير مصرح لك بالوصول إلى بيانات هذه الشحنة')
+      err.status = 403
+      throw err
+    }
+
     return shipment
   }
 
-  static async updateStatus(shipmentIdOrTracking: string, status: string) {
+  static async updateStatus(
+    shipmentIdOrTracking: string,
+    status: string,
+    user: { id: string; role: string }
+  ) {
+    if (!status || typeof status !== 'string') {
+      throw new Error('يرجى تحديد حالة الشحنة المطلوبة')
+    }
+
     const existing = await prisma.shipment.findFirst({
       where: {
         OR: [
@@ -59,31 +83,21 @@ export class ShipmentsService {
       },
     })
 
-    if (existing) {
-      return prisma.shipment.update({
-        where: { id: existing.id },
-        data: { status },
-      })
+    if (!existing) {
+      const err: any = new Error('الشحنة غير موجودة')
+      err.status = 404
+      throw err
     }
 
-    // إذا كانت شحنة موجودة برقم التتبع
-    const defaultUser = await prisma.user.findFirst({ where: { role: 'IMPORTER' } })
-    const defaultProvider = await prisma.user.findFirst({ where: { role: 'PROVIDER' } })
-
-    if (!defaultUser || !defaultProvider) {
-      throw new Error('الشحنة غير موجودة')
+    if (!isAdminRole(user.role) && existing.providerId !== user.id) {
+      const err: any = new Error('غير مصرح لك بتحديث حالة هذه الشحنة')
+      err.status = 403
+      throw err
     }
 
-    return prisma.shipment.create({
-      data: {
-        trackingNumber: shipmentIdOrTracking,
-        status,
-        sector: 'SEA_FREIGHT',
-        originName: 'الميناء الرئيسي',
-        destName: 'المستودع المركزي',
-        importerId: defaultUser.id,
-        providerId: defaultProvider.id,
-      },
+    return prisma.shipment.update({
+      where: { id: existing.id },
+      data: { status },
     })
   }
 }

@@ -12,8 +12,8 @@ router.post('/', authenticate, requireRole('IMPORTER', 'SUPER_ADMIN'), RFQContro
 router.get('/my', authenticate, RFQController.getMyRFQs)
 router.get('/', authenticate, RFQController.getMyRFQs)
 
-// استعراض طلبات السوق (لمزودي الخدمة)
-router.get('/market', RFQController.getOpenMarketRFQs)
+// استعراض طلبات السوق (لمزودي الخدمة والإدارة فقط)
+router.get('/market', authenticate, requireRole('PROVIDER', 'SUPER_ADMIN', 'ADMIN'), RFQController.getOpenMarketRFQs)
 
 // تقديم عرض سعر (لمزود الخدمة)
 router.post('/quote', authenticate, requireRole('PROVIDER', 'SUPER_ADMIN'), RFQController.submitQuote)

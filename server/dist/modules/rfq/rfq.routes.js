@@ -10,8 +10,8 @@ router.post('/', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.req
 // استعراض طلبات التسعير الخاصة بالمستورد الحالي
 router.get('/my', auth_middleware_js_1.authenticate, rfq_controller_js_1.RFQController.getMyRFQs);
 router.get('/', auth_middleware_js_1.authenticate, rfq_controller_js_1.RFQController.getMyRFQs);
-// استعراض طلبات السوق (لمزودي الخدمة)
-router.get('/market', rfq_controller_js_1.RFQController.getOpenMarketRFQs);
+// استعراض طلبات السوق (لمزودي الخدمة والإدارة فقط)
+router.get('/market', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN', 'ADMIN'), rfq_controller_js_1.RFQController.getOpenMarketRFQs);
 // تقديم عرض سعر (لمزود الخدمة)
 router.post('/quote', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN'), rfq_controller_js_1.RFQController.submitQuote);
 // قبول العرض (خاص بالمستورد)

@@ -32,13 +32,16 @@ export class FinanceController {
   }
 
   // 2. استرجاع بيانات الحساب البنكي لمزود الخدمة الخاص بالشحنة
-  static async getProviderBankDetails(req: Request, res: Response) {
+  static async getProviderBankDetails(req: AuthRequest, res: Response) {
     try {
+      if (!req.user) {
+        return sendError(res, 'يجب تسجيل الدخول', 401)
+      }
       const { shipmentId } = req.params
-      const details = await FinanceService.getProviderBankDetails(shipmentId)
+      const details = await FinanceService.getProviderBankDetails(shipmentId, req.user)
       return sendSuccess(res, details, 'تم استرجاع الحساب البنكي لمزود الخدمة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 

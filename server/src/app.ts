@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit'
 import path from 'path'
 import { ENV } from './config/env.js'
 import { errorHandler } from './middlewares/error.middleware.js'
+import { authenticate } from './middlewares/auth.middleware.js'
 
 // استيراد الـ Routes
 import authRoutes from './modules/auth/auth.routes.js'
@@ -52,9 +53,9 @@ app.use(limiter)
 app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 
-// 5. مجلد الملفات والمرفقات الثابتة (إيصالات البنوك والمستندات)
+// 5. مجلد الملفات والمرفقات المحمية بالمصادقة (إيصالات البنوك والمستندات)
 const uploadsPath = path.resolve(process.cwd(), ENV.UPLOAD_DIR)
-app.use('/uploads', express.static(uploadsPath))
+app.use('/uploads', authenticate, express.static(uploadsPath))
 
 // 6. فحص صحة الخادم (Health Check)
 app.get('/api/health', (_req, res) => {

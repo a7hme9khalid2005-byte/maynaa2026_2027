@@ -10,6 +10,7 @@ const express_rate_limit_1 = __importDefault(require("express-rate-limit"));
 const path_1 = __importDefault(require("path"));
 const env_js_1 = require("./config/env.js");
 const error_middleware_js_1 = require("./middlewares/error.middleware.js");
+const auth_middleware_js_1 = require("./middlewares/auth.middleware.js");
 // استيراد الـ Routes
 const auth_routes_js_1 = __importDefault(require("./modules/auth/auth.routes.js"));
 const finance_routes_js_1 = __importDefault(require("./modules/finance/finance.routes.js"));
@@ -46,9 +47,9 @@ app.use(limiter);
 // 4. معالجة الـ JSON والـ URL-Encoded
 app.use(express_1.default.json({ limit: '10mb' }));
 app.use(express_1.default.urlencoded({ extended: true, limit: '10mb' }));
-// 5. مجلد الملفات والمرفقات الثابتة (إيصالات البنوك والمستندات)
+// 5. مجلد الملفات والمرفقات المحمية بالمصادقة (إيصالات البنوك والمستندات)
 const uploadsPath = path_1.default.resolve(process.cwd(), env_js_1.ENV.UPLOAD_DIR);
-app.use('/uploads', express_1.default.static(uploadsPath));
+app.use('/uploads', auth_middleware_js_1.authenticate, express_1.default.static(uploadsPath));
 // 6. فحص صحة الخادم (Health Check)
 app.get('/api/health', (_req, res) => {
     res.json({

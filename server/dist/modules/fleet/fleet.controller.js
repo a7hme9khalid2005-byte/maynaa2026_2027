@@ -8,23 +8,36 @@ class FleetController {
     static async getTrucks(req, res) {
         try {
             const { status, truckType } = req.query;
-            const trucks = await fleet_service_js_1.FleetService.getTrucks({ status, truckType });
+            const trucks = await fleet_service_js_1.FleetService.getTrucks(req.user, { status, truckType });
             return (0, response_util_js_1.sendSuccess)(res, trucks, 'تم استرجاع قائمة الشاحنات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async updateTelemetry(req, res) {
         try {
             const { truckId, latitude, longitude, speed, temperature } = req.body;
+            const lat = parseFloat(latitude);
+            const lng = parseFloat(longitude);
+            const spd = parseFloat(speed || '0');
+            const temp = temperature !== undefined && temperature !== '' ? parseFloat(temperature) : undefined;
+            if (!truckId ||
+                !Number.isFinite(lat) ||
+                !Number.isFinite(lng) ||
+                lat < -90 ||
+                lat > 90 ||
+                lng < -180 ||
+                lng > 180) {
+                return (0, response_util_js_1.sendError)(res, 'بيانات إحداثيات التتبع غير صالحة', 400);
+            }
             const truck = await fleet_service_js_1.FleetService.updateTelemetry({
                 truckId,
-                latitude: parseFloat(latitude),
-                longitude: parseFloat(longitude),
-                speed: parseFloat(speed || '0'),
-                temperature: temperature ? parseFloat(temperature) : undefined,
-            });
+                latitude: lat,
+                longitude: lng,
+                speed: Number.isFinite(spd) && spd >= 0 ? spd : 0,
+                temperature: temp !== undefined && Number.isFinite(temp) ? temp : undefined,
+            }, req.user);
             // بث التحديث عبر الـ WebSockets فوراً لخريطة الأدمن
             socket_service_js_1.SocketService.broadcastLocation({
                 truckId: truck.id,
@@ -37,16 +50,16 @@ class FleetController {
             return (0, response_util_js_1.sendSuccess)(res, truck, 'تم تحديث إحداثيات الشاحنة بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
-    static async getActiveAlerts(_req, res) {
+    static async getActiveAlerts(req, res) {
         try {
-            const alerts = await fleet_service_js_1.FleetService.getActiveAlerts();
+            const alerts = await fleet_service_js_1.FleetService.getActiveAlerts(req.user);
             return (0, response_util_js_1.sendSuccess)(res, alerts, 'تم استرجاع تنبيهات الطوارئ النشطة');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async resolveAlert(req, res) {
@@ -56,7 +69,7 @@ class FleetController {
             return (0, response_util_js_1.sendSuccess)(res, alert, 'تمت معالجة التنبيه بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
 }

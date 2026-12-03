@@ -34,12 +34,15 @@ class FinanceController {
     // 2. استرجاع بيانات الحساب البنكي لمزود الخدمة الخاص بالشحنة
     static async getProviderBankDetails(req, res) {
         try {
+            if (!req.user) {
+                return (0, response_util_js_1.sendError)(res, 'يجب تسجيل الدخول', 401);
+            }
             const { shipmentId } = req.params;
-            const details = await finance_service_js_1.FinanceService.getProviderBankDetails(shipmentId);
+            const details = await finance_service_js_1.FinanceService.getProviderBankDetails(shipmentId, req.user);
             return (0, response_util_js_1.sendSuccess)(res, details, 'تم استرجاع الحساب البنكي لمزود الخدمة بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     // 3. رفع المستورد للإشعار الموجه لتدقيق الأدمن أولاً

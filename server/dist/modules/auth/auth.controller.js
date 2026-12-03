@@ -74,6 +74,14 @@ async function verifyAndConsumeOtpRecord(targetEmail, code) {
     }
     return { ok: true };
 }
+function isInternalDbError(err) {
+    const msg = String(err?.message || '');
+    return (msg.includes('prisma') ||
+        msg.includes('Raw query') ||
+        msg.includes('Server selection') ||
+        msg.includes('invocation') ||
+        msg.includes('Error validating datasource'));
+}
 class AuthController {
     static async register(req, res) {
         try {
@@ -81,6 +89,9 @@ class AuthController {
             return (0, response_util_js_1.sendSuccess)(res, result, 'تم إنشاء الحساب بنجاح', 201);
         }
         catch (err) {
+            if (isInternalDbError(err)) {
+                return (0, response_util_js_1.sendError)(res, 'تعذر الاتصال بقاعدة البيانات حالياً، يرجى المحاولة لاحقاً', 500);
+            }
             return (0, response_util_js_1.sendError)(res, err.message || 'فشل إنشاء الحساب', 400);
         }
     }
@@ -92,6 +103,9 @@ class AuthController {
             return (0, response_util_js_1.sendSuccess)(res, result, 'تم تسجيل الدخول بنجاح');
         }
         catch (err) {
+            if (isInternalDbError(err)) {
+                return (0, response_util_js_1.sendError)(res, 'تعذر الاتصال بقاعدة البيانات حالياً، يرجى المحاولة لاحقاً', 500);
+            }
             return (0, response_util_js_1.sendError)(res, err.message || 'فشل تسجيل الدخول', 401);
         }
     }

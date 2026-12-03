@@ -85,12 +85,26 @@ async function verifyAndConsumeOtpRecord(targetEmail: string, code: string) {
   return { ok: true as const }
 }
 
+function isInternalDbError(err: any): boolean {
+  const msg = String(err?.message || '')
+  return (
+    msg.includes('prisma') ||
+    msg.includes('Raw query') ||
+    msg.includes('Server selection') ||
+    msg.includes('invocation') ||
+    msg.includes('Error validating datasource')
+  )
+}
+
 export class AuthController {
   static async register(req: Request, res: Response) {
     try {
       const result = await AuthService.register(req.body)
       return sendSuccess(res, result, 'تم إنشاء الحساب بنجاح', 201)
     } catch (err: any) {
+      if (isInternalDbError(err)) {
+        return sendError(res, 'تعذر الاتصال بقاعدة البيانات حالياً، يرجى المحاولة لاحقاً', 500)
+      }
       return sendError(res, err.message || 'فشل إنشاء الحساب', 400)
     }
   }
@@ -102,6 +116,9 @@ export class AuthController {
       const result = await AuthService.login(targetUser, password)
       return sendSuccess(res, result, 'تم تسجيل الدخول بنجاح')
     } catch (err: any) {
+      if (isInternalDbError(err)) {
+        return sendError(res, 'تعذر الاتصال بقاعدة البيانات حالياً، يرجى المحاولة لاحقاً', 500)
+      }
       return sendError(res, err.message || 'فشل تسجيل الدخول', 401)
     }
   }

@@ -64,8 +64,8 @@ export default function ImporterDashboard() {
       })
       .catch(() => {})
 
-    // 3. قراءة طلبات عروض الأسعار من قاعدة البيانات
-    api.get('/rfq/market')
+    // 3. قراءة طلبات عروض الأسعار الخاصة بالمستورد من قاعدة البيانات
+    api.get('/rfq/my')
       .then((res) => {
         if (Array.isArray(res?.data)) {
           setLiveRfqCount(res.data.length)

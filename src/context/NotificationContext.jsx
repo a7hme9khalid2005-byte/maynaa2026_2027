@@ -2,6 +2,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import NotificationsModal from '../components/modals/NotificationsModal'
 import api from '../services/api'
+import { useAuth } from './AuthContext'
 
 const NotificationContext = createContext({
   isOpen: false,
@@ -13,6 +14,7 @@ const NotificationContext = createContext({
 })
 
 export function NotificationProvider({ children }) {
+  const { isAuthenticated, token } = useAuth()
   const [isOpen, setIsOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
 
@@ -21,6 +23,7 @@ export function NotificationProvider({ children }) {
   const toggleNotifications = () => setIsOpen((prev) => !prev)
 
   const refreshNotifications = useCallback(() => {
+    if (!isAuthenticated || !token) return
     api.get('/notifications')
       .then((res) => {
         if (Array.isArray(res?.data)) {
@@ -29,19 +32,22 @@ export function NotificationProvider({ children }) {
         }
       })
       .catch(() => {})
-  }, [])
+  }, [isAuthenticated, token])
 
   useEffect(() => {
+    if (!isAuthenticated || !token) return undefined
     refreshNotifications()
     const interval = setInterval(refreshNotifications, 15000)
     return () => clearInterval(interval)
-  }, [refreshNotifications])
+  }, [refreshNotifications, isAuthenticated, token])
+
+  const effectiveUnreadCount = isAuthenticated && token ? unreadCount : 0
 
   return (
     <NotificationContext.Provider
       value={{
         isOpen,
-        unreadCount,
+        unreadCount: effectiveUnreadCount,
         openNotifications,
         closeNotifications,
         toggleNotifications,

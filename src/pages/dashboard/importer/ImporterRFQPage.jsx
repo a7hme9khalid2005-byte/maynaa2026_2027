@@ -127,10 +127,7 @@ export default function ImporterRFQPage() {
     if (isDemoSarah) return
     const fetchRfqs = async () => {
       try {
-        let res = await api.get('/rfq/my').catch(() => null)
-        if (!res?.data || !Array.isArray(res.data) || res.data.length === 0) {
-          res = await api.get('/rfq/market').catch(() => null)
-        }
+        const res = await api.get('/rfq/my').catch(() => null)
         if (Array.isArray(res?.data) && res.data.length > 0) {
           const mapped = res.data.map((r) => ({
             id: r.rfqNumber || `RFQ-${r.id.slice(0, 8)}`,

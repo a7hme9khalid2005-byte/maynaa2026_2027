@@ -1,13 +1,14 @@
 import nodemailer from 'nodemailer'
+import { connectToDatabase } from './_db.js'
+import { OtpVerification } from './_otpModel.js'
 import {
   applyCors,
-  checkRateLimit,
-  createSignedOtpToken,
+  checkMongoRateLimit,
+  createOtpChallenge,
   escapeHtml,
   generateSecureOtpCode,
   getClientIp,
   isValidEmail,
-  registerOtpChallenge,
   sanitizeRecipientName,
 } from './_otpSecurity.js'
 
@@ -28,10 +29,13 @@ function createSmtpTransporter() {
     transporter: nodemailer.createTransport({
       host: process.env.SMTP_HOST || 'smtp.gmail.com',
       port,
-      secure: port === 465, // TLS on 465, STARTTLS on 587 with strict certificate validation
+      secure: port === 465,
       auth: {
         user,
         pass,
+      },
+      tls: {
+        rejectUnauthorized: true, // Enforce strict TLS certificate verification
       },
       pool: true,
       maxConnections: 3,
@@ -61,11 +65,13 @@ export default async function handler(req, res) {
       return res.status(400).json({ success: false, message: 'البريد الإلكتروني غير صحيح' })
     }
 
+    await connectToDatabase()
+
     const targetEmail = email.toLowerCase().trim()
     const clientIp = getClientIp(req)
 
-    const ipAllowed = await checkRateLimit(`rl:send-otp:ip:${clientIp}`, 5, 15 * 60)
-    const emailAllowed = await checkRateLimit(`rl:send-otp:email:${targetEmail}`, 3, 10 * 60)
+    const ipAllowed = await checkMongoRateLimit(`rl:send-otp:ip:${clientIp}`, 5, 15 * 60)
+    const emailAllowed = await checkMongoRateLimit(`rl:send-otp:email:${targetEmail}`, 3, 10 * 60)
 
     if (!ipAllowed || !emailAllowed) {
       return res.status(429).json({
@@ -76,10 +82,23 @@ export default async function handler(req, res) {
 
     const otpCode = generateSecureOtpCode()
     const safeName = escapeHtml(sanitizeRecipientName(fullName))
-    const expiresAt = Date.now() + OTP_TTL_SECONDS * 1000
-    const { jti, token } = createSignedOtpToken(targetEmail, otpCode, expiresAt)
+    const expiresAtMs = Date.now() + OTP_TTL_SECONDS * 1000
+    const { jti, codeHash, token } = createOtpChallenge(targetEmail, otpCode, expiresAtMs)
 
-    await registerOtpChallenge(jti, OTP_TTL_SECONDS)
+    // Invalidate previous active OTP records for the same email before storing the new challenge
+    await OtpVerification.updateMany(
+      { email: targetEmail, used: false },
+      { $set: { used: true } }
+    )
+
+    await OtpVerification.create({
+      email: targetEmail,
+      jti,
+      codeHash,
+      attempts: 0,
+      used: false,
+      expiresAt: new Date(expiresAtMs),
+    })
 
     const { user: smtpUser, transporter } = createSmtpTransporter()
     const safeSupportEmail = escapeHtml(smtpUser)
@@ -147,7 +166,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: true,
       message: `تم إرسال رمز التحقق بنجاح إلى (${targetEmail})`,
-      data: { email: targetEmail, messageId: info.messageId, token, expiresAt },
+      data: { email: targetEmail, messageId: info.messageId, token, expiresAt: expiresAtMs },
     })
   } catch (error) {
     console.error('[Vercel Serverless] Error sending OTP:', error)

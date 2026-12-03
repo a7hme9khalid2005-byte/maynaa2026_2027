@@ -33,6 +33,9 @@ function createTransporter() {
       user: ENV.SMTP_USER,
       pass: ENV.SMTP_PASS,
     },
+    tls: {
+      rejectUnauthorized: true,
+    },
     connectionTimeout: 8000,
     greetingTimeout: 5000,
     socketTimeout: 8000,

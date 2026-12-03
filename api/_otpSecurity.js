@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { RateLimitBucket } from './_otpModel.js'
 
 const DEFAULT_ALLOWED_ORIGINS = [
   'https://maynaa-logistics.vercel.app',
@@ -10,29 +11,26 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'http://localhost:4173',
 ]
 
-// Lightweight fallback window ONLY for request rate-limiting when Redis/KV is not configured
-const fallbackRateWindow = new Map()
-
 export function getAllowedOrigins() {
-  const extra = (process.env.ALLOWED_ORIGINS || '')
+  const configured = (process.env.ALLOWED_ORIGINS || '')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean)
 
+  const extra = []
   if (process.env.CLIENT_URL) {
     extra.push(process.env.CLIENT_URL.trim())
   }
-
   if (process.env.VERCEL_URL) {
     extra.push(`https://${process.env.VERCEL_URL.trim()}`)
   }
 
-  return new Set([...DEFAULT_ALLOWED_ORIGINS, ...extra])
+  const base = configured.length > 0 ? configured : DEFAULT_ALLOWED_ORIGINS
+  return new Set([...base, ...extra])
 }
 
 /**
- * Enforce strict CORS policy (no wildcard '*').
- * Returns false if a disallowed cross-origin request was blocked.
+ * Enforce strict CORS policy (never wildcard '*').
  */
 export function applyCors(req, res) {
   const allowedOrigins = getAllowedOrigins()
@@ -113,24 +111,53 @@ function getHmacSecret() {
   return secret
 }
 
-function computeHmacHex(jti, email, code, expiresAt, secret) {
+export function computeChallengeSignature(jti, email, expiresAtMs) {
+  const secret = getHmacSecret()
   return crypto
     .createHmac('sha256', secret)
-    .update(`v2:${jti}:${email}:${code}:${expiresAt}`)
+    .update(`challenge:${jti}:${email}:${expiresAtMs}`)
     .digest('hex')
 }
 
-export function createSignedOtpToken(email, code, expiresAt) {
+export function computeOtpCodeHash(jti, email, code, expiresAtMs) {
   const secret = getHmacSecret()
+  return crypto
+    .createHmac('sha256', secret)
+    .update(`otp:${jti}:${email}:${code}:${expiresAtMs}`)
+    .digest('hex')
+}
+
+export function timingSafeHexEqual(expectedHex, providedHex) {
+  if (
+    typeof expectedHex !== 'string' ||
+    typeof providedHex !== 'string' ||
+    !/^[0-9a-f]{64}$/i.test(expectedHex) ||
+    !/^[0-9a-f]{64}$/i.test(providedHex)
+  ) {
+    return false
+  }
+
+  const expectedBuf = Buffer.from(expectedHex, 'hex')
+  const actualBuf = Buffer.from(providedHex, 'hex')
+  if (expectedBuf.length !== actualBuf.length) {
+    return false
+  }
+
+  return crypto.timingSafeEqual(expectedBuf, actualBuf)
+}
+
+export function createOtpChallenge(email, code, expiresAtMs) {
   const jti = crypto.randomUUID()
-  const signature = computeHmacHex(jti, email, code, expiresAt, secret)
+  const codeHash = computeOtpCodeHash(jti, email, code, expiresAtMs)
+  const signature = computeChallengeSignature(jti, email, expiresAtMs)
   return {
     jti,
+    codeHash,
     token: `${jti}.${signature}`,
   }
 }
 
-export function parseAndVerifyOtpToken(token, email, code, expiresAt) {
+export function parseAndVerifyChallengeToken(token, email, expiresAtMs) {
   if (typeof token !== 'string' || !token.includes('.')) {
     return { valid: false, jti: null }
   }
@@ -140,132 +167,51 @@ export function parseAndVerifyOtpToken(token, email, code, expiresAt) {
     return { valid: false, jti: null }
   }
 
-  const [jti, providedHex] = parts
-  if (!/^[0-9a-f-]{36}$/i.test(jti) || !/^[0-9a-f]{64}$/i.test(providedHex)) {
+  const [jti, providedSig] = parts
+  if (!/^[0-9a-f-]{36}$/i.test(jti)) {
     return { valid: false, jti: null }
   }
 
-  const secret = getHmacSecret()
-  const expectedHex = computeHmacHex(jti, email, code, expiresAt, secret)
-
-  const expectedBuf = Buffer.from(expectedHex, 'hex')
-  const actualBuf = Buffer.from(providedHex, 'hex')
-  if (expectedBuf.length !== actualBuf.length) {
-    return { valid: false, jti }
-  }
-
+  const expectedSig = computeChallengeSignature(jti, email, expiresAtMs)
   return {
-    valid: crypto.timingSafeEqual(expectedBuf, actualBuf),
+    valid: timingSafeHexEqual(expectedSig, providedSig),
     jti,
   }
 }
 
-function getKvConfig() {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
-  if (!url || !token) return null
-  return { url: url.replace(/\/$/, ''), token }
-}
+/**
+ * Atomic MongoDB-backed sliding rate limiter using otp_rate_limits collection.
+ */
+export async function checkMongoRateLimit(key, maxRequests, windowSeconds) {
+  const now = new Date()
+  const resetAt = new Date(now.getTime() + windowSeconds * 1000)
 
-async function kvFetch(commandParts) {
-  const kv = getKvConfig()
-  if (!kv) return null
+  const active = await RateLimitBucket.findOneAndUpdate(
+    { key, expiresAt: { $gt: now } },
+    { $inc: { count: 1 } },
+    { new: true }
+  )
 
-  const res = await fetch(kv.url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${kv.token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(commandParts),
-  })
-
-  if (!res.ok) {
-    throw new Error(`KV request failed with status ${res.status}`)
+  if (active) {
+    return active.count <= maxRequests
   }
 
-  const payload = await res.json()
-  return payload?.result ?? null
-}
-
-/**
- * Distributed rate limiter (uses Upstash Redis / Vercel KV when configured,
- * with local sliding-window fallback if KV is not yet provisioned).
- */
-export async function checkRateLimit(key, maxRequests, windowSeconds) {
-  const kv = getKvConfig()
-  if (kv) {
-    const count = await kvFetch(['INCR', key])
-    if (Number(count) === 1) {
-      await kvFetch(['EXPIRE', key, String(windowSeconds)])
+  try {
+    const fresh = await RateLimitBucket.findOneAndUpdate(
+      { key },
+      { $set: { count: 1, expiresAt: resetAt } },
+      { upsert: true, new: true }
+    )
+    return fresh.count <= maxRequests
+  } catch (err) {
+    if (err?.code === 11000) {
+      const retry = await RateLimitBucket.findOneAndUpdate(
+        { key },
+        { $inc: { count: 1 } },
+        { new: true }
+      )
+      return retry ? retry.count <= maxRequests : false
     }
-    return Number(count) <= maxRequests
+    throw err
   }
-
-  const now = Date.now()
-  const windowMs = windowSeconds * 1000
-  const entry = fallbackRateWindow.get(key)
-
-  if (!entry || now > entry.resetAt) {
-    fallbackRateWindow.set(key, { count: 1, resetAt: now + windowMs })
-    if (fallbackRateWindow.size > 5000) {
-      for (const [k, v] of fallbackRateWindow.entries()) {
-        if (now > v.resetAt) fallbackRateWindow.delete(k)
-      }
-    }
-    return true
-  }
-
-  entry.count += 1
-  return entry.count <= maxRequests
-}
-
-/**
- * Register newly issued OTP challenge ID (jti) in distributed store to block
- * replay attacks and track failed verification attempts.
- */
-export async function registerOtpChallenge(jti, ttlSeconds) {
-  const kv = getKvConfig()
-  if (!kv) return
-  await kvFetch(['SET', `otp:jti:${jti}`, JSON.stringify({ used: false, attempts: 0 }), 'EX', String(ttlSeconds)])
-}
-
-/**
- * Validate challenge state (replay protection + max 5 failed attempts) in KV if configured.
- * Returns { allowed: boolean, reason?: 'replayed' | 'locked' }
- */
-export async function checkChallengeState(jti) {
-  const kv = getKvConfig()
-  if (!kv) return { allowed: true }
-
-  const raw = await kvFetch(['GET', `otp:jti:${jti}`])
-  if (!raw) {
-    return { allowed: false, reason: 'replayed' }
-  }
-
-  const state = JSON.parse(raw)
-  if (state.used) {
-    return { allowed: false, reason: 'replayed' }
-  }
-  if (Number(state.attempts) >= 5) {
-    return { allowed: false, reason: 'locked' }
-  }
-
-  return { allowed: true, state }
-}
-
-export async function recordFailedChallengeAttempt(jti, ttlSeconds) {
-  const kv = getKvConfig()
-  if (!kv) return
-  const raw = await kvFetch(['GET', `otp:jti:${jti}`])
-  if (!raw) return
-  const state = JSON.parse(raw)
-  state.attempts = Number(state.attempts || 0) + 1
-  await kvFetch(['SET', `otp:jti:${jti}`, JSON.stringify(state), 'EX', String(Math.max(ttlSeconds, 60))])
-}
-
-export async function markChallengeUsed(jti, ttlSeconds) {
-  const kv = getKvConfig()
-  if (!kv) return
-  await kvFetch(['SET', `otp:jti:${jti}`, JSON.stringify({ used: true, attempts: 0 }), 'EX', String(Math.max(ttlSeconds, 60))])
 }

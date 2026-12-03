@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Isolated Vercel Serverless Functions for Meynaa OTP Email Verification",
   "dependencies": {
+    "mongoose": "^8.9.5",
     "nodemailer": "^10.6.1"
   }
 }

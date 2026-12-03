@@ -1,13 +1,16 @@
+import { connectToDatabase } from './_db.js'
+import { OtpVerification } from './_otpModel.js'
 import {
   applyCors,
-  checkChallengeState,
-  checkRateLimit,
+  checkMongoRateLimit,
+  computeOtpCodeHash,
   getClientIp,
   isValidEmail,
-  markChallengeUsed,
-  parseAndVerifyOtpToken,
-  recordFailedChallengeAttempt,
+  parseAndVerifyChallengeToken,
+  timingSafeHexEqual,
 } from './_otpSecurity.js'
+
+const MAX_FAILED_ATTEMPTS = 5
 
 export default async function handler(req, res) {
   if (!applyCors(req, res)) {
@@ -40,8 +43,10 @@ export default async function handler(req, res) {
       })
     }
 
+    await connectToDatabase()
+
     const clientIp = getClientIp(req)
-    const ipAllowed = await checkRateLimit(`rl:verify-otp:ip:${clientIp}`, 15, 15 * 60)
+    const ipAllowed = await checkMongoRateLimit(`rl:verify-otp:ip:${clientIp}`, 15, 15 * 60)
     if (!ipAllowed) {
       return res.status(429).json({
         success: false,
@@ -64,41 +69,74 @@ export default async function handler(req, res) {
       })
     }
 
-    const { valid, jti } = parseAndVerifyOtpToken(token, targetEmail, code, expiryMs)
-    const remainingTtl = Math.max(Math.ceil((expiryMs - Date.now()) / 1000), 60)
-
-    if (jti) {
-      const challengeState = await checkChallengeState(jti)
-      if (!challengeState.allowed) {
-        if (challengeState.reason === 'locked') {
-          return res.status(429).json({
-            success: false,
-            message: 'تم قفل الرمز بسبب تكرار المحاولات الخاطئة، يرجى طلب رمز جديد',
-          })
-        }
-        return res.status(400).json({
-          success: false,
-          message: 'تم استخدام رمز التحقق مسبقاً أو انتهت صلاحيته، يرجى طلب رمز جديد',
-        })
-      }
-    }
-
-    if (valid && jti) {
-      await markChallengeUsed(jti, remainingTtl)
-      return res.status(200).json({
-        success: true,
-        message: 'تم التحقق من الرمز بنجاح وتفعيل الحساب',
-        data: { verified: true },
+    const { valid: tokenValid, jti } = parseAndVerifyChallengeToken(token, targetEmail, expiryMs)
+    if (!tokenValid || !jti) {
+      return res.status(400).json({
+        success: false,
+        message: 'جلسة التحقق غير صالحة، يرجى طلب رمز تحقق جديد',
       })
     }
 
-    if (jti) {
-      await recordFailedChallengeAttempt(jti, remainingTtl)
+    const now = new Date()
+    const record = await OtpVerification.findOne({
+      jti,
+      email: targetEmail,
+      used: false,
+      expiresAt: { $gt: now },
+    })
+
+    if (!record) {
+      return res.status(400).json({
+        success: false,
+        message: 'تم استخدام رمز التحقق مسبقاً أو انتهت صلاحيته، يرجى طلب رمز جديد',
+      })
     }
 
-    return res.status(400).json({
-      success: false,
-      message: 'رمز التحقق غير صحيح، يرجى التأكد من الرمز المرسل إلى بريدك',
+    if (record.attempts >= MAX_FAILED_ATTEMPTS) {
+      await OtpVerification.updateOne({ _id: record._id }, { $set: { used: true } })
+      return res.status(429).json({
+        success: false,
+        message: 'تم قفل الرمز بسبب تكرار المحاولات الخاطئة، يرجى طلب رمز جديد',
+      })
+    }
+
+    const expectedCodeHash = computeOtpCodeHash(jti, targetEmail, code, record.expiresAt.getTime())
+    const isCodeValid = timingSafeHexEqual(expectedCodeHash, record.codeHash)
+
+    if (!isCodeValid) {
+      await OtpVerification.findOneAndUpdate(
+        { _id: record._id, used: false },
+        { $inc: { attempts: 1 } }
+      )
+      return res.status(400).json({
+        success: false,
+        message: 'رمز التحقق غير صحيح، يرجى التأكد من الرمز المرسل إلى بريدك',
+      })
+    }
+
+    // Atomic single-use update prevents concurrent replay attacks under race conditions
+    const consumed = await OtpVerification.findOneAndUpdate(
+      {
+        _id: record._id,
+        used: false,
+        expiresAt: { $gt: now },
+        attempts: { $lt: MAX_FAILED_ATTEMPTS },
+      },
+      { $set: { used: true } },
+      { new: true }
+    )
+
+    if (!consumed) {
+      return res.status(400).json({
+        success: false,
+        message: 'تم استخدام رمز التحقق مسبقاً أو انتهت صلاحيته، يرجى طلب رمز جديد',
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'تم التحقق من الرمز بنجاح وتفعيل الحساب',
+      data: { verified: true },
     })
   } catch (error) {
     console.error('[Vercel Serverless] Error verifying OTP:', error)

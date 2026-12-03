@@ -16,11 +16,11 @@ function getAllowedOrigins(): string[] {
 
   const extra = (process.env.ALLOWED_ORIGINS || '')
     .split(',')
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean)
 
   if (process.env.CLIENT_URL) {
-    extra.push(process.env.CLIENT_URL.trim())
+    extra.push(process.env.CLIENT_URL.trim().replace(/\/+$/, ''))
   }
 
   return Array.from(new Set([...defaults, ...extra]))

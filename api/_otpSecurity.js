@@ -14,15 +14,15 @@ const DEFAULT_ALLOWED_ORIGINS = [
 export function getAllowedOrigins() {
   const configured = (process.env.ALLOWED_ORIGINS || '')
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean)
 
   const extra = []
   if (process.env.CLIENT_URL) {
-    extra.push(process.env.CLIENT_URL.trim())
+    extra.push(process.env.CLIENT_URL.trim().replace(/\/+$/, ''))
   }
   if (process.env.VERCEL_URL) {
-    extra.push(`https://${process.env.VERCEL_URL.trim()}`)
+    extra.push(`https://${process.env.VERCEL_URL.trim().replace(/\/+$/, '')}`)
   }
 
   const base = configured.length > 0 ? configured : DEFAULT_ALLOWED_ORIGINS

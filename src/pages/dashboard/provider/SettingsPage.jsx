@@ -34,7 +34,6 @@ export default function SettingsPage() {
   const { openNotifications } = useNotifications()
   const { user: authUser, setUser } = useAuth() || {}
   const currentUser = authUser || authService.getCurrentUser()
-  const isDemoProvider = currentUser?.email === 'provider@meynaa.com'
 
   const [activeTab, setActiveTab] = useState('بيانات الشركة')
   const [toastMessage, setToastMessage] = useState(null)
@@ -50,19 +49,18 @@ export default function SettingsPage() {
 
   // Tab 1: Company Profile Form Data
   const [formData, setFormData] = useState(() => ({
-    companyName: isDemoProvider ? 'شركة الأفق للشحن الدولي' : (currentUser?.companyName || 'شركة شحن ونقل'),
-    managerName: isDemoProvider ? 'خالد العمري' : (currentUser?.fullName || 'المفوض العام'),
-    email: isDemoProvider ? 'k.omari@ufo-shipping.ae' : (currentUser?.email || ''),
-    phone: isDemoProvider ? '+971 50 887 3421' : (currentUser?.phone || ''),
-    headquarters: isDemoProvider ? 'دبي _ الإمارات العربية المتحدة' : (currentUser?.companyAddress || 'المقر الرئيسي'),
-    licenseNumber: isDemoProvider ? 'TR-2021-88432' : (currentUser?.crNumber || 'CR-2026-001'),
-    taxNumber: isDemoProvider ? 'TAX-994821039' : 'TAX-2026',
-    establishedYear: isDemoProvider ? '2016' : '2026'
+    companyName: currentUser?.companyName || currentUser?.companyProfile?.companyNameAr || 'شركة شحن ونقل',
+    managerName: currentUser?.fullName || 'المفوض العام',
+    email: currentUser?.email || '',
+    phone: currentUser?.phone || '',
+    headquarters: currentUser?.companyAddress || currentUser?.companyProfile?.headquarters || 'المقر الرئيسي',
+    licenseNumber: currentUser?.crNumber || currentUser?.companyProfile?.crNumber || '',
+    taxNumber: currentUser?.companyProfile?.vatNumber || '',
+    establishedYear: '2026'
   }))
 
   // قراءة بيانات مزود الخدمة المباشرة من قاعدة البيانات فور فتح الصفحة
   useEffect(() => {
-    if (isDemoProvider) return
     authService.getProfile()
       .then((res) => {
         const u = res?.data
@@ -81,7 +79,7 @@ export default function SettingsPage() {
         }
       })
       .catch(() => {})
-  }, [isDemoProvider, setUser])
+  }, [setUser])
 
   // قراءة ومزامنة الجلسات والأجهزة النشطة الحقيقية من MongoDB والموقع الفعلي
   useEffect(() => {
@@ -371,13 +369,13 @@ export default function SettingsPage() {
       <Sidebar activePath="/dashboard/settings" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top White Header Bar - Rectangle 176 in XD */}
-        <header className="bg-white rounded-2xl px-8 py-5 shadow-xs border border-gray-100 flex items-center justify-between">
+        <header className="bg-white rounded-2xl px-6 sm:px-8 py-5 shadow-xs border border-gray-100 flex flex-wrap items-center justify-between gap-4 pr-14 lg:pr-8">
           {/* Right: Title & Subtitle */}
           <div className="text-right">
             <h1 className="text-2xl font-black text-[#011222] tracking-tight">الإعدادات</h1>
-            <p className="text-xs text-[#64748B] font-medium mt-0.5">بيانات شركاتك و إعدادات الحساب</p>
+            <p className="text-xs text-[#64748B] font-medium mt-0.5">بيانات شركتك وإعدادات الحساب</p>
           </div>
 
           {/* Left: Search input + Notification bell */}
@@ -442,7 +440,7 @@ export default function SettingsPage() {
                 {formData.companyName}
               </h2>
               <p className="text-xs text-white/80 font-medium mt-1">
-                {formData.managerName} - {isDemoProvider ? 'مدير عام' : 'المفوض بالتوقيع'}
+                {formData.managerName} - {currentUser?.jobTitle || 'المفوض بالتوقيع'}
               </p>
               <p className="text-xs text-white/60 font-mono mt-0.5">
                 {formData.email}

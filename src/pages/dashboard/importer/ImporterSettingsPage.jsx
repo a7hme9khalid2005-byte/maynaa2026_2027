@@ -6,6 +6,7 @@ import { useAuth } from '../../../context/AuthContext'
 import authService from '../../../services/authService'
 import api from '../../../services/api'
 import { getRealClientSessionInfo } from '../../../utils/deviceDetector'
+import { getInitials } from '../../../utils/formatters'
 import {
   Settings as SettingsIcon,
   Search,
@@ -34,7 +35,6 @@ export default function ImporterSettingsPage() {
   const { openNotifications } = useNotifications()
   const { user: authUser, setUser } = useAuth() || {}
   const currentUser = authUser || authService.getCurrentUser()
-  const isDemoSarah = currentUser?.email === 'importer@meynaa.com'
 
   const [activeTab, setActiveTab] = useState('بيانات الشركة')
   const [saved, setSaved] = useState(false)
@@ -46,65 +46,29 @@ export default function ImporterSettingsPage() {
 
   // Company Profile Form Data
   const [formData, setFormData] = useState(() => ({
-    managerName: isDemoSarah ? 'سارة الزاهرني' : (currentUser?.fullName || 'صاحب الحساب'),
-    jobTitle: isDemoSarah ? 'مديرة سلسلة التوريد' : 'صاحب المنشأة والمفوض بالتوقيع',
-    companyName: isDemoSarah ? 'مجموعة الريادة للمقاولات' : (currentUser?.companyName || 'منشأة تجارية'),
-    businessSector: isDemoSarah ? 'مواد بناء و مقاولات' : (currentUser?.businessType || 'أغذية ومشروبات وتجارة'),
-    email: isDemoSarah ? 'S.zahrani@riyada-group.sa' : (currentUser?.email || ''),
-    phone: isDemoSarah ? '+966 55 431 8820' : (currentUser?.phone || ''),
-    headquarters: isDemoSarah ? 'دبي _ الإمارات العربية المتحدة' : (currentUser?.companyAddress || 'غزة - فلسطين'),
-    annualImport: isDemoSarah ? '4.2M$' : '0$'
+    managerName: currentUser?.fullName || 'صاحب الحساب',
+    jobTitle: currentUser?.jobTitle || 'صاحب المنشأة والمفوض بالتوقيع',
+    companyName: currentUser?.companyName || currentUser?.companyProfile?.companyNameAr || 'منشأة تجارية',
+    businessSector: currentUser?.businessType || 'استيراد وتجارة عامة',
+    email: currentUser?.email || '',
+    phone: currentUser?.phone || '',
+    headquarters: currentUser?.companyAddress || currentUser?.companyProfile?.headquarters || 'المقر الرئيسي',
+    annualImport: '0$'
   }))
 
   // Saved Addresses
-  const [addresses, setAddresses] = useState(() => {
-    if (isDemoSarah) {
-      return [
-        {
-          id: 'ADDR-1',
-          name: 'مستودع الرياض اللوجستي المركزي',
-          type: 'المستودع الرئيسي للتفريغ والتخزين',
-          city: 'الرياض',
-          address: 'حي السلي، مخرج 18، شارع هارون الرشيد',
-          recipient: 'عبدالله السبيعي',
-          phone: '+966 50 123 4567',
-          isDefault: true
-        },
-        {
-          id: 'ADDR-2',
-          name: 'مستودع ميناء جدة الإسلامي',
-          type: 'مستودع تخزين مؤقت وقريب من الميناء',
-          city: 'جدة',
-          address: 'المنطقة الجمركية المساندة 4، طريق الميناء',
-          recipient: 'فيصل الغامدي',
-          phone: '+966 54 876 5432',
-          isDefault: false
-        },
-        {
-          id: 'ADDR-3',
-          name: 'فرع مستودعات الدمام الصناعية',
-          type: 'مركز التوزيع الإقليمي للمنطقة الشرقية',
-          city: 'الدمام',
-          address: 'المدينة الصناعية الثانية، طريق الظهران الجبيل',
-          recipient: 'خالد المطيري',
-          phone: '+966 56 333 9988',
-          isDefault: false
-        }
-      ]
+  const [addresses, setAddresses] = useState(() => [
+    {
+      id: 'ADDR-1',
+      name: currentUser?.companyName ? `مقر ${currentUser.companyName} الرئيسي` : 'المقر اللوجستي الرئيسي',
+      type: 'المقر الرئيسي ونقطة الاستلام والتوزيع',
+      city: currentUser?.companyAddress || 'المقر الرئيسي',
+      address: currentUser?.companyAddress || 'العنوان المسجل في ملف المنشأة',
+      recipient: currentUser?.fullName || 'صاحب الحساب',
+      phone: currentUser?.phone || '',
+      isDefault: true
     }
-    return [
-      {
-        id: 'ADDR-1',
-        name: currentUser?.companyName ? `مقر ${currentUser.companyName} الرئيسي` : 'المقر اللوجستي الرئيسي',
-        type: 'المقر الرئيسي ونقطة الاستلام والتوزيع',
-        city: currentUser?.companyAddress || 'المقر الرئيسي',
-        address: currentUser?.companyAddress || 'العنوان المسجل في ملف المنشأة',
-        recipient: currentUser?.fullName || 'صاحب الحساب',
-        phone: currentUser?.phone || '',
-        isDefault: true
-      }
-    ]
-  })
+  ])
 
   const [showAddressModal, setShowAddressModal] = useState(false)
   const [newAddr, setNewAddr] = useState({
@@ -141,7 +105,6 @@ export default function ImporterSettingsPage() {
 
   // قراءة بيانات المستخدم المباشرة من قاعدة البيانات فور فتح الصفحة
   useEffect(() => {
-    if (isDemoSarah) return
     authService.getProfile()
       .then((res) => {
         const u = res?.data
@@ -188,7 +151,7 @@ export default function ImporterSettingsPage() {
         }
       })
       .catch(() => {})
-  }, [isDemoSarah, setUser])
+  }, [setUser])
 
   // قراءة ومزامنة الجلسات والأجهزة النشطة الحقيقية من MongoDB والموقع الفعلي
   useEffect(() => {
@@ -404,9 +367,9 @@ export default function ImporterSettingsPage() {
       <ImporterSidebar activePath="/importer/settings" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top Header Bar: Title on Right, Search & Bell on Left */}
-        <header className="bg-white rounded-2xl px-6 py-4 border border-gray-100 shadow-xs flex items-center justify-between">
+        <header className="bg-white rounded-2xl px-6 py-4 border border-gray-100 shadow-xs flex flex-wrap items-center justify-between gap-4 pr-14 lg:pr-6">
           {/* Right: Title & Subtitle + Orange Settings Icon */}
           <div className="flex items-center gap-3 text-right">
             <div className="w-10 h-10 rounded-xl border border-[#FB8731]/30 bg-[#FFF7ED] flex items-center justify-center text-[#FB8731]">
@@ -471,7 +434,7 @@ export default function ImporterSettingsPage() {
           <div className="flex items-center gap-4 relative z-10 text-right">
             {/* Orange Square Avatar */}
             <div className="w-14 h-14 rounded-2xl bg-[#FB8731] flex items-center justify-center text-white font-black text-xl shadow-md shrink-0">
-              {isDemoSarah ? 'سار' : (formData.managerName.trim().slice(0, 2))}
+              {getInitials(formData.managerName, 'مس')}
             </div>
 
             <div>

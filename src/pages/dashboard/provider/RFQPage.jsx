@@ -2,9 +2,8 @@ import { useState, useEffect } from 'react'
 import Sidebar from '../../../components/dashboard/Sidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import { useNotifications } from '../../../context/NotificationContext'
-import { useAuth } from '../../../context/AuthContext'
-import authService from '../../../services/authService'
 import api from '../../../services/api'
+import { translateSector } from '../../../utils/formatters'
 import {
   Search,
   RotateCcw,
@@ -23,91 +22,19 @@ import {
 } from 'lucide-react'
 
 
-const initialRfqItems = [
-  {
-    id: 'SHN-2026-888',
-    importer: 'شركة الأفق للاستيراد',
-    type: 'بحري',
-    origin: 'الصين (شنغهاي)',
-    destination: 'ميناء جبل علي (دبي)',
-    weight: '12 طن',
-    date: '2026-09-05',
-    budget: '$8,000-$10,000',
-    status: 'جديد',
-    statusBg: '#DCF0FE',
-    statusColor: '#0284C7',
-  },
-  {
-    id: 'SHN-2026-800',
-    importer: 'مؤسسة البسمة للتجارة',
-    type: 'جوي',
-    origin: 'مطار الرياض',
-    destination: 'مطار مسقط الدولي (عمان)',
-    weight: '6 طن',
-    date: '2026-09-08',
-    budget: '$3,500-$4,500',
-    status: 'قيد المراجعة',
-    statusBg: '#FEDECA',
-    statusColor: '#EA580C',
-  },
-  {
-    id: 'SHN-2026-901',
-    importer: 'شركة الخليج التقنية',
-    type: 'بحري',
-    origin: 'ميناء نينغبو (الصين)',
-    destination: 'ميناء خليفة (أبو ظبي)',
-    weight: '2.5 طن',
-    date: '2026-09-10',
-    budget: '$2,000-$3,000',
-    status: 'تم تقديم عرض',
-    statusBg: '#D6F5E6',
-    statusColor: '#059669',
-  },
-  {
-    id: 'SHN-2026-855',
-    importer: 'مؤسسة النور التجارية',
-    type: 'جوي',
-    origin: 'سيدني (استراليا)',
-    destination: 'مطار الملك فهد (الدمام)',
-    weight: '8 طن',
-    date: '2026-09-12',
-    budget: '$4,000-$5,500',
-    status: 'جديد',
-    statusBg: '#DCF0FE',
-    statusColor: '#0284C7',
-  },
-  {
-    id: 'SHN-2026-812',
-    importer: 'مجموعة المشرق التجارية',
-    type: 'بحري',
-    origin: 'ميناء صلالة (عمان)',
-    destination: 'ميناء راشد (دبي)',
-    weight: '4 طن',
-    date: '2026-09-15',
-    budget: '$1,500-$2,500',
-    status: 'مغلق',
-    statusBg: '#D5DDE4',
-    statusColor: '#475569',
-  },
-]
-
 export default function RFQPage() {
   const { openNotifications } = useNotifications()
-  const { user: authUser } = useAuth() || {}
-  const currentUser = authUser || authService.getCurrentUser()
-  const isDemoProvider = currentUser?.email === 'provider@meynaa.com'
-
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('الكل')
   const [typeFilter, setTypeFilter] = useState('الكل')
 
-  const [rfqList, setRfqList] = useState(() => (isDemoProvider ? initialRfqItems : []))
+  const [rfqList, setRfqList] = useState([])
   const [showQuoteModal, setShowQuoteModal] = useState(false)
   const [toastMessage, setToastMessage] = useState(null)
 
   // Quote Form State
   const [quoteForm, setQuoteForm] = useState({
-    rfqId: (isDemoProvider && initialRfqItems.length > 0) ? initialRfqItems[0].id : '',
+    rfqId: '',
     freightCost: '5200',
     customsCost: '650',
     truckingCost: '800',
@@ -119,9 +46,8 @@ export default function RFQPage() {
     notes: 'السعر شامل رسوم التفريغ والتوثيق الجمركي النهائي والتسليم لباب المستودع.'
   })
 
-  // قراءة طلبات عروض الأسعار المفتوحة من قاعدة بيانات Supabase
+  // قراءة طلبات عروض الأسعار المفتوحة من قاعدة بيانات MongoDB
   useEffect(() => {
-    if (isDemoProvider) return
     api.get('/rfq/market')
       .then((res) => {
         if (Array.isArray(res?.data) && res.data.length > 0) {
@@ -129,10 +55,10 @@ export default function RFQPage() {
             id: r.rfqNumber || `RFQ-${r.id.slice(0, 8)}`,
             dbId: r.id,
             importer: r.importer?.fullName || 'مستورد معتمد',
-            type: r.sector || 'بحري',
+            type: translateSector(r.sector),
             origin: r.originCity || 'ميناء المنشأ',
             destination: r.destinationCity || 'مستودع الوجهة',
-            weight: '15 طن',
+            weight: r.weightKg ? `${(r.weightKg / 1000).toFixed(1)} طن` : '15 طن',
             date: new Date(r.createdAt || Date.now()).toLocaleDateString('ar-SA'),
             budget: r.budgetMax ? `$${r.budgetMax.toLocaleString()}` : '$5,000-$10,000',
             status: r.status === 'OPEN' ? 'جديد' : 'قيد المراجعة',
@@ -150,14 +76,14 @@ export default function RFQPage() {
       .catch(() => {
         setRfqList([])
       })
-  }, [isDemoProvider])
+  }, [])
 
-  // Stat cards dynamically calculated from active rfqList or demo counts
+  // Stat cards dynamically calculated from active rfqList
   const statCards = [
     {
-      title: 'اجمالي الطلبات',
-      count: isDemoProvider ? '41' : String(rfqList.length),
-      changeText: isDemoProvider ? '9 عن الأسبوع الماضي' : 'طلبات متاحة بالسوق',
+      title: 'إجمالي الطلبات',
+      count: String(rfqList.length),
+      changeText: 'طلبات متاحة بالسوق',
       changeColor: '#D97706',
       bg: '#FEFBF3',
       iconBg: '#FDE68A',
@@ -166,8 +92,8 @@ export default function RFQPage() {
     },
     {
       title: 'عروض مقدمة',
-      count: isDemoProvider ? '8' : String(rfqList.filter((r) => r.status === 'تم تقديم عرض').length),
-      changeText: isDemoProvider ? '3 عن الأسبوع الماضي' : 'عروضك التنافسية',
+      count: String(rfqList.filter((r) => r.status === 'تم تقديم عرض').length),
+      changeText: 'عروضك التنافسية',
       changeColor: '#0284C7',
       bg: '#F5FBFE',
       iconBg: '#BAE6FD',
@@ -176,8 +102,8 @@ export default function RFQPage() {
     },
     {
       title: 'طلبات جديدة',
-      count: isDemoProvider ? '24' : String(rfqList.filter((r) => r.status === 'جديد' || r.status === 'OPEN').length),
-      changeText: isDemoProvider ? '6 عن الأسبوع الماضي' : 'متاحة للتقديم الفوري',
+      count: String(rfqList.filter((r) => r.status === 'جديد' || r.status === 'OPEN').length),
+      changeText: 'متاحة للتقديم الفوري',
       changeColor: '#7C3AED',
       bg: '#FAF8FE',
       iconBg: '#DDD6FE',
@@ -186,8 +112,8 @@ export default function RFQPage() {
     },
     {
       title: 'عروض قيد المراجعة',
-      count: isDemoProvider ? '12' : String(rfqList.filter((r) => r.status === 'قيد المراجعة').length),
-      changeText: isDemoProvider ? '2 عن الأسبوع الماضي' : 'بانتظار قبول المستورد',
+      count: String(rfqList.filter((r) => r.status === 'قيد المراجعة').length),
+      changeText: 'بانتظار قبول المستورد',
       changeColor: '#059669',
       bg: '#F4FCF9',
       iconBg: '#A7F3D0',
@@ -221,7 +147,7 @@ export default function RFQPage() {
     e.preventDefault()
 
     const targetDbId = currentRfq?.dbId || currentRfq?.id
-    if (targetDbId && !isDemoProvider) {
+    if (targetDbId) {
       try {
         await api.post('/rfq/quote', {
           rfqId: targetDbId,
@@ -288,9 +214,9 @@ export default function RFQPage() {
       <Sidebar activePath="/dashboard/rfq" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top White Header Bar - Rectangle 175 in XD */}
-        <header className="bg-white rounded-2xl px-8 py-5 shadow-xs border border-gray-100 flex items-center justify-between">
+        <header className="bg-white rounded-2xl px-6 sm:px-8 py-5 shadow-xs border border-gray-100 flex flex-wrap items-center justify-between gap-4 pr-14 lg:pr-8">
           {/* Right: Title & Subtitle + Orange Clipboard Icon */}
           <div className="flex items-center gap-3 text-right">
             <div className="w-10 h-10 rounded-xl bg-[#FB8731] flex items-center justify-center text-white shrink-0 shadow-md shadow-orange-500/20">
@@ -409,8 +335,10 @@ export default function RFQPage() {
                   className="appearance-none bg-white border border-[#CBD5E1] rounded-xl px-4 py-2 pr-4 pl-9 text-xs font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#FB8731] cursor-pointer"
                 >
                   <option value="الكل">الكل</option>
-                  <option value="بحري">بحري</option>
-                  <option value="جوي">جوي</option>
+                  <option value="شحن بحري">شحن بحري</option>
+                  <option value="شحن جوي">شحن جوي</option>
+                  <option value="نقل بري">نقل بري</option>
+                  <option value="تخليص جمركي">تخليص جمركي</option>
                 </select>
                 <ChevronDown className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
@@ -493,7 +421,7 @@ export default function RFQPage() {
                       {/* نوع الشحنة */}
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-1.5 text-[#011222]">
-                          {item.type === 'بحري' ? (
+                          {String(item.type).includes('بحري') ? (
                             <Ship className="w-3.5 h-3.5 text-[#0284C7]" />
                           ) : (
                             <Plane className="w-3.5 h-3.5 text-[#FB8731]" />

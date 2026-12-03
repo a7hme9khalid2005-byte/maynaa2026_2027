@@ -5,6 +5,7 @@ import { NotificationProvider } from './context/NotificationContext'
 import { ServiceModalProvider } from './context/ServiceModalContext'
 import { LegalModalProvider } from './context/LegalModalContext'
 import ProtectedRoute from './components/common/ProtectedRoute'
+import ErrorBoundary from './components/common/ErrorBoundary'
 
 // Public & Auth Core Pages
 import HomePage from './pages/public/HomePage'
@@ -68,7 +69,8 @@ function App() {
           <ServiceModalProvider>
             <LegalModalProvider>
               <div className="font-almarai" dir="rtl">
-                <Suspense fallback={<PageFallback />}>
+                <ErrorBoundary>
+                  <Suspense fallback={<PageFallback />}>
                   <Routes>
                     {/* Public Pages */}
                     <Route path="/" element={<HomePage />} />
@@ -315,6 +317,7 @@ function App() {
                     <Route path="*" element={<Navigate to="/" />} />
                   </Routes>
                 </Suspense>
+                </ErrorBoundary>
               </div>
             </LegalModalProvider>
           </ServiceModalProvider>

@@ -13,17 +13,20 @@ class NotificationsController {
             return (0, response_util_js_1.sendSuccess)(res, notifications, 'تم استرجاع الإشعارات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async markAsRead(req, res) {
         try {
+            if (!req.user?.id) {
+                return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
+            }
             const { id } = req.params;
-            const updated = await notifications_service_js_1.NotificationsService.markAsRead(id);
+            const updated = await notifications_service_js_1.NotificationsService.markAsRead(id, req.user);
             return (0, response_util_js_1.sendSuccess)(res, updated, 'تم تحديث حالة الإشعار');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async markAllAsRead(req, res) {
@@ -35,7 +38,7 @@ class NotificationsController {
             return (0, response_util_js_1.sendSuccess)(res, null, 'تم تحديد كافة الإشعارات كمقروءة');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
 }

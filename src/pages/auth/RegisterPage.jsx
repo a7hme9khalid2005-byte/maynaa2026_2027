@@ -15,7 +15,8 @@ import {
   MapPin,
   Lock,
   Mail,
-  User
+  User,
+  AlertCircle
 } from 'lucide-react'
 
 // قائمة شاملة بالدول مع مقدمة الاتصال والعلم
@@ -66,6 +67,7 @@ export default function RegisterPage() {
   const [agreeTerms, setAgreeTerms] = useState(true)
   const [uploadedFile, setUploadedFile] = useState(null)
   const [selectedCountryCode, setSelectedCountryCode] = useState('SA')
+  const [formError, setFormError] = useState('')
   const navigate = useNavigate()
   const { openLegalModal } = useLegalModal()
 
@@ -99,6 +101,7 @@ export default function RegisterPage() {
   })
 
   const handleChange = (field, value) => {
+    if (formError) setFormError('')
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
@@ -115,13 +118,14 @@ export default function RegisterPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault()
+    setFormError('')
     const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/
     if (!formData.email || !emailRegex.test(formData.email.trim())) {
-      alert('يرجى إدخال بريد إلكتروني صحيح لاستلام رمز التحقق')
+      setFormError('يرجى إدخال بريد إلكتروني صحيح لاستلام رمز التحقق')
       return
     }
     if (formData.password && formData.password !== formData.confirmPassword) {
-      alert('كلمة المرور وتأكيدها غير متطابقين!')
+      setFormError('كلمة المرور وتأكيدها غير متطابقين!')
       return
     }
 
@@ -283,6 +287,12 @@ export default function RegisterPage() {
 
             {/* Registration Form */}
             <form onSubmit={handleSubmit} className="space-y-4">
+              {formError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl flex items-center gap-2.5 text-xs font-bold text-right">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                  <span>{formError}</span>
+                </div>
+              )}
               {/* 2. Common Fields: Shared Info for Both Parties */}
               <div className="bg-gray-50/80 p-5 rounded-2xl border border-gray-200/80 space-y-4">
                 <div className="flex items-center gap-2 border-b border-gray-200 pb-2">

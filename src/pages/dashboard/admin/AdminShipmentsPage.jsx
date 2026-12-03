@@ -502,7 +502,7 @@ export default function AdminShipmentsPage() {
       <AdminSidebar activePath="/admin/shipments" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden">
+      <main className="flex-1 mr-0 lg:mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden min-w-0">
         {/* Top Header Bar pinned edge-to-edge */}
         <AdminHeader searchValue={searchQuery} onSearch={setSearchQuery} />
 
@@ -752,6 +752,11 @@ export default function AdminShipmentsPage() {
                 </form>
               </div>
                 </>
+              ) : loading ? (
+                <div className="py-16 text-center text-gray-400 space-y-2">
+                  <div className="w-7 h-7 border-2 border-[#FB8731]/30 border-t-[#FB8731] rounded-full animate-spin mx-auto" />
+                  <p className="text-xs font-bold text-gray-500">جاري تحميل بيانات الشحنة...</p>
+                </div>
               ) : (
                 <div className="py-16 text-center text-gray-400 space-y-2">
                   <Truck className="w-8 h-8 mx-auto text-gray-300 stroke-[1.5]" />

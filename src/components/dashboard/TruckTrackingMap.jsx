@@ -1,7 +1,7 @@
-/* eslint-disable react-refresh/only-export-components */
 import { useState, useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import api from '../../services/api'
 import {
   Truck,
   Radio,
@@ -21,189 +21,38 @@ import {
   Clock
 } from 'lucide-react'
 
-// Live Fleet Real-World Geographic GPS Data (Saudi Arabia & GCC Corridors)
-export const mockTrucks = [
-  {
-    id: 'TRK-104',
-    plate: 'أ ب د 1048',
-    driver: 'خالد بن ناصر الشمري',
-    driverPhone: '+966 50 847 2291',
-    model: 'مرسيدس أكتروس Actros 2025',
-    route: 'ميناء الملك عبدالعزيز (الدمام) ➔ مستودعات الرياض الكبرى',
-    origin: 'الدمام (ميناء الملك عبدالعزيز)',
-    destination: 'مستودعات السلي (الرياض)',
-    lat: 25.4215,
-    lng: 48.5230, // Route 40 near Judah / Khurais
-    originCoords: [26.4344, 50.1033],
-    destCoords: [24.7136, 46.6753],
-    routePath: [
-      [26.4344, 50.1033],
-      [26.2800, 49.9500],
-      [25.9200, 49.3100],
-      [25.4215, 48.5230],
-      [25.1300, 47.7800],
-      [24.7136, 46.6753]
-    ],
-    cargo: 'أجهزة إلكترونية ومعدات تبريد (FCL)',
-    weight: '24.5 طن',
-    speed: 84,
-    temp: 4, // 4°C
-    fuel: 78,
-    status: 'moving',
-    statusLabel: 'في الطريق (متحركة)',
-    statusColor: '#009F65',
-    progress: 68,
-    distanceTotal: '412 كم',
-    distanceRemaining: '132 كم',
-    eta: 'اليوم، 05:45 م',
-    lastUpdate: 'منذ دقيقة',
-    linkedShipment: 'SHN-2026-884'
-  },
-  {
-    id: 'TRK-208',
-    plate: 'ر ص ق 3920',
-    driver: 'أحمد بن فهد العتيبي',
-    driverPhone: '+966 55 120 4930',
-    model: 'فولفو FH16 Globetrotter',
-    route: 'ميناء جدة الإسلامي ➔ المستودع المركزي (المدينة المنورة)',
-    origin: 'ميناء جدة الإسلامي',
-    destination: 'المستودع المركزي (المدينة المنورة)',
-    lat: 22.8120,
-    lng: 39.0250, // Highway 15 near Rabigh
-    originCoords: [21.4858, 39.1925],
-    destCoords: [24.4672, 39.6111],
-    routePath: [
-      [21.4858, 39.1925],
-      [21.8200, 39.1800],
-      [22.4000, 39.0800],
-      [22.8120, 39.0250],
-      [23.4500, 39.2500],
-      [24.0100, 39.4200],
-      [24.4672, 39.6111]
-    ],
-    cargo: 'منتجات غذائية ومجمدات بحرية',
-    weight: '19.8 طن',
-    speed: 76,
-    temp: -18, // -18°C Deep Freeze
-    fuel: 62,
-    status: 'moving',
-    statusLabel: 'في الطريق (متحركة)',
-    statusColor: '#009F65',
-    progress: 74,
-    distanceTotal: '420 كم',
-    distanceRemaining: '110 كم',
-    eta: 'اليوم، 07:15 م',
-    lastUpdate: 'منذ ثانيتين',
-    linkedShipment: 'SHN-2026-756'
-  },
-  {
-    id: 'TRK-315',
-    plate: 'د ب ي 8831',
-    driver: 'سامي المنصوري',
-    driverPhone: '+971 50 994 3821',
-    model: 'مان TGX 26.540 Individual',
-    route: 'ميناء جبل علي (دبي) ➔ منفذ البطحاء ➔ الرياض',
-    origin: 'ميناء جبل علي (دبي)',
-    destination: 'الميناء الجاف (الرياض)',
-    lat: 24.1264,
-    lng: 51.5891, // Batha Border
-    originCoords: [25.0113, 55.0612],
-    destCoords: [24.7136, 46.6753],
-    routePath: [
-      [25.0113, 55.0612],
-      [24.4539, 54.3773],
-      [24.1264, 51.5891],
-      [24.3500, 49.5000],
-      [24.6200, 48.0000],
-      [24.7136, 46.6753]
-    ],
-    cargo: 'قطع غيار توربينات ومعدات صناعية ثقيلة',
-    weight: '32.0 طن',
-    speed: 0,
-    temp: 22,
-    fuel: 85,
-    status: 'customs',
-    statusLabel: 'في نقطة التفتيش والجمارك (منفذ البطحاء)',
-    statusColor: '#FB8731',
-    progress: 42,
-    distanceTotal: '980 كم',
-    distanceRemaining: '568 كم',
-    eta: 'غداً، 11:30 ص',
-    lastUpdate: 'منذ 4 دقائق',
-    linkedShipment: 'SHN-2026-901'
-  },
-  {
-    id: 'TRK-402',
-    plate: 'ع س ك 4022',
-    driver: 'فيصل بن عبدالله السبيعي',
-    driverPhone: '+966 54 330 1884',
-    model: 'رينو T-High 520 Turbo',
-    route: 'ميناء الجبيل التجاري ➔ المدينة الصناعية الثانية (الرياض)',
-    origin: 'ميناء الجبيل التجاري',
-    destination: 'المدينة الصناعية الثانية (الرياض)',
-    lat: 25.5600,
-    lng: 47.1800, // Near Rumah
-    originCoords: [27.0046, 49.6582],
-    destCoords: [24.5800, 46.8500],
-    routePath: [
-      [27.0046, 49.6582],
-      [26.6500, 48.9500],
-      [26.0200, 47.9800],
-      [25.5600, 47.1800],
-      [24.5800, 46.8500]
-    ],
-    cargo: 'مواد كيميائية وبوليمرات صناعية معبأة',
-    weight: '28.0 طن',
-    speed: 88,
-    temp: 18,
-    fuel: 54,
-    status: 'moving',
-    statusLabel: 'في الطريق (متحركة)',
-    statusColor: '#009F65',
-    progress: 58,
-    distanceTotal: '480 كم',
-    distanceRemaining: '201 كم',
-    eta: 'اليوم، 09:00 م',
-    lastUpdate: 'منذ لحظات',
-    linkedShipment: 'SHN-2026-867'
-  },
-  {
-    id: 'TRK-519',
-    plate: 'ق ل م 5502',
-    driver: 'سلطان الحربي',
-    driverPhone: '+966 56 771 0029',
-    model: 'سكانيا R500 V8',
-    route: 'الميناء الجاف (الرياض) ➔ مستودعات خميس مشيط',
-    origin: 'الميناء الجاف (الرياض)',
-    destination: 'مستودعات خميس مشيط',
-    lat: 20.4500,
-    lng: 44.8200, // Wadi Ad-Dawasir Rest Area
-    originCoords: [24.7136, 46.6753],
-    destCoords: [18.3064, 42.7339],
-    routePath: [
-      [24.7136, 46.6753],
-      [23.2800, 46.0500],
-      [21.8400, 45.3200],
-      [20.4500, 44.8200],
-      [19.2500, 43.8500],
-      [18.3064, 42.7339]
-    ],
-    cargo: 'بضائع تجزئة وسلع استهلاكية سريعة',
-    weight: '16.5 طن',
-    speed: 0,
-    temp: 6,
-    fuel: 91,
-    status: 'resting',
-    statusLabel: 'استراحة نظامية للسائق (محطة وادي الدواسر)',
-    statusColor: '#0284C7',
-    progress: 35,
-    distanceTotal: '850 كم',
-    distanceRemaining: '552 كم',
-    eta: 'غداً، 03:00 م',
-    lastUpdate: 'منذ 8 دقائق',
-    linkedShipment: 'SHN-2026-923'
+const mapApiTruck = (t) => {
+  const status =
+    t.status === 'ON_DUTY' ? 'moving' : t.status === 'REST' ? 'resting' : 'customs'
+  const statusColor =
+    status === 'moving' ? '#009F65' : status === 'resting' ? '#0284C7' : '#FB8731'
+  const lat = t.lastLatitude || 24.7136
+  const lng = t.lastLongitude || 46.6753
+  return {
+    id: t.fleetCode || t.id,
+    plate: t.plateNumber || '-',
+    driver: t.driver?.fullName || 'سائق معتمد',
+    driverPhone: t.driver?.phone || '',
+    model: t.vehicleModel || 'شاحنة نقل ثقيل',
+    route: t.currentCity ? `الموقع الحالي: ${t.currentCity}` : 'على خط السير المباشر',
+    origin: t.currentCity || 'الرياض',
+    destination: 'الوجهة المجدولة',
+    lat,
+    lng,
+    routePath: [[lat, lng]],
+    cargo: 'شحنة مجدولة',
+    weight: '-',
+    speed: t.lastSpeed ?? 0,
+    temp: t.lastTemperature ?? 4,
+    fuel: 80,
+    status,
+    statusColor,
+    progress: 50,
+    distanceRemaining: '-',
+    eta: 'قيد التحديث',
+    linkedShipment: t.shipments?.[0]?.trackingNumber || t.fleetCode || '-'
   }
-]
+}
 
 // Map Tile Layer Providers
 const MAP_TILES = {
@@ -285,10 +134,30 @@ function createTruckIcon(truck, isSelected) {
   })
 }
 
-export default function TruckTrackingMap({ initialSelectedId = 'TRK-104', isCompact = false, onClose = null }) {
+export default function TruckTrackingMap({ initialSelectedId = '', trucks: trucksProp = null, isCompact = false, onClose = null }) {
+  const [fetchedTrucks, setFetchedTrucks] = useState([])
+  const [loadingTrucks, setLoadingTrucks] = useState(!Array.isArray(trucksProp))
+
+  useEffect(() => {
+    if (Array.isArray(trucksProp)) return
+    api
+      .get('/fleet/trucks')
+      .then((res) => {
+        if (Array.isArray(res?.data)) {
+          setFetchedTrucks(res.data.map(mapApiTruck))
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingTrucks(false))
+  }, [trucksProp])
+
+  const isLoading = !Array.isArray(trucksProp) && loadingTrucks
+  const trucksList = Array.isArray(trucksProp) ? trucksProp : fetchedTrucks
+
   const resolveTruckId = (idOrShipment) => {
-    const found = mockTrucks.find((t) => t.id === idOrShipment || t.linkedShipment === idOrShipment)
-    return found ? found.id : 'TRK-104'
+    if (trucksList.length === 0) return ''
+    const found = trucksList.find((t) => t.id === idOrShipment || t.linkedShipment === idOrShipment)
+    return found ? found.id : trucksList[0].id
   }
 
   const [activeTruckId, setActiveTruckId] = useState(null)
@@ -315,13 +184,14 @@ export default function TruckTrackingMap({ initialSelectedId = 'TRK-104', isComp
   const mapContainerRef = useRef(null)
   const mapInstanceRef = useRef(null)
   const tileLayerRef = useRef(null)
+  const markersLayerRef = useRef(null)
   const markersRef = useRef({})
   const polylinesRef = useRef({})
 
-  const selectedTruck = mockTrucks.find((t) => t.id === selectedTruckId) || mockTrucks[0]
+  const selectedTruck = trucksList.find((t) => t.id === selectedTruckId) || trucksList[0] || null
 
   // Filter trucks matching search input (by truck ID, plate, driver, shipment, route)
-  const searchResults = mockTrucks.filter((truck) => {
+  const searchResults = trucksList.filter((truck) => {
     if (!truckSearchQuery.trim()) return false
     const q = truckSearchQuery.toLowerCase().trim()
     return (
@@ -336,7 +206,7 @@ export default function TruckTrackingMap({ initialSelectedId = 'TRK-104', isComp
   })
 
   // Filter trucks for side list
-  const filteredTrucks = mockTrucks.filter((truck) => {
+  const filteredTrucks = trucksList.filter((truck) => {
     const matchesStatus = statusFilter === 'all' || truck.status === statusFilter
     const q = truckSearchQuery.toLowerCase().trim()
     if (!q) return matchesStatus
@@ -367,46 +237,7 @@ export default function TruckTrackingMap({ initialSelectedId = 'TRK-104', isComp
       }).addTo(map)
 
       tileLayerRef.current = tileLayer
-
-      // Create initial polylines & markers
-      mockTrucks.forEach((truck) => {
-        const isSelected = truck.id === selectedTruckId
-        const poly = L.polyline(truck.routePath, {
-          color: isSelected ? '#FB8731' : '#64748B',
-          weight: isSelected ? 4.5 : 2.5,
-          opacity: isSelected ? 0.95 : 0.45,
-          dashArray: isSelected ? null : '6, 6'
-        }).addTo(map)
-        polylinesRef.current[truck.id] = poly
-
-        const icon = createTruckIcon(truck, isSelected)
-        const marker = L.marker([truck.lat, truck.lng], { icon, title: `${truck.id} - ${truck.plate}` }).addTo(map)
-
-        const popupHtml = `
-          <div style="direction: rtl; text-align: right; font-family: 'Almarai', sans-serif; font-size: 12px; color: #011222; min-width: 210px; padding: 4px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; margin-bottom: 6px;">
-              <span style="font-weight: 800; color: #FB8731; font-family: monospace; font-size: 13px;">${truck.id}</span>
-              <span style="background: ${truck.statusColor}; color: white; border-radius: 9999px; padding: 2px 8px; font-size: 10px; font-weight: bold;">
-                ${truck.status === 'moving' ? 'متحركة' : truck.status === 'customs' ? 'جمارك' : 'استراحة'}
-              </span>
-            </div>
-            <div style="font-weight: bold; font-size: 11px; margin-bottom: 4px;">🚚 ${truck.model}</div>
-            <div style="font-size: 11px; color: #64748B; margin-bottom: 3px;">👤 السائق: <strong>${truck.driver}</strong></div>
-            <div style="font-size: 11px; color: #64748B; margin-bottom: 3px;">📍 اللوحة: <strong style="font-family: monospace;">${truck.plate}</strong></div>
-            <div style="font-size: 11px; color: #64748B; margin-bottom: 6px;">⚡ السرعة: <strong style="color: #009F65; font-family: monospace;">${truck.speed} كم/س</strong> | ❄️ <strong style="font-family: monospace;">${truck.temp}°C</strong></div>
-            <div style="background: #FFF7ED; border: 1px solid rgba(251, 135, 49, 0.3); border-radius: 8px; padding: 6px; font-size: 10px; color: #9A3412;">
-              📦 شحنة: <strong style="font-family: monospace;">${truck.linkedShipment}</strong>
-            </div>
-          </div>
-        `
-        marker.bindPopup(popupHtml)
-        marker.on('click', () => {
-          setSelectedTruckId(truck.id)
-        })
-
-        markersRef.current[truck.id] = marker
-      })
-
+      markersLayerRef.current = L.layerGroup().addTo(map)
       mapInstanceRef.current = map
     }
 
@@ -416,8 +247,56 @@ export default function TruckTrackingMap({ initialSelectedId = 'TRK-104', isComp
         mapInstanceRef.current = null
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Sync markers whenever trucksList updates
+  useEffect(() => {
+    if (!mapInstanceRef.current || !markersLayerRef.current) return
+    const layer = markersLayerRef.current
+    layer.clearLayers()
+    markersRef.current = {}
+    polylinesRef.current = {}
+
+    trucksList.forEach((truck) => {
+      const isSelected = truck.id === selectedTruckId
+      if (Array.isArray(truck.routePath) && truck.routePath.length > 1) {
+        const poly = L.polyline(truck.routePath, {
+          color: isSelected ? '#FB8731' : '#64748B',
+          weight: isSelected ? 4.5 : 2.5,
+          opacity: isSelected ? 0.95 : 0.45,
+          dashArray: isSelected ? null : '6, 6'
+        }).addTo(layer)
+        polylinesRef.current[truck.id] = poly
+      }
+
+      const icon = createTruckIcon(truck, isSelected)
+      const marker = L.marker([truck.lat, truck.lng], { icon, title: `${truck.id} - ${truck.plate}` }).addTo(layer)
+
+      const popupHtml = `
+        <div style="direction: rtl; text-align: right; font-family: 'Almarai', sans-serif; font-size: 12px; color: #011222; min-width: 210px; padding: 4px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; margin-bottom: 6px;">
+            <span style="font-weight: 800; color: #FB8731; font-family: monospace; font-size: 13px;">${truck.id}</span>
+            <span style="background: ${truck.statusColor}; color: white; border-radius: 9999px; padding: 2px 8px; font-size: 10px; font-weight: bold;">
+              ${truck.status === 'moving' ? 'متحركة' : truck.status === 'customs' ? 'جمارك' : 'استراحة'}
+            </span>
+          </div>
+          <div style="font-weight: bold; font-size: 11px; margin-bottom: 4px;">🚚 ${truck.model}</div>
+          <div style="font-size: 11px; color: #64748B; margin-bottom: 3px;">👤 السائق: <strong>${truck.driver}</strong></div>
+          <div style="font-size: 11px; color: #64748B; margin-bottom: 3px;">📍 اللوحة: <strong style="font-family: monospace;">${truck.plate}</strong></div>
+          <div style="font-size: 11px; color: #64748B; margin-bottom: 6px;">⚡ السرعة: <strong style="color: #009F65; font-family: monospace;">${truck.speed} كم/س</strong> | ❄️ <strong style="font-family: monospace;">${truck.temp}°C</strong></div>
+          <div style="background: #FFF7ED; border: 1px solid rgba(251, 135, 49, 0.3); border-radius: 8px; padding: 6px; font-size: 10px; color: #9A3412;">
+            📦 شحنة: <strong style="font-family: monospace;">${truck.linkedShipment}</strong>
+          </div>
+        </div>
+      `
+      marker.bindPopup(popupHtml)
+      marker.on('click', () => {
+        setActiveTruckId(truck.id)
+      })
+
+      markersRef.current[truck.id] = marker
+    })
+  }, [trucksList, selectedTruckId])
 
   // 2. Update Map Tiles when tileMode changes
   useEffect(() => {
@@ -439,7 +318,7 @@ export default function TruckTrackingMap({ initialSelectedId = 'TRK-104', isComp
     const map = mapInstanceRef.current
 
     // Update marker icons and line styles
-    mockTrucks.forEach((truck) => {
+    trucksList.forEach((truck) => {
       const isSelected = truck.id === selectedTruckId
       const marker = markersRef.current[truck.id]
       const poly = polylinesRef.current[truck.id]
@@ -468,12 +347,12 @@ export default function TruckTrackingMap({ initialSelectedId = 'TRK-104', isComp
         duration: 1.2
       })
     }
-  }, [selectedTruckId, selectedTruck])
+  }, [trucksList, selectedTruckId, selectedTruck])
 
   // Center on all trucks
   const handleFitAllTrucks = () => {
-    if (!mapInstanceRef.current) return
-    const bounds = L.latLngBounds(mockTrucks.map((t) => [t.lat, t.lng]))
+    if (!mapInstanceRef.current || trucksList.length === 0) return
+    const bounds = L.latLngBounds(trucksList.map((t) => [t.lat, t.lng]))
     mapInstanceRef.current.fitBounds(bounds, { padding: [50, 50], animate: true })
   }
 
@@ -614,7 +493,7 @@ export default function TruckTrackingMap({ initialSelectedId = 'TRK-104', isComp
           {/* Quick-Access Pills for All Trucks */}
           <div className="flex items-center gap-1.5 mt-2 overflow-x-auto pb-1 scrollbar-none text-[11px]">
             <span className="text-[10px] text-white/40 font-bold shrink-0">وصول سريع:</span>
-            {mockTrucks.map((truck) => (
+            {trucksList.map((truck) => (
               <button
                 key={truck.id}
                 type="button"
@@ -767,7 +646,7 @@ export default function TruckTrackingMap({ initialSelectedId = 'TRK-104', isComp
           <div className="absolute bottom-4 right-4 bg-[#02182E]/95 backdrop-blur-md border border-white/15 rounded-2xl p-3 text-[11px] space-y-1.5 shadow-2xl z-20 hidden sm:block">
             <div className="font-bold text-white/90 pb-1 border-b border-white/10 flex items-center justify-between gap-4">
               <span>دليل خريطة الأسطول</span>
-              <span className="text-[10px] text-[#FB8731] font-mono">5 شاحنات نشطة</span>
+              <span className="text-[10px] text-[#FB8731] font-mono">{trucksList.length} شاحنات مسجلة</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#009F65]" />
@@ -788,6 +667,7 @@ export default function TruckTrackingMap({ initialSelectedId = 'TRK-104', isComp
         <div className="lg:col-span-4 bg-[#02182E] p-5 flex flex-col justify-between space-y-5 overflow-y-auto">
           
           {/* Active Truck Detailed Telemetry Card */}
+          {selectedTruck ? (
           <div className="space-y-4">
             
             {/* Header: Truck ID, Model & Plate */}
@@ -915,6 +795,11 @@ export default function TruckTrackingMap({ initialSelectedId = 'TRK-104', isComp
               </span>
             </div>
           </div>
+          ) : (
+            <div className="bg-[#011427] border border-white/10 rounded-2xl p-6 text-center text-xs text-white/60">
+              {isLoading ? 'جاري تحميل بيانات الأسطول...' : 'لا توجد شاحنات نشطة مرتبطة حالياً'}
+            </div>
+          )}
 
           {/* Fleet Quick Selector Drawer */}
           <div className="pt-3 border-t border-white/10 space-y-2.5">

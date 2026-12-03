@@ -16,26 +16,6 @@ import {
   PlusCircle,
   Sparkles
 } from 'lucide-react'
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
-} from 'recharts'
-
-const monthlySpendingData = [
-  { month: 'يناير', spending: 155 },
-  { month: 'فبراير', spending: 190 },
-  { month: 'مارس', spending: 215 },
-  { month: 'ابريل', spending: 210 },
-  { month: 'مايو', spending: 205 },
-  { month: 'يونيو', spending: 235 },
-  { month: 'يوليو', spending: 260 },
-  { month: 'اغسطس', spending: 278 },
-]
 
 export default function ImporterDashboard() {
   const { openNotifications } = useNotifications()
@@ -75,9 +55,8 @@ export default function ImporterDashboard() {
   }, [setUser])
 
   const currentUser = dbUser || authUser || authService.getCurrentUser()
-  const isDemoSarah = currentUser?.email === 'importer@meynaa.com'
-  const displayName = currentUser?.fullName || (isDemoSarah ? 'سارة الزاهرني' : 'العميل العزيز')
-  const displayCompany = currentUser?.companyName || currentUser?.companyProfile?.companyNameAr || (isDemoSarah ? 'مجموعة الريادة للمقاولات' : 'منشأة تجارية معتمدة')
+  const displayName = currentUser?.fullName || currentUser?.name || 'المستورد'
+  const displayCompany = currentUser?.companyName || currentUser?.companyProfile?.companyNameAr || 'منشأة تجارية معتمدة'
 
   return (
     <div className="flex min-h-screen bg-[#F0F3F8] relative overflow-hidden font-almarai" dir="rtl">
@@ -91,9 +70,9 @@ export default function ImporterDashboard() {
       <ImporterSidebar activePath="/importer" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
-        {/* Top Dark Hero Banner - Exact SVG of Union 1 and Path 2 from Adobe XD */}
-        <section className="relative w-full min-h-[220px] lg:min-h-[240px] drop-shadow-xl text-white select-none">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
+        {/* Top Dark Hero Banner */}
+        <section className="relative w-full min-h-[220px] lg:min-h-[240px] rounded-[28px] bg-[#011222] drop-shadow-xl text-white select-none overflow-hidden">
           {/* Background SVG carrying exact Union 1 and Path 2 curves */}
           <svg
             className="absolute inset-0 w-full h-full pointer-events-none z-0"
@@ -122,9 +101,9 @@ export default function ImporterDashboard() {
           </svg>
 
           {/* Banner Inner Content */}
-          <div className="relative z-10 w-full h-full p-6 lg:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 pt-10">
+          <div className="relative z-10 w-full h-full p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 pt-14 sm:pt-12 pr-6 sm:pr-10">
             {/* Right Side: Title, Welcome & Notice Info */}
-            <div className="flex-1 text-right space-y-2 pr-2">
+            <div className="flex-1 text-right space-y-2">
               <div>
                 <h1 className="text-2xl lg:text-3xl font-black text-white tracking-tight">لوحة القيادة</h1>
                 <p className="text-xs text-white/75 font-medium mt-0.5">نظرة شاملة على شحناتك وإنفاقك</p>
@@ -135,26 +114,17 @@ export default function ImporterDashboard() {
                 <div className="text-white font-bold text-base lg:text-lg">
                   {displayName} - {displayCompany}
                 </div>
-                {isDemoSarah ? (
-                  <p className="text-xs text-white/85 flex items-center gap-1.5 flex-wrap">
-                    <span>لديك 5 طلبات عروض أسعار جديدة على طلبك RFQ-2026-441-</span>
-                    <Link to="/importer/rfq" className="font-bold text-[#FB8731] hover:underline">
-                      راجعيها الآن
-                    </Link>
-                  </p>
-                ) : (
-                  <p className="text-xs text-white/85 flex items-center gap-1.5 flex-wrap">
-                    <span>أهلاً بك في منصة ميناء! حسابك مفعّل وجاهز لبدء عمليات الاستيراد والشحن الدولي.</span>
-                    <Link to="/importer/rfq" className="font-bold text-[#FB8731] hover:underline inline-flex items-center gap-1">
-                      <span>ابدأ بإنشاء أول طلب تسعير (RFQ) الآن</span>
-                      <span>←</span>
-                    </Link>
-                  </p>
-                )}
+                <p className="text-xs text-white/85 flex items-center gap-1.5 flex-wrap">
+                  <span>أهلاً بك في منصة ميناء! حسابك مفعّل وجاهز لبدء عمليات الاستيراد والشحن الدولي.</span>
+                  <Link to="/importer/rfq" className="font-bold text-[#FB8731] hover:underline inline-flex items-center gap-1">
+                    <span>ابدأ بإنشاء أول طلب تسعير (RFQ) الآن</span>
+                    <span>←</span>
+                  </Link>
+                </p>
               </div>
             </div>
 
-            {/* Left Side: Notification Bell & Savings Sub-Card shifted down slightly */}
+            {/* Left Side: Notification Bell & Savings Sub-Card */}
             <div className="flex items-center gap-4">
               <button
                 onClick={openNotifications}
@@ -165,16 +135,10 @@ export default function ImporterDashboard() {
                 <span className="w-2.5 h-2.5 rounded-full bg-[#FB8731] absolute top-2.5 right-2.5 ring-2 ring-[#05111D]"></span>
               </button>
 
-              <div className="bg-[#05111D] border border-white/10 rounded-[28px] px-8 py-6 text-white flex flex-col items-center justify-center shrink-0 shadow-2xl min-w-[220px] translate-y-3 lg:translate-y-4">
-                <span className="text-white/70 text-xs font-bold">
-                  {isDemoSarah ? 'وفرت هذا العام' : 'الرصيد والتوفير'}
-                </span>
-                <span className="text-3xl font-black text-white my-1">
-                  {isDemoSarah ? '$94,300' : '$0'}
-                </span>
-                <span className="text-white/60 text-xs font-medium">
-                  {isDemoSarah ? 'مقارنة بالأسعار السوقية' : 'جاهز للبدء مع ميناء'}
-                </span>
+              <div className="bg-[#05111D] border border-white/10 rounded-[28px] px-8 py-6 text-white flex flex-col items-center justify-center shrink-0 shadow-2xl min-w-[220px]">
+                <span className="text-white/70 text-xs font-bold">الرصيد والتوفير</span>
+                <span className="text-3xl font-black text-white my-1">$0</span>
+                <span className="text-white/60 text-xs font-medium">جاهز للبدء مع ميناء</span>
               </div>
             </div>
           </div>
@@ -184,25 +148,18 @@ export default function ImporterDashboard() {
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Card 1 (Right): إجمالي الإنفاق */}
           <div className="bg-white rounded-[22px] p-6 shadow-xs border border-gray-100/90 flex flex-col justify-between h-[190px] relative overflow-hidden text-right">
-            {/* Top Row: Dollar Icon on Green (on Right) */}
             <div className="flex items-center justify-end">
               <div className="w-10 h-10 rounded-xl bg-[#E6F9F0] flex items-center justify-center text-[#009F65]">
                 <DollarSign className="w-5 h-5 stroke-[2.5]" />
               </div>
             </div>
 
-            {/* Middle & Bottom Content */}
             <div className="relative z-10">
-              <div className="text-3xl font-black text-[#011222] tracking-tight">
-                {isDemoSarah ? '$1,284,000' : '$0'}
-              </div>
+              <div className="text-3xl font-black text-[#011222] tracking-tight">$0</div>
               <div className="text-sm font-bold text-[#475569] mt-1">إجمالي الإنفاق</div>
-              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">
-                {isDemoSarah ? 'منذ 2026' : 'لا يوجد إنفاق بعد'}
-              </div>
+              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">لا يوجد إنفاق مسجل بعد</div>
             </div>
 
-            {/* Decorative Soft Wave at Bottom-Left */}
             <svg
               className="absolute bottom-0 left-0 w-32 h-24 pointer-events-none"
               viewBox="0 0 140 80"
@@ -215,25 +172,18 @@ export default function ImporterDashboard() {
 
           {/* Card 2: متوسط التسليم */}
           <div className="bg-white rounded-[22px] p-6 shadow-xs border border-gray-100/90 flex flex-col justify-between h-[190px] relative overflow-hidden text-right">
-            {/* Top Row: Clock Icon on Blue (on Right) */}
             <div className="flex items-center justify-end">
               <div className="w-10 h-10 rounded-xl bg-[#EBF5FE] flex items-center justify-center text-[#0284C7]">
                 <Clock className="w-5 h-5 stroke-[2.5]" />
               </div>
             </div>
 
-            {/* Middle & Bottom Content */}
             <div className="relative z-10">
-              <div className="text-3xl font-black text-[#011222] tracking-tight">
-                {isDemoSarah ? '16.4 يوم' : '-'}
-              </div>
+              <div className="text-3xl font-black text-[#011222] tracking-tight">-</div>
               <div className="text-sm font-bold text-[#475569] mt-1">متوسط التسليم</div>
-              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">
-                {isDemoSarah ? 'من الطلب للاستلام' : 'عند بدء أول شحنة'}
-              </div>
+              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">عند بدء أول شحنة</div>
             </div>
 
-            {/* Decorative Soft Wave at Bottom-Left */}
             <svg
               className="absolute bottom-0 left-0 w-32 h-24 pointer-events-none"
               viewBox="0 0 140 80"
@@ -246,25 +196,22 @@ export default function ImporterDashboard() {
 
           {/* Card 3: شحنات نشطة */}
           <div className="bg-white rounded-[22px] p-6 shadow-xs border border-gray-100/90 flex flex-col justify-between h-[190px] relative overflow-hidden text-right">
-            {/* Top Row: Package Icon on Orange (on Right) */}
             <div className="flex items-center justify-end">
               <div className="w-10 h-10 rounded-xl bg-[#FFF4EB] flex items-center justify-center text-[#FB8731]">
                 <Package className="w-5 h-5 stroke-[2.5]" />
               </div>
             </div>
 
-            {/* Middle & Bottom Content */}
             <div className="relative z-10">
               <div className="text-3xl font-black text-[#011222] tracking-tight">
-                {isDemoSarah ? '12' : (liveShipmentsCount !== null ? liveShipmentsCount : '0')}
+                {liveShipmentsCount !== null ? liveShipmentsCount : '0'}
               </div>
               <div className="text-sm font-bold text-[#475569] mt-1">شحنات نشطة</div>
               <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">
-                {isDemoSarah ? 'قيد التنفيذ حالياً' : 'ابدأ أول شحنة الآن'}
+                {liveShipmentsCount > 0 ? 'قيد المتابعة الحالية' : 'ابدأ أول شحنة الآن'}
               </div>
             </div>
 
-            {/* Decorative Soft Wave at Bottom-Left */}
             <svg
               className="absolute bottom-0 left-0 w-32 h-24 pointer-events-none"
               viewBox="0 0 140 80"
@@ -277,25 +224,18 @@ export default function ImporterDashboard() {
 
           {/* Card 4: شركاء موثوقون */}
           <div className="bg-white rounded-[22px] p-6 shadow-xs border border-gray-100/90 flex flex-col justify-between h-[190px] relative overflow-hidden text-right">
-            {/* Top Row: Users Icon on Purple (on Right) */}
             <div className="flex items-center justify-end">
               <div className="w-10 h-10 rounded-xl bg-[#F6EEFD] flex items-center justify-center text-[#8B5CF6]">
                 <Users className="w-5 h-5 stroke-[2.5]" />
               </div>
             </div>
 
-            {/* Middle & Bottom Content */}
             <div className="relative z-10">
-              <div className="text-3xl font-black text-[#011222] tracking-tight">
-                {isDemoSarah ? '8' : '+50'}
-              </div>
-              <div className="text-sm font-bold text-[#475569] mt-1">شركاء موثوقون</div>
-              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">
-                {isDemoSarah ? 'مزود خدمة معتمد' : 'مزود خدمة جاهزون لخدمتك'}
-              </div>
+              <div className="text-3xl font-black text-[#011222] tracking-tight">معتمدون</div>
+              <div className="text-sm font-bold text-[#475569] mt-1">شركاء النقل</div>
+              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">مزودو خدمة جاهزون لخدمتك</div>
             </div>
 
-            {/* Decorative Soft Wave at Bottom-Left */}
             <svg
               className="absolute bottom-0 left-0 w-32 h-24 pointer-events-none"
               viewBox="0 0 140 80"
@@ -307,18 +247,15 @@ export default function ImporterDashboard() {
           </div>
         </section>
 
-        {/* Bottom Section: Monthly Spending Chart (Right) & Shipment Summary (Left) */}
+        {/* Bottom Section: Monthly Spending & Shipment Summary */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Right Card: الإنفاق الشهري (Monthly Spending) */}
+          {/* Right Card: الإنفاق الشهري */}
           <div className="bg-white rounded-[24px] p-6 shadow-xs border border-gray-100 flex flex-col justify-between">
-            {/* Header */}
             <div className="flex items-center justify-between mb-4">
-              {/* Left Pill */}
-              <span className={`px-3 py-1 rounded-md text-xs font-bold ${isDemoSarah ? 'bg-[#E8FAF0] text-[#009F65]' : 'bg-[#FFF7ED] text-[#FB8731]'}`}>
-                {isDemoSarah ? '2026' : 'حساب جديد'}
+              <span className="px-3 py-1 rounded-md text-xs font-bold bg-[#FFF7ED] text-[#FB8731]">
+                بيانات حية
               </span>
 
-              {/* Right: Title + Orange Trend Icon */}
               <div className="flex items-center gap-2">
                 <h3 className="text-base lg:text-lg font-bold text-[#011222]">الإنفاق الشهري</h3>
                 <div className="w-7 h-7 rounded-lg border border-[#FB8731]/40 bg-[#FFF7ED] flex items-center justify-center text-[#FB8731]">
@@ -327,117 +264,51 @@ export default function ImporterDashboard() {
               </div>
             </div>
 
-            {/* Content: Chart for Sarah, Onboarding State for New User */}
-            {isDemoSarah ? (
-              <div className="w-full h-[240px] mt-2" dir="ltr">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={monthlySpendingData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="importerOrangeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#FB8731" stopOpacity={0.25} />
-                        <stop offset="100%" stopColor="#FB8731" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                    <XAxis
-                      dataKey="month"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: '#64748B', fontSize: 12, fontWeight: 500 }}
-                    />
-                    <YAxis
-                      domain={[0, 320]}
-                      ticks={[0, 80, 160, 240, 320]}
-                      tickFormatter={(v) => `$${v}K`}
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: '#64748B', fontSize: 11, fontWeight: 500 }}
-                    />
-                    <Tooltip
-                      formatter={(val) => [`$${val},000`, 'الإنفاق']}
-                      contentStyle={{
-                        backgroundColor: '#011222',
-                        borderColor: '#011222',
-                        borderRadius: '12px',
-                        color: '#fff',
-                        fontSize: '12px'
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="spending"
-                      stroke="#FB8731"
-                      strokeWidth={3}
-                      fill="url(#importerOrangeGrad)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+            <div className="h-[240px] flex flex-col items-center justify-center text-center p-6 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+              <div className="w-12 h-12 rounded-2xl bg-[#FFF4EB] flex items-center justify-center text-[#FB8731] mb-3">
+                <Sparkles className="w-6 h-6" />
               </div>
-            ) : (
-              <div className="h-[240px] flex flex-col items-center justify-center text-center p-6 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
-                <div className="w-12 h-12 rounded-2xl bg-[#FFF4EB] flex items-center justify-center text-[#FB8731] mb-3">
-                  <Sparkles className="w-6 h-6" />
-                </div>
-                <p className="text-sm font-bold text-[#011222]">لا توجد حركات إنفاق مسجلة حتى الآن</p>
-                <p className="text-xs text-gray-500 mt-1 max-w-sm">ستظهر إحصائياتك ومخطط الإنفاق الشهري فور ترسية أول طلب تسعير وتأكيد الشحنة.</p>
-                <Link
-                  to="/importer/rfq"
-                  className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-[#FB8731] text-white text-xs font-bold rounded-xl hover:bg-[#e07220] transition-colors shadow-sm"
-                >
-                  <PlusCircle className="w-4 h-4" />
-                  <span>طلب تسعير جديد</span>
-                </Link>
-              </div>
-            )}
+              <p className="text-sm font-bold text-[#011222]">لا توجد حركات إنفاق مسجلة حتى الآن</p>
+              <p className="text-xs text-gray-500 mt-1 max-w-sm">ستظهر إحصائياتك ومخطط الإنفاق الشهري فور ترسية أول طلب تسعير وتأكيد الشحنة.</p>
+              <Link
+                to="/importer/rfq"
+                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-[#FB8731] text-white text-xs font-bold rounded-xl hover:bg-[#e07220] transition-colors shadow-sm"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>طلب تسعير جديد</span>
+              </Link>
+            </div>
           </div>
 
-          {/* Left Card: مخلص الشحنات (Shipment Summary) */}
+          {/* Left Card: ملخص الشحنات */}
           <div className="bg-white rounded-[24px] p-6 shadow-xs border border-gray-100 flex flex-col justify-between">
-            {/* Header */}
             <div className="flex items-center justify-end mb-4">
-              <h3 className="text-base lg:text-lg font-bold text-[#011222]">مخلص الشحنات</h3>
+              <h3 className="text-base lg:text-lg font-bold text-[#011222]">ملخص الشحنات</h3>
             </div>
 
-            {/* 4 Big Metric Boxes in a 2x2 Grid */}
             <div className="grid grid-cols-2 gap-4 flex-1">
-              {/* Top-Right: في الطريق (Peach / Light Orange) */}
               <div className="bg-[#FFF3EA] rounded-2xl p-6 flex flex-col items-center justify-center text-center">
                 <span className="text-3xl lg:text-4xl font-black text-[#FB8731] leading-tight">
-                  {isDemoSarah ? '12' : (liveShipmentsCount !== null ? liveShipmentsCount : '0')}
+                  {liveShipmentsCount !== null ? liveShipmentsCount : '0'}
                 </span>
-                <span className="text-sm font-bold text-[#475569] mt-1">
-                  في الطريق
-                </span>
+                <span className="text-sm font-bold text-[#475569] mt-1">في الطريق</span>
               </div>
 
-              {/* Top-Left: طلبات مفتوحة (Light Blue) */}
               <div className="bg-[#EBF5FE] rounded-2xl p-6 flex flex-col items-center justify-center text-center">
                 <span className="text-3xl lg:text-4xl font-black text-[#0284C7] leading-tight">
-                  {isDemoSarah ? '3' : (liveRfqCount !== null ? liveRfqCount : '0')}
+                  {liveRfqCount !== null ? liveRfqCount : '0'}
                 </span>
-                <span className="text-sm font-bold text-[#475569] mt-1">
-                  طلبات مفتوحة
-                </span>
+                <span className="text-sm font-bold text-[#475569] mt-1">طلبات مفتوحة</span>
               </div>
 
-              {/* Bottom-Right: 97,2% رضا الخدمة (Light Lavender / Purple) */}
               <div className="bg-[#F3ECFD] rounded-2xl p-6 flex flex-col items-center justify-center text-center">
-                <span className="text-3xl lg:text-4xl font-black text-[#8B5CF6] leading-tight">
-                  {isDemoSarah ? '97,2%' : '100%'}
-                </span>
-                <span className="text-sm font-bold text-[#475569] mt-1">
-                  {isDemoSarah ? 'رضا الخدمة' : 'جاهزية الحساب'}
-                </span>
+                <span className="text-3xl lg:text-4xl font-black text-[#8B5CF6] leading-tight">100%</span>
+                <span className="text-sm font-bold text-[#475569] mt-1">جاهزية الحساب</span>
               </div>
 
-              {/* Bottom-Left: $94,300 واردات 2026 (Light Mint / Green) */}
               <div className="bg-[#E6F9F0] rounded-2xl p-6 flex flex-col items-center justify-center text-center">
-                <span className="text-3xl lg:text-4xl font-black text-[#009F65] leading-tight">
-                  {isDemoSarah ? '$94,300' : '$0'}
-                </span>
-                <span className="text-sm font-bold text-[#475569] mt-1">
-                  {isDemoSarah ? 'واردات 2026' : 'واردات سابقة'}
-                </span>
+                <span className="text-3xl lg:text-4xl font-black text-[#009F65] leading-tight">$0</span>
+                <span className="text-sm font-bold text-[#475569] mt-1">واردات سابقة</span>
               </div>
             </div>
           </div>

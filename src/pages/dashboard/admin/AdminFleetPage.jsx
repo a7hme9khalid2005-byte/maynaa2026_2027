@@ -36,20 +36,56 @@ export default function AdminFleetPage() {
       api.get('/fleet/alerts').catch(() => ({ data: [] }))
     ]).then(([trucksRes, alertsRes]) => {
       if (Array.isArray(trucksRes?.data)) {
-        const mapped = trucksRes.data.map((t) => ({
-          id: t.fleetCode || t.id,
-          truckId: t.fleetCode || 'TRK-100',
-          plateNumber: t.plateNumber || '1234 ABC',
-          driver: t.driver?.fullName || 'سائق معتمد',
-          city: t.currentCity || 'الرياض',
-          status: t.status === 'ON_DUTY' ? 'متحركة' : t.status === 'REST' ? 'استراحة نظامية' : t.status === 'MAINTENANCE' ? 'معطلة' : 'بانتظار التفتيش الجمركي',
-          statusBg: '#E8FAF0',
-          statusColor: '#009F65',
-          lat: t.lastLatitude || 24.7136,
-          lng: t.lastLongitude || 46.6753,
-          speed: t.lastSpeed ? `${t.lastSpeed} كم/س` : '80 كم/س',
-          temp: t.lastTemperature ? `${t.lastTemperature}°C` : '-18°C',
-        }))
+        const mapped = trucksRes.data.map((t) => {
+          const statusText =
+            t.status === 'ON_DUTY'
+              ? 'متحركة'
+              : t.status === 'REST'
+                ? 'استراحة نظامية'
+                : t.status === 'MAINTENANCE'
+                  ? 'معطلة'
+                  : 'بانتظار التفتيش الجمركي'
+          const statusBg =
+            t.status === 'ON_DUTY'
+              ? '#E8FAF0'
+              : t.status === 'REST'
+                ? '#E0F2FE'
+                : t.status === 'MAINTENANCE'
+                  ? '#FEE2E2'
+                  : '#FFF7ED'
+          const statusColor =
+            t.status === 'ON_DUTY'
+              ? '#009F65'
+              : t.status === 'REST'
+                ? '#0284C7'
+                : t.status === 'MAINTENANCE'
+                  ? '#DC2626'
+                  : '#FB8731'
+          const numericSpeed = t.lastSpeed ?? 0
+          return {
+            id: t.fleetCode || t.id,
+            truckId: t.fleetCode || 'TRK-100',
+            plateNumber: t.plateNumber || '-',
+            driver: t.driver?.fullName || 'سائق معتمد',
+            driverPhone: t.driver?.phone || '',
+            city: t.currentCity || 'الرياض',
+            route: t.currentCity ? `الموقع الحالي: ${t.currentCity}` : 'على المسار',
+            status: statusText,
+            statusBg,
+            statusColor,
+            lat: t.lastLatitude || 24.7136,
+            lng: t.lastLongitude || 46.6753,
+            coords: [t.lastLatitude || 24.7136, t.lastLongitude || 46.6753],
+            speedValue: numericSpeed,
+            speed: `${numericSpeed} كم/س`,
+            temp: t.lastTemperature != null ? `${t.lastTemperature}°C` : '4°C',
+            time: t.updatedAt
+              ? new Date(t.updatedAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })
+              : 'محدّث الآن',
+            hasAlert: t.status === 'MAINTENANCE',
+            alertText: t.status === 'MAINTENANCE' ? 'صيانة أو تنبيه طارئ' : ''
+          }
+        })
         setFleetList(mapped)
         setSelectedTruck(mapped.length > 0 ? mapped[0] : null)
       }
@@ -176,7 +212,7 @@ export default function AdminFleetPage() {
       <AdminSidebar activePath="/admin/fleet" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden">
+      <main className="flex-1 mr-0 lg:mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden min-w-0">
         
         {/* Top Header Bar pinned edge-to-edge */}
         <AdminHeader searchValue={searchTerm} onSearch={setSearchTerm} />
@@ -339,6 +375,7 @@ export default function AdminFleetPage() {
             {/* LEFT COLUMN (in RTL): Fleet Satellite Real Interactive GPS Map */}
             <div ref={mapSectionRef} className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] relative scroll-mt-24">
               <RealFleetMap
+                trucks={fleetList}
                 selectedTruckId={selectedTruck?.id}
                 onSelectTruck={(truckData) => {
                   const match = fleetList.find((f) => f.id === truckData.id)
@@ -435,7 +472,7 @@ export default function AdminFleetPage() {
                           <td className="py-3.5 text-center">
                             <div className="flex items-center justify-center gap-2 text-gray-600">
                               <span className="font-bold text-[#0284C7]">{truck.city}</span>
-                              <span className="font-mono text-xs">{truck.speed} كم / ساعة</span>
+                              <span className="font-mono text-xs">{truck.speed}</span>
                             </div>
                           </td>
 

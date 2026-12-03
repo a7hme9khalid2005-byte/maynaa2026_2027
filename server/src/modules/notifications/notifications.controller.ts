@@ -12,17 +12,20 @@ export class NotificationsController {
       const notifications = await NotificationsService.getNotifications(req.user)
       return sendSuccess(res, notifications, 'تم استرجاع الإشعارات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
   static async markAsRead(req: AuthRequest, res: Response) {
     try {
+      if (!req.user?.id) {
+        return sendError(res, 'غير مصرح', 401)
+      }
       const { id } = req.params
-      const updated = await NotificationsService.markAsRead(id)
+      const updated = await NotificationsService.markAsRead(id, req.user)
       return sendSuccess(res, updated, 'تم تحديث حالة الإشعار')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -34,7 +37,7 @@ export class NotificationsController {
       await NotificationsService.markAllAsRead(req.user.id, req.user.role)
       return sendSuccess(res, null, 'تم تحديد كافة الإشعارات كمقروءة')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 }

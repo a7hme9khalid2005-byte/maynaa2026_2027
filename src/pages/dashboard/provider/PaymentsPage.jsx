@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react'
 import Sidebar from '../../../components/dashboard/Sidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import { useNotifications } from '../../../context/NotificationContext'
-import { useAuth } from '../../../context/AuthContext'
-import authService from '../../../services/authService'
 import financeService from '../../../services/financeService'
 import {
   Search,
@@ -21,105 +19,19 @@ import {
   X
 } from 'lucide-react'
 
-const initialIncomingTransfers = [
-  {
-    id: 'TRX-984210',
-    importerName: 'مؤسسة الأفق للاستيراد (سارة)',
-    shipmentNumber: 'SHN-2026-884',
-    route: 'الدمام ⬅️ الرياض',
-    currency: 'USD',
-    currencySymbol: '$',
-    amount: '$13,800',
-    amountNum: 13800,
-    senderBank: 'مصرف الإنماء',
-    transferDate: '2026-11-23 09:45 ص',
-    receiptUrl: '/images/auth-ship-bg.png',
-    adminAudited: true,
-    status: 'APPROVED_BY_ADMIN_PENDING_PROVIDER', // معتمد إدارياً - بانتظار تأكيد المزود
-  },
-  {
-    id: 'TRX-984218',
-    importerName: 'شركة النور للتجارة والتوريدات',
-    shipmentNumber: 'SHN-2026-905',
-    route: 'ميناء العقبة ⬅️ عمان',
-    currency: 'DINAR',
-    currencySymbol: 'د.أ',
-    amount: '2,050 د.أ',
-    amountNum: 2050,
-    senderBank: 'بنك الاتحاد',
-    transferDate: '2026-11-23 11:30 ص',
-    receiptUrl: '/images/auth-ship-bg.png',
-    adminAudited: true,
-    status: 'APPROVED_BY_ADMIN_PENDING_PROVIDER',
-  },
-  {
-    id: 'TRX-984225',
-    importerName: 'المجموعة العالمية للشحن والتفريغ',
-    shipmentNumber: 'SHN-2026-912',
-    route: 'هامبورغ ⬅️ جدة',
-    currency: 'EUR',
-    currencySymbol: '€',
-    amount: '€5,125',
-    amountNum: 5125,
-    senderBank: 'Deutsche Bank',
-    transferDate: '2026-11-23 01:15 م',
-    receiptUrl: '/images/auth-ship-bg.png',
-    adminAudited: true,
-    status: 'APPROVED_BY_ADMIN_PENDING_PROVIDER',
-  }
-]
-
-const initialPayments = [
-  {
-    id: 'PAY-8811',
-    dueDate: '2026-08-21',
-    client: 'مجموعة الريادة 1',
-    amount: '+$4,500',
-    status: 'قيد التحويل',
-    statusBg: '#FEF3C7',
-    statusColor: '#D97706',
-  },
-  {
-    id: 'PAY-8821',
-    dueDate: '2026-08-22',
-    client: 'مجموعة الريادة 2',
-    amount: '+$9,000',
-    status: 'قيد التحويل',
-    statusBg: '#FEF3C7',
-    statusColor: '#D97706',
-  },
-  {
-    id: 'PAY-8831',
-    dueDate: '2026-08-23',
-    client: 'مجموعة الريادة 3',
-    amount: '+$13,500',
-    status: 'قيد التحويل',
-    statusBg: '#FEF3C7',
-    statusColor: '#D97706',
-  },
-  {
-    id: 'PAY-8841',
-    dueDate: '2026-08-24',
-    client: 'مجموعة الريادة 4',
-    amount: '+$18,000',
-    status: 'قيد التحويل',
-    statusBg: '#FEF3C7',
-    statusColor: '#D97706',
-  },
-]
-
 export default function PaymentsPage() {
   const { openNotifications } = useNotifications()
-  const { user: authUser } = useAuth() || {}
-  const currentUser = authUser || authService.getCurrentUser()
-  const isDemoProvider = currentUser?.email === 'provider@meynaa.com'
-
   const [searchTerm, setSearchTerm] = useState('')
-  const [incomingTransfers, setIncomingTransfers] = useState(() => (isDemoProvider ? initialIncomingTransfers : []))
+  const [incomingTransfers, setIncomingTransfers] = useState([])
   const [selectedReceipt, setSelectedReceipt] = useState(null)
   const [rejectModalData, setRejectModalData] = useState(null)
   const [rejectReason, setRejectReason] = useState('')
   const [toastMessage, setToastMessage] = useState(null)
+
+  const totalCollected = incomingTransfers
+    .filter((t) => t.status === 'CONFIRMED_BY_PROVIDER')
+    .reduce((acc, t) => acc + Number(t.amountNum || 0), 0)
+  const totalVolume = incomingTransfers.reduce((acc, t) => acc + Number(t.amountNum || 0), 0)
 
   const showToast = (msg) => {
     setToastMessage(msg)
@@ -186,7 +98,7 @@ export default function PaymentsPage() {
     setRejectReason('')
   }
 
-  const paymentsSource = isDemoProvider ? initialPayments : []
+  const paymentsSource = []
   const filtered = paymentsSource.filter((p) =>
     p.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.client.includes(searchTerm)
@@ -210,9 +122,9 @@ export default function PaymentsPage() {
       <Sidebar activePath="/dashboard/payments" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top White Header Bar */}
-        <header className="bg-white rounded-2xl px-8 py-5 shadow-xs border border-gray-100 flex items-center justify-between">
+        <header className="bg-white rounded-2xl px-6 sm:px-8 py-5 shadow-xs border border-gray-100 flex flex-wrap items-center justify-between gap-4 pr-14 lg:pr-8">
           <div className="flex items-center gap-4 text-right">
             <div className="w-10 h-10 rounded-xl bg-[#FB8731] flex items-center justify-center text-white shrink-0 shadow-md shadow-orange-500/20">
               <Calculator className="w-5 h-5" />
@@ -267,32 +179,32 @@ export default function PaymentsPage() {
               <div className="w-11 h-11 rounded-2xl bg-[#E0F2FE] flex items-center justify-center text-[#0284C7]">
                 <Calendar className="w-5 h-5" />
               </div>
-              <span className="text-xs font-bold text-[#64748B]">إجمالي التحويلات المحصله</span>
+              <span className="text-xs font-bold text-[#64748B]">إجمالي التحويلات المحصلة</span>
             </div>
             <div className="pt-2">
               <div className="text-3xl font-black text-[#011222] tracking-tight">
-                {isDemoProvider ? '$48,900' : '$0'}
+                ${totalCollected.toLocaleString()}
               </div>
               <p className="text-xs font-bold text-[#0284C7] mt-1">
-                {isDemoProvider ? 'محولة لحسابكم البنكي' : 'لا توجد تحويلات بعد'}
+                {totalCollected > 0 ? 'محولة ومؤكدة لحسابكم البنكي' : 'لا توجد تحويلات بعد'}
               </p>
             </div>
           </div>
 
-          {/* Card 2 (Middle in RTL): أرباح الشهر الحالي */}
+          {/* Card 2 (Middle in RTL): إجمالي التحويلات قيد التأكيد */}
           <div className="bg-white rounded-[25px] p-6 shadow-xs border border-gray-100 flex flex-col justify-between h-[180px] text-right">
             <div className="flex items-center justify-between">
               <div className="w-11 h-11 rounded-2xl bg-[#D1FAE5] flex items-center justify-center text-[#059669]">
                 <TrendingUp className="w-5 h-5" />
               </div>
-              <span className="text-xs font-bold text-[#64748B]">أرباح الشهر الحالي</span>
+              <span className="text-xs font-bold text-[#64748B]">أرباح وإيرادات الشهر</span>
             </div>
             <div className="pt-2">
               <div className="text-3xl font-black text-[#011222] tracking-tight">
-                {isDemoProvider ? '$124,500' : '$0'}
+                ${totalVolume.toLocaleString()}
               </div>
               <p className="text-xs font-bold text-[#059669] mt-1">
-                {isDemoProvider ? '+8.5% عن الشهر الماضي' : 'جاهز للبدء'}
+                {totalVolume > 0 ? 'بناءً على الحوالات الموثقة' : 'جاهز للبدء'}
               </p>
             </div>
           </div>
@@ -307,10 +219,10 @@ export default function PaymentsPage() {
             </div>
             <div className="pt-2">
               <div className="text-3xl font-black text-[#EA580C] tracking-tight">
-                {isDemoProvider ? '$3,240' : '$0'}
+                $0
               </div>
               <p className="text-xs text-[#64748B] mt-1">
-                {isDemoProvider ? 'تخصم وفق نسب القطاعات الرسمية' : '0% عمولة تجريبية'}
+                وفق الحالة المعتمدة بالمنصة
               </p>
             </div>
           </div>

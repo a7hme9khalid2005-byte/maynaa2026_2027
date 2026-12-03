@@ -1,11 +1,13 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import Sidebar from '../../../components/dashboard/Sidebar'
 import DashboardHeader from '../../../components/dashboard/DashboardHeader'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import DocumentPreviewModal from '../../../components/modals/DocumentPreviewModal'
 import { downloadShippingDocument } from '../../../utils/documentDownloader'
+import { translateDocType } from '../../../utils/formatters'
 import { useAuth } from '../../../context/AuthContext'
 import authService from '../../../services/authService'
+import api from '../../../services/api'
 import {
   FileText,
   Upload,
@@ -20,79 +22,57 @@ import {
   Plus
 } from 'lucide-react'
 
-const initialDocs = [
-  {
-    id: 'DOC-001',
-    name: 'بوليصة الشحن البحرية',
-    type: 'B\\L',
-    refNo: 'BL-MSK-9941',
-    shipment: 'SHN-2026-884',
-    date: '2026-08-25',
-    size: '1.2 MB',
-    status: 'مُعتمد',
-    statusBg: '#D0FAE4',
-    statusColor: '#009F65',
-  },
-  {
-    id: 'DOC-002',
-    name: 'شهادة المنشأ - هامبورغ',
-    type: 'COO',
-    refNo: 'COO-DE-8821',
-    shipment: 'SHN-2026-884',
-    date: '2026-08-24',
-    size: '0.8 MB',
-    status: 'مُعتمد',
-    statusBg: '#D0FAE4',
-    statusColor: '#009F65',
-  },
-  {
-    id: 'DOC-003',
-    name: 'فاتورة التصدير التجارية',
-    type: 'Invoice',
-    refNo: 'INV-2026-441',
-    shipment: 'SHN-2026-884',
-    date: '2026-08-23',
-    size: '2.1 MB',
-    status: 'قيد المراجعة',
-    statusBg: '#FEEBDF',
-    statusColor: '#FB8731',
-  },
-  {
-    id: 'DOC-004',
-    name: 'قائمة التعبئة والتغليف',
-    type: 'Packing List',
-    refNo: 'PKL-901-88',
-    shipment: 'SHN-2026-901',
-    date: '2026-08-20',
-    size: '0.5 MB',
-    status: 'مُعتمد',
-    statusBg: '#D0FAE4',
-    statusColor: '#009F65',
-  },
-  {
-    id: 'DOC-005',
-    name: 'شهادة التفتيش الجمركي',
-    type: 'Inspection',
-    refNo: 'INSP-SA-771',
-    shipment: 'SHN-2026-901',
-    date: '2026-08-19',
-    size: '3.4 MB',
-    status: 'مراجعة مطلوبة',
-    statusBg: '#DCEEFD',
-    statusColor: '#0894ED',
-  },
-]
+const mapApiDocument = (d) => {
+  const statusVal = String(d.status || 'PENDING_REVIEW').toUpperCase()
+  const isApproved = statusVal === 'APPROVED' || d.status === 'مُعتمد'
+  const isReview = statusVal === 'PENDING_REVIEW' || statusVal === 'PENDING' || d.status === 'قيد المراجعة'
+  return {
+    id: d.id,
+    name: d.fileName || translateDocType(d.docType) || 'مستند شحن',
+    type: translateDocType(d.docType) || 'مستند',
+    refNo: d.id?.slice(-6)?.toUpperCase() || '-',
+    shipment: d.shipment?.trackingNumber || d.shipmentId || 'عام',
+    date: d.createdAt ? String(d.createdAt).split('T')[0] : new Date().toISOString().split('T')[0],
+    size: d.fileSize ? `${(d.fileSize / (1024 * 1024)).toFixed(1)} MB` : '1.0 MB',
+    status: isApproved ? 'مُعتمد' : isReview ? 'قيد المراجعة' : 'مراجعة مطلوبة',
+    statusBg: isApproved ? '#D0FAE4' : isReview ? '#FEEBDF' : '#DCEEFD',
+    statusColor: isApproved ? '#009F65' : isReview ? '#FB8731' : '#0894ED',
+    fileUrl: d.fileUrl
+  }
+}
 
 export default function DocumentsPage() {
   const { user: authUser } = useAuth() || {}
   const currentUser = authUser || authService.getCurrentUser()
-  const isDemoProvider = currentUser?.email === 'provider@meynaa.com'
+  const displayCompany =
+    currentUser?.companyName ||
+    currentUser?.companyProfile?.companyNameAr ||
+    currentUser?.fullName ||
+    'مزود الخدمة'
 
   const [activeTab, setActiveTab] = useState('الكل')
   const [searchTerm, setSearchTerm] = useState('')
-  const [docsList, setDocsList] = useState(() => (isDemoProvider ? initialDocs : []))
+  const [docsList, setDocsList] = useState([])
+  const [shipmentsList, setShipmentsList] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [uploading, setUploading] = useState(false)
+  const [selectedFile, setSelectedFile] = useState(null)
   const [showUploadModal, setShowUploadModal] = useState(false)
   const [toastMessage, setToastMessage] = useState(null)
+
+  useEffect(() => {
+    Promise.all([
+      api.get('/documents').catch(() => ({ data: [] })),
+      api.get('/shipments').catch(() => ({ data: [] }))
+    ])
+      .then(([docsRes, shipmentsRes]) => {
+        const rawDocs = Array.isArray(docsRes?.data) ? docsRes.data : []
+        setDocsList(rawDocs.map(mapApiDocument))
+        const rawShipments = Array.isArray(shipmentsRes?.data) ? shipmentsRes.data : []
+        setShipmentsList(rawShipments)
+      })
+      .finally(() => setLoading(false))
+  }, [])
 
   // Preview & Download States
   const [previewDoc, setPreviewDoc] = useState(null)
@@ -127,16 +107,16 @@ export default function DocumentsPage() {
   const fileInputRef = useRef(null)
 
   // Upload Form State
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     name: '',
-    type: 'B\\L',
-    shipment: 'SHN-2026-884',
+    type: 'BILL_OF_LADING',
+    shipment: '',
     refNo: '',
-    date: '2026-11-02',
+    date: new Date().toISOString().split('T')[0],
     notes: '',
     fileName: '',
     fileSize: ''
-  })
+  }))
 
   // Dynamic counts
   const approvedCount = docsList.filter((d) => d.status === 'مُعتمد').length
@@ -146,6 +126,7 @@ export default function DocumentsPage() {
   const handleFileChange = (e) => {
     const file = e.target.files?.[0]
     if (file) {
+      setSelectedFile(file)
       const sizeInMb = (file.size / (1024 * 1024)).toFixed(1) + ' MB'
       setFormData({
         ...formData,
@@ -156,38 +137,49 @@ export default function DocumentsPage() {
     }
   }
 
-  const handleUploadSubmit = (e) => {
+  const handleUploadSubmit = async (e) => {
     e.preventDefault()
-    if (!formData.name) return
+    if (!formData.name || uploading) return
+    setUploading(true)
+    try {
+      const payload = new FormData()
+      if (selectedFile) {
+        payload.append('file', selectedFile)
+      } else {
+        payload.append('fileName', formData.name)
+      }
+      payload.append('docType', formData.type || 'BILL_OF_LADING')
+      if (formData.shipment) {
+        payload.append('shipmentId', formData.shipment)
+      }
 
-    const newDoc = {
-      id: `DOC-00${docsList.length + 1}`,
-      name: formData.name,
-      type: formData.type,
-      refNo: formData.refNo || `REF-${Math.floor(1000 + Math.random() * 9000)}`,
-      shipment: formData.shipment,
-      date: formData.date || '2026-11-02',
-      size: formData.fileSize || '1.8 MB',
-      status: 'قيد المراجعة',
-      statusBg: '#FEEBDF',
-      statusColor: '#FB8731'
+      const res = await api.post('/documents/upload', payload, {
+        headers: selectedFile ? { 'Content-Type': 'multipart/form-data' } : undefined
+      })
+      const created = res?.data ? mapApiDocument(res.data) : null
+      if (created) {
+        setDocsList((prev) => [created, ...prev])
+      }
+      setShowUploadModal(false)
+      setSelectedFile(null)
+      setFormData({
+        name: '',
+        type: 'BILL_OF_LADING',
+        shipment: '',
+        refNo: '',
+        date: new Date().toISOString().split('T')[0],
+        notes: '',
+        fileName: '',
+        fileSize: ''
+      })
+      setToastMessage(`تم رفع المستند "${formData.name}" بنجاح وحفظه في المنصة!`)
+      setTimeout(() => setToastMessage(null), 4000)
+    } catch {
+      setToastMessage('تعذر رفع المستند حالياً، يرجى المحاولة مرة أخرى.')
+      setTimeout(() => setToastMessage(null), 4000)
+    } finally {
+      setUploading(false)
     }
-
-    setDocsList([newDoc, ...docsList])
-    setShowUploadModal(false)
-    setFormData({
-      name: '',
-      type: 'B\\L',
-      shipment: 'SHN-2026-884',
-      refNo: '',
-      date: '2026-11-02',
-      notes: '',
-      fileName: '',
-      fileSize: ''
-    })
-
-    setToastMessage(`تم رفع واعتماد مستند "${newDoc.name}" بنجاح وهو الآن قيد التدقيق الجمركي!`)
-    setTimeout(() => setToastMessage(null), 4000)
   }
 
   const filtered = docsList.filter((doc) => {
@@ -208,7 +200,7 @@ export default function DocumentsPage() {
     <div className="flex min-h-screen bg-[#F0F3F8] font-almarai" dir="rtl">
       <Sidebar activePath="/dashboard/documents" />
 
-      <div className="flex-1 mr-[320px] flex flex-col justify-between">
+      <div className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] flex flex-col justify-between min-w-0">
         <div>
           {/* Header */}
           <DashboardHeader
@@ -289,7 +281,7 @@ export default function DocumentsPage() {
             <div className="bg-white rounded-2xl p-6 shadow-xs border border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="text-right">
                 <span className="text-xs font-semibold text-[#64748B] block">مزود الخدمة</span>
-                <h2 className="text-xl font-bold text-[#011222] mt-0.5">شركة الأفق للشحن الدولي</h2>
+                <h2 className="text-xl font-bold text-[#011222] mt-0.5">{displayCompany}</h2>
               </div>
 
               {/* Upload Button matching user screenshot */}
@@ -473,7 +465,9 @@ export default function DocumentsPage() {
                   </tbody>
                 </table>
 
-                {filteredDocs.length === 0 && (
+                {loading ? (
+                  <div className="text-center py-12 text-xs font-bold text-gray-500">جاري تحميل المستندات...</div>
+                ) : filtered.length === 0 && (
                   <div className="text-center py-12 flex flex-col items-center justify-center">
                     <div className="w-12 h-12 rounded-2xl bg-[#EBF5FE] text-[#0284C7] flex items-center justify-center mb-3">
                       <FileText className="w-6 h-6" />
@@ -571,27 +565,28 @@ export default function DocumentsPage() {
                     onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                     className="w-full px-4 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-xs font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#018FF8] text-right cursor-pointer"
                   >
-                    <option value="B\L">بوليصة شحن (B\L)</option>
-                    <option value="COO">شهادة منشأ (COO)</option>
-                    <option value="Invoice">فاتورة تجارية (Invoice)</option>
-                    <option value="Packing List">قائمة التعبئة (Packing List)</option>
-                    <option value="Inspection">تفتيش جمركي (Inspection)</option>
-                    <option value="Bayan">بيان جمركي (Bayan)</option>
-                    <option value="Insurance">بوليصة تأمين (Insurance)</option>
+                    <option value="BILL_OF_LADING">بوليصة شحن (B\L)</option>
+                    <option value="CERTIFICATE_OF_ORIGIN">شهادة منشأ (COO)</option>
+                    <option value="COMMERCIAL_INVOICE">فاتورة تجارية (Invoice)</option>
+                    <option value="PACKING_LIST">قائمة التعبئة (Packing List)</option>
+                    <option value="CUSTOMS_DECLARATION">بيان جمركي</option>
+                    <option value="INSURANCE_POLICY">بوليصة تأمين</option>
                   </select>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-[#011222]">رقم الشحنة المرتبطة *</label>
+                  <label className="block text-xs font-bold text-[#011222]">الشحنة المرتبطة (اختياري)</label>
                   <select
                     value={formData.shipment}
                     onChange={(e) => setFormData({ ...formData, shipment: e.target.value })}
                     className="w-full px-4 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-xs font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#018FF8] text-right font-mono cursor-pointer"
                   >
-                    <option value="SHN-2026-884">SHN-2026-884 (هامبورج - جبل علي)</option>
-                    <option value="SHN-2026-756">SHN-2026-756 (مومباي - الدمام)</option>
-                    <option value="SHN-2026-901">SHN-2026-901 (شنغهاي - أبو ظبي)</option>
-                    <option value="SHN-2026-812">SHN-2026-812 (عمان - دبي)</option>
+                    <option value="">مستند عام (غير مرتبط بشحنة)</option>
+                    {shipmentsList.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.trackingNumber || s.id} ({s.originCity || ''} - {s.destinationCity || ''})
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

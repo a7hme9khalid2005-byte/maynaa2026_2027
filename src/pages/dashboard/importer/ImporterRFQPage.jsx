@@ -5,6 +5,7 @@ import { useNotifications } from '../../../context/NotificationContext'
 import { useAuth } from '../../../context/AuthContext'
 import authService from '../../../services/authService'
 import api from '../../../services/api'
+import { translateSector } from '../../../utils/formatters'
 import {
   FileText,
   Search,
@@ -16,115 +17,17 @@ import {
   X
 } from 'lucide-react'
 
-const allRfqs = [
-  {
-    id: 'RFQ-2026-441',
-    title: 'شحن معدات بناء ثقيلة',
-    type: 'بحري FCL',
-    bidsCount: '5 عروض',
-    route: 'هامبورغ   ميناء جبل علي',
-    origin: 'هامبورغ - ألمانيا',
-    destination: 'ميناء جبل علي - دبي',
-    weight: '45,000 كغ',
-    budget: '$80,000-$100,000',
-    deadline: '2026-9-15',
-    date: '2026-08-24',
-    status: 'قيد المراجعة',
-    statusType: 'review',
-    statusBg: '#F3ECFD',
-    statusColor: '#8B5CF6',
-    bids: [
-      {
-        provider: 'شركة الأفق للشحن الدولي',
-        providerInitials: 'ش',
-        price: '$87,500',
-        status: 'قيد الانتظار',
-        rating: '4.9',
-        stars: 5,
-        days: '18 يوم',
-        note: 'نمتلك خط مباشر من هامبورغ -جبل علي أسبوعياً'
-      }
-    ]
-  },
-  {
-    id: 'RFQ-2026-445',
-    title: 'شحن جوي عاجل - قطع غيار آليات',
-    type: 'جوي',
-    bidsCount: '3 عروض',
-    route: 'فرانكفورت   مطار الملك خالد',
-    origin: 'فرانكفورت - ألمانيا',
-    destination: 'مطار الملك خالد - الرياض',
-    weight: '1,200 كغ',
-    budget: '$12,000-$16,000',
-    deadline: '2026-8-20',
-    date: '2026-08-15',
-    status: 'مكتمل',
-    statusType: 'completed',
-    statusBg: '#E6F9F0',
-    statusColor: '#009F65',
-    bids: [
-      {
-        provider: 'النسر الذهبي للشحن السريع',
-        providerInitials: 'ن',
-        price: '$14,200',
-        status: 'مقبول',
-        rating: '4.8',
-        stars: 5,
-        days: '3 أيام',
-        note: 'رحلة شحن مباشرة مع أولوية تفريغ وتخليص فوري'
-      }
-    ]
-  },
-  {
-    id: 'RFQ-2026-425',
-    title: 'مواد تشطيب - رخام إيطالي',
-    type: 'بحري FCL',
-    bidsCount: '5 عروض',
-    route: 'كاريرا   ميناء جبل علي',
-    origin: 'كاريرا - إيطاليا',
-    destination: 'ميناء جبل علي - دبي',
-    weight: '28,000 كغ',
-    budget: '$30,000-$38,000',
-    deadline: '2026-9-05',
-    date: '2026-08-28',
-    status: 'مفتوح',
-    statusType: 'open',
-    statusBg: '#EBF5FE',
-    statusColor: '#0284C7',
-    bids: [
-      {
-        provider: 'سند للخدمات اللوجستية',
-        providerInitials: 'س',
-        price: '$33,800',
-        status: 'قيد الانتظار',
-        rating: '4.7',
-        stars: 5,
-        days: '14 يوم',
-        note: 'تأمين كامل ضد الكسر مع حاويات مبطنة مخصصة'
-      }
-    ]
-  }
-]
-
 export default function ImporterRFQPage() {
   const { openNotifications } = useNotifications()
   const { user: authUser } = useAuth() || {}
   const currentUser = authUser || authService.getCurrentUser()
-  const isDemoSarah = currentUser?.email === 'importer@meynaa.com'
 
   const [activeTab, setActiveTab] = useState('الكل')
-  const [rfqList, setRfqList] = useState(() => {
-    if (isDemoSarah) return allRfqs
-    return []
-  })
-  const [selectedRfqId, setSelectedRfqId] = useState(() => {
-    if (isDemoSarah) return 'RFQ-2026-441'
-    return null
-  })
+  const [rfqList, setRfqList] = useState([])
+  const [selectedRfqId, setSelectedRfqId] = useState(null)
 
   // قراءة طلبات عروض الأسعار الحية من قاعدة البيانات
   useEffect(() => {
-    if (isDemoSarah) return
     const fetchRfqs = async () => {
       try {
         const res = await api.get('/rfq/my').catch(() => null)
@@ -132,8 +35,8 @@ export default function ImporterRFQPage() {
           const mapped = res.data.map((r) => ({
             id: r.rfqNumber || `RFQ-${r.id.slice(0, 8)}`,
             dbId: r.id,
-            title: r.cargoDetails || `طلب شحن ${r.sector || 'بضائع'}`,
-            type: r.sector === 'SEA_FREIGHT' ? 'بحري FCL' : r.sector === 'AIR_FREIGHT' ? 'جوي سريع' : r.sector || 'بحري',
+            title: r.cargoDetails || `طلب شحن ${translateSector(r.sector)}`,
+            type: translateSector(r.sector),
             bidsCount: `${(r.quotes || []).length || r._count?.quotes || 0} عروض`,
             route: `${r.originCity || 'المصدر'} ← ${r.destinationCity || 'الوجهة'}`,
             origin: r.originCity || 'الميناء الرئيسي',
@@ -174,7 +77,7 @@ export default function ImporterRFQPage() {
     }
 
     fetchRfqs()
-  }, [isDemoSarah])
+  }, [])
   const [searchTerm, setSearchTerm] = useState('')
   const [actionNotice, setActionNotice] = useState(null)
   const [showNewModal, setShowNewModal] = useState(false)
@@ -202,7 +105,7 @@ export default function ImporterRFQPage() {
 
   const handleAcceptBid = async (bid) => {
     // 0. استدعاء الـ API لاعتماد العرض وإنشاء الشحنة تلقائياً في قاعدة البيانات
-    if (bid.id && !isDemoSarah) {
+    if (bid.id) {
       try {
         await api.post(`/rfq/quote/${bid.id}/accept`)
       } catch (err) {
@@ -310,7 +213,7 @@ export default function ImporterRFQPage() {
     const updatedList = [newRfq, ...rfqList]
     setRfqList(updatedList)
     setSelectedRfqId(newRfq.id)
-    if (!isDemoSarah && currentUser?.email) {
+    if (currentUser?.email) {
       try {
         localStorage.setItem(`meynaa_rfqs_${currentUser.email}`, JSON.stringify(updatedList))
       } catch {}
@@ -339,9 +242,9 @@ export default function ImporterRFQPage() {
       <ImporterSidebar activePath="/importer/rfq" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top Header Bar: Title on Right, Search & Bell on Left */}
-        <header className="bg-white rounded-2xl px-6 py-4 border border-gray-100 shadow-xs flex items-center justify-between">
+        <header className="bg-white rounded-2xl px-6 py-4 border border-gray-100 shadow-xs flex flex-wrap items-center justify-between gap-4 pr-14 lg:pr-6">
           {/* Right: Title & Subtitle + Orange Document Icon */}
           <div className="flex items-center gap-3 text-right">
             <div className="w-10 h-10 rounded-xl border border-[#FB8731]/30 bg-[#FFF7ED] flex items-center justify-center text-[#FB8731]">

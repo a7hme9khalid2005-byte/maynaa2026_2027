@@ -13,32 +13,11 @@ import {
   Award,
   Star,
   Calendar,
-  TrendingUp,
   Activity,
   Bell,
   Sparkles,
   ArrowRight
 } from 'lucide-react'
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
-} from 'recharts'
-
-const monthlySalesData = [
-  { month: 'يناير', sales: 280 },
-  { month: 'فبراير', sales: 340 },
-  { month: 'مارس', sales: 370 },
-  { month: 'ابريل', sales: 360 },
-  { month: 'مايو', sales: 365 },
-  { month: 'يونيو', sales: 420 },
-  { month: 'يوليو', sales: 470 },
-  { month: 'اغسطس', sales: 520 },
-]
 
 export default function Dashboard() {
   const { openNotifications } = useNotifications()
@@ -78,9 +57,8 @@ export default function Dashboard() {
   }, [setUser])
 
   const currentUser = dbUser || authUser || authService.getCurrentUser()
-  const isDemoProvider = currentUser?.email === 'provider@meynaa.com'
-  const displayName = currentUser?.fullName || (isDemoProvider ? 'خالد العمري' : 'مزود الخدمة')
-  const displayCompany = currentUser?.companyName || currentUser?.companyProfile?.companyNameAr || (isDemoProvider ? 'شركة الأفق للشحن الدولي' : 'شركة خدمات لوجستية معتمدة')
+  const displayName = currentUser?.fullName || currentUser?.name || 'مزود الخدمة'
+  const displayCompany = currentUser?.companyName || currentUser?.companyProfile?.companyNameAr || 'شركة خدمات لوجستية معتمدة'
 
   return (
     <div className="flex min-h-screen bg-[#F0F3F8] relative overflow-hidden font-almarai" dir="rtl">
@@ -94,9 +72,9 @@ export default function Dashboard() {
       <Sidebar activePath="/dashboard" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
-        {/* Top Dark Hero Banner - Exact SVG of Union 1 and Path 2 from Adobe XD */}
-        <section className="relative w-full min-h-[220px] lg:min-h-[240px] drop-shadow-xl text-white select-none">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
+        {/* Top Dark Hero Banner */}
+        <section className="relative w-full min-h-[220px] lg:min-h-[240px] rounded-[28px] bg-[#011222] drop-shadow-xl text-white select-none overflow-hidden">
           {/* Background SVG carrying exact Union 1 and Path 2 curves */}
           <svg
             className="absolute inset-0 w-full h-full pointer-events-none z-0"
@@ -125,9 +103,9 @@ export default function Dashboard() {
           </svg>
 
           {/* Banner Inner Content */}
-          <div className="relative z-10 w-full h-full p-6 lg:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 pt-10">
+          <div className="relative z-10 w-full h-full p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 pt-14 sm:pt-12 pr-6 sm:pr-10">
             {/* Right Side: Title & Notice Info (RTL start) */}
-            <div className="flex-1 text-right space-y-3.5 pr-2">
+            <div className="flex-1 text-right space-y-3.5">
               <div>
                 <h1 className="text-2xl lg:text-3xl font-black text-white tracking-tight">لوحة القيادة</h1>
                 <p className="text-xs text-white/75 font-medium mt-0.5">نظرة شاملة على أداء خدماتك</p>
@@ -138,25 +116,16 @@ export default function Dashboard() {
                   <span>{displayName} - {displayCompany}</span>
                   <span className="text-xl">🚢</span>
                 </div>
-                {isDemoProvider ? (
-                  <p className="text-xs text-white/85 flex items-center gap-1 flex-wrap">
-                    <span>لديك 5 طلبات عروض جديدة تنتظرك - </span>
-                    <Link to="/dashboard/rfq" className="font-bold text-[#FB8731] hover:underline">
-                      2 منها عاجلة
-                    </Link>
-                  </p>
-                ) : (
-                  <p className="text-xs text-white/85 flex items-center gap-1 flex-wrap">
-                    <span>أهلاً بك في منصة ميناء كمزود خدمة معتمد! حسابك مفعل ومؤهل لتقديم عروض الأسعار.</span>
-                    <Link to="/dashboard/rfq" className="font-bold text-[#FB8731] hover:underline">
-                      تصفح طلبات التسعير المتاحة ←
-                    </Link>
-                  </p>
-                )}
+                <p className="text-xs text-white/85 flex items-center gap-1 flex-wrap">
+                  <span>أهلاً بك في منصة ميناء كمزود خدمة معتمد! حسابك مفعل ومؤهل لتقديم عروض الأسعار.</span>
+                  <Link to="/dashboard/rfq" className="font-bold text-[#FB8731] hover:underline">
+                    تصفح طلبات التسعير المتاحة ←
+                  </Link>
+                </p>
               </div>
             </div>
 
-            {/* Left Side: Notification Bell & Rating Sub-Card shifted down slightly */}
+            {/* Left Side: Notification Bell & Rating Sub-Card */}
             <div className="flex items-center gap-4">
               <button
                 onClick={openNotifications}
@@ -167,14 +136,12 @@ export default function Dashboard() {
                 <span className="w-2.5 h-2.5 rounded-full bg-[#FB8731] absolute top-2.5 right-2.5 ring-2 ring-[#05111D]"></span>
               </button>
 
-              <div className="bg-[#05111D] border border-white/10 rounded-[28px] px-7 py-6 text-white flex flex-col items-center justify-center shrink-0 shadow-2xl min-w-[220px] translate-y-3 lg:translate-y-4">
+              <div className="bg-[#05111D] border border-white/10 rounded-[28px] px-7 py-6 text-white flex flex-col items-center justify-center shrink-0 shadow-2xl min-w-[220px]">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-3xl font-black text-white">{isDemoProvider ? '4.9' : '5.0'}</span>
+                  <span className="text-3xl font-black text-white">5.0</span>
                   <Star className="w-6 h-6 fill-[#FBBF24] text-[#FBBF24]" />
                 </div>
-                <span className="text-white/70 text-xs font-bold mt-1.5">
-                  {isDemoProvider ? 'التصنيف الحالي' : 'حساب موثق وجديد'}
-                </span>
+                <span className="text-white/70 text-xs font-bold mt-1.5">حساب موثق وجاهز</span>
 
                 <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-center gap-1.5 text-white/60 text-xs">
                   <Calendar className="w-3.5 h-3.5 text-[#FB8731]" />
@@ -185,29 +152,22 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {/* 4 Stat Cards Row matching XD (Rectangle 37, 38, 39, 40) */}
+        {/* 4 Stat Cards Row */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Card 1 (Right): إيرادات الشهر */}
           <div className="bg-white rounded-[22px] p-6 shadow-xs border border-gray-100/90 flex flex-col justify-between h-[190px] relative overflow-hidden text-right">
-            {/* Top Row: Dollar Icon on Green (on Right) */}
             <div className="flex items-center justify-end">
               <div className="w-10 h-10 rounded-xl bg-[#E6F9F0] flex items-center justify-center text-[#009F65]">
                 <DollarSign className="w-5 h-5 stroke-[2.5]" />
               </div>
             </div>
 
-            {/* Middle & Bottom Content */}
             <div className="relative z-10">
-              <div className="text-3xl font-black text-[#011222] tracking-tight">
-                {isDemoProvider ? '$487,500' : '$0'}
-              </div>
+              <div className="text-3xl font-black text-[#011222] tracking-tight">$0</div>
               <div className="text-sm font-bold text-[#475569] mt-1">إيرادات الشهر</div>
-              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">
-                {isDemoProvider ? 'اكتوبر2026' : 'لا توجد إيرادات بعد'}
-              </div>
+              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">لا توجد إيرادات مسجلة بعد</div>
             </div>
 
-            {/* Decorative Soft Wave at Bottom-Left */}
             <svg
               className="absolute bottom-0 left-0 w-32 h-24 pointer-events-none"
               viewBox="0 0 140 80"
@@ -218,27 +178,22 @@ export default function Dashboard() {
             </svg>
           </div>
 
-          {/* Card 2: عروض مقدمة */}
+          {/* Card 2: عروض وطلبات متاحة */}
           <div className="bg-white rounded-[22px] p-6 shadow-xs border border-gray-100/90 flex flex-col justify-between h-[190px] relative overflow-hidden text-right">
-            {/* Top Row: File Icon on Blue (on Right) */}
             <div className="flex items-center justify-end">
               <div className="w-10 h-10 rounded-xl bg-[#EBF5FE] flex items-center justify-center text-[#0284C7]">
                 <FileText className="w-5 h-5 stroke-[2.5]" />
               </div>
             </div>
 
-            {/* Middle & Bottom Content */}
             <div className="relative z-10">
               <div className="text-3xl font-black text-[#011222] tracking-tight">
-                {isDemoProvider ? '84' : (liveRfqCount !== null ? liveRfqCount : '0')}
+                {liveRfqCount !== null ? liveRfqCount : '0'}
               </div>
               <div className="text-sm font-bold text-[#475569] mt-1">عروض وطلبات متاحة</div>
-              <div className="text-xs font-semibold text-[#64748B] mt-0.5">
-                {isDemoProvider ? '61 مقبول' : 'جاهز لتقديم عروض الأسعار'}
-              </div>
+              <div className="text-xs font-semibold text-[#64748B] mt-0.5">جاهز لتقديم عروض الأسعار</div>
             </div>
 
-            {/* Decorative Soft Wave at Bottom-Left */}
             <svg
               className="absolute bottom-0 left-0 w-32 h-24 pointer-events-none"
               viewBox="0 0 140 80"
@@ -251,25 +206,22 @@ export default function Dashboard() {
 
           {/* Card 3: شحنات نشطة */}
           <div className="bg-white rounded-[22px] p-6 shadow-xs border border-gray-100/90 flex flex-col justify-between h-[190px] relative overflow-hidden text-right">
-            {/* Top Row: Package Icon on Orange (on Right) */}
             <div className="flex items-center justify-end">
               <div className="w-10 h-10 rounded-xl bg-[#FFF4EB] flex items-center justify-center text-[#FB8731]">
                 <Package className="w-5 h-5 stroke-[2.5]" />
               </div>
             </div>
 
-            {/* Middle & Bottom Content */}
             <div className="relative z-10">
               <div className="text-3xl font-black text-[#011222] tracking-tight">
-                {isDemoProvider ? '29' : (liveShipmentsCount !== null ? liveShipmentsCount : '0')}
+                {liveShipmentsCount !== null ? liveShipmentsCount : '0'}
               </div>
               <div className="text-sm font-bold text-[#475569] mt-1">شحنات نشطة</div>
               <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">
-                {isDemoProvider ? 'منذ الثلاثاء' : 'لا توجد شحنات جارية'}
+                {liveShipmentsCount > 0 ? 'شحنات مسندة قيد المتابعة' : 'لا توجد شحنات جارية'}
               </div>
             </div>
 
-            {/* Decorative Soft Wave at Bottom-Left */}
             <svg
               className="absolute bottom-0 left-0 w-32 h-24 pointer-events-none"
               viewBox="0 0 140 80"
@@ -280,27 +232,20 @@ export default function Dashboard() {
             </svg>
           </div>
 
-          {/* Card 4: معدل التحويل */}
+          {/* Card 4: جاهزية الحساب */}
           <div className="bg-white rounded-[22px] p-6 shadow-xs border border-gray-100/90 flex flex-col justify-between h-[190px] relative overflow-hidden text-right">
-            {/* Top Row: Ribbon Icon on Purple (on Right) */}
             <div className="flex items-center justify-end">
               <div className="w-10 h-10 rounded-xl bg-[#F6EEFD] flex items-center justify-center text-[#8B5CF6]">
                 <Award className="w-5 h-5 stroke-[2.5]" />
               </div>
             </div>
 
-            {/* Middle & Bottom Content */}
             <div className="relative z-10">
-              <div className="text-3xl font-black text-[#011222] tracking-tight">
-                {isDemoProvider ? '72.6%' : '100%'}
-              </div>
+              <div className="text-3xl font-black text-[#011222] tracking-tight">100%</div>
               <div className="text-sm font-bold text-[#475569] mt-1">جاهزية الحساب</div>
-              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">
-                {isDemoProvider ? 'من اجمالي العروض' : 'مؤهل للمنافسة'}
-              </div>
+              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">مؤهل للمنافسة</div>
             </div>
 
-            {/* Decorative Soft Wave at Bottom-Left */}
             <svg
               className="absolute bottom-0 left-0 w-32 h-24 pointer-events-none"
               viewBox="0 0 140 80"
@@ -312,15 +257,13 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {/* Bottom Section: Chart (Right) & Proposals Performance (Left) */}
+        {/* Bottom Section */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Right Card: المبيعات الشهرية */}
           <div className="bg-white rounded-[24px] p-6 shadow-xs border border-gray-100 flex flex-col justify-between">
-            {/* Header */}
             <div className="flex items-center justify-between mb-4">
-              <span className={`px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 ${isDemoProvider ? 'bg-[#E8FAF0] text-[#009F65]' : 'bg-[#FFF7ED] text-[#FB8731]'}`}>
-                <TrendingUp className="w-3 h-3" />
-                <span>{isDemoProvider ? '18.4%+' : 'حساب جديد'}</span>
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 bg-[#FFF7ED] text-[#FB8731]">
+                <span>بيانات حية</span>
               </span>
 
               <div className="flex items-center gap-2">
@@ -331,73 +274,24 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* Recharts Area Chart or Empty state */}
-            {isDemoProvider ? (
-              <div className="w-full h-[240px] mt-2" dir="ltr">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={monthlySalesData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="orangeAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#FB8731" stopOpacity={0.35} />
-                        <stop offset="100%" stopColor="#FB8731" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                    <XAxis
-                      dataKey="month"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: '#64748B', fontSize: 12, fontWeight: 500 }}
-                    />
-                    <YAxis
-                      domain={[0, 600]}
-                      ticks={[0, 150, 300, 450, 600]}
-                      tickFormatter={(v) => `$${v}K`}
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: '#64748B', fontSize: 11, fontWeight: 500 }}
-                    />
-                    <Tooltip
-                      formatter={(val) => [`$${val},000`, 'المبيعات']}
-                      contentStyle={{
-                        backgroundColor: '#011222',
-                        borderColor: '#011222',
-                        borderRadius: '12px',
-                        color: '#fff',
-                        fontSize: '12px'
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="sales"
-                      stroke="#FB8731"
-                      strokeWidth={3}
-                      fill="url(#orangeAreaGrad)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+            <div className="h-[240px] flex flex-col items-center justify-center text-center p-6 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+              <div className="w-12 h-12 rounded-2xl bg-[#FFF4EB] flex items-center justify-center text-[#FB8731] mb-3">
+                <Sparkles className="w-6 h-6" />
               </div>
-            ) : (
-              <div className="h-[240px] flex flex-col items-center justify-center text-center p-6 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
-                <div className="w-12 h-12 rounded-2xl bg-[#FFF4EB] flex items-center justify-center text-[#FB8731] mb-3">
-                  <Sparkles className="w-6 h-6" />
-                </div>
-                <p className="text-sm font-bold text-[#011222]">لا توجد مبيعات مسجلة بعد</p>
-                <p className="text-xs text-gray-500 mt-1 max-w-sm">ستظهر إحصائيات المبيعات والأرباح الشهرية هنا فور اعتماد عروضك من قِبل المستوردين وبدء تنفيذ الشحنات.</p>
-                <Link
-                  to="/dashboard/rfq"
-                  className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-[#FB8731] text-white text-xs font-bold rounded-xl hover:bg-[#e07220] transition-colors shadow-sm"
-                >
-                  <span>استعراض طلبات RFQ وتقديم عرض</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-            )}
+              <p className="text-sm font-bold text-[#011222]">لا توجد مبيعات مسجلة بعد</p>
+              <p className="text-xs text-gray-500 mt-1 max-w-sm">ستظهر إحصائيات المبيعات والأرباح الشهرية هنا فور اعتماد عروضك من قِبل المستوردين وبدء تنفيذ الشحنات.</p>
+              <Link
+                to="/dashboard/rfq"
+                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-[#FB8731] text-white text-xs font-bold rounded-xl hover:bg-[#e07220] transition-colors shadow-sm"
+              >
+                <span>استعراض طلبات RFQ وتقديم عرض</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
 
           {/* Left Card: أداء العروض */}
           <div className="bg-white rounded-[24px] p-6 shadow-xs border border-gray-100 flex flex-col justify-between">
-            {/* Header */}
             <div className="flex items-center justify-end gap-2 mb-4">
               <h3 className="text-base lg:text-lg font-bold text-[#011222]">أداء العروض</h3>
               <div className="w-7 h-7 rounded-lg border border-[#FB8731]/40 bg-[#FFF7ED] flex items-center justify-center text-[#FB8731]">
@@ -405,68 +299,51 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* 3 Metric Boxes */}
             <div className="grid grid-cols-3 gap-3.5 my-2">
               <div className="bg-[#E8F4FD] rounded-xl p-3 text-center">
-                <div className="text-2xl font-black text-[#0284C7] leading-none">
-                  {isDemoProvider ? '84' : '0'}
-                </div>
+                <div className="text-2xl font-black text-[#0284C7] leading-none">0</div>
                 <div className="text-xs font-bold text-[#0284C7] mt-1.5">مقدّمة</div>
               </div>
 
               <div className="bg-[#E8FAF0] rounded-xl p-3 text-center">
-                <div className="text-2xl font-black text-[#009F65] leading-none">
-                  {isDemoProvider ? '61' : '0'}
-                </div>
+                <div className="text-2xl font-black text-[#009F65] leading-none">0</div>
                 <div className="text-xs font-bold text-[#009F65] mt-1.5">مقبولة</div>
               </div>
 
               <div className="bg-[#FEECEC] rounded-xl p-3 text-center">
-                <div className="text-2xl font-black text-[#EF4444] leading-none">
-                  {isDemoProvider ? '23' : '0'}
-                </div>
+                <div className="text-2xl font-black text-[#EF4444] leading-none">0</div>
                 <div className="text-xs font-bold text-[#EF4444] mt-1.5">مرفوضة</div>
               </div>
             </div>
 
-            {/* 3 Progress Bars */}
             <div className="space-y-4 mt-4">
               <div>
                 <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                  <span className="text-[#009F65]">{isDemoProvider ? '72.4%' : '100%'}</span>
+                  <span className="text-[#009F65]">100%</span>
                   <span className="text-[#64748B]">معدل الجاهزية</span>
                 </div>
                 <div className="w-full h-2.5 bg-[#E5E7EB] rounded-full overflow-hidden flex justify-end">
-                  <div
-                    className="h-full rounded-full bg-[#009F65] transition-all duration-500"
-                    style={{ width: isDemoProvider ? '72.4%' : '100%' }}
-                  ></div>
+                  <div className="h-full rounded-full bg-[#009F65] transition-all duration-500" style={{ width: '100%' }}></div>
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                  <span className="text-[#0284C7]">{isDemoProvider ? '2.4 ساعه' : 'فوري'}</span>
+                  <span className="text-[#0284C7]">فوري</span>
                   <span className="text-[#64748B]">متوسط وقت الرد</span>
                 </div>
                 <div className="w-full h-2.5 bg-[#E5E7EB] rounded-full overflow-hidden flex justify-end">
-                  <div
-                    className="h-full rounded-full bg-[#0894ED] transition-all duration-500"
-                    style={{ width: isDemoProvider ? '58%' : '100%' }}
-                  ></div>
+                  <div className="h-full rounded-full bg-[#0894ED] transition-all duration-500" style={{ width: '100%' }}></div>
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                  <span className="text-[#8B5CF6]">{isDemoProvider ? '4.9/5' : '5.0/5'}</span>
+                  <span className="text-[#8B5CF6]">0.0/5</span>
                   <span className="text-[#64748B]">تقييم المنصة</span>
                 </div>
                 <div className="w-full h-2.5 bg-[#E5E7EB] rounded-full overflow-hidden flex justify-end">
-                  <div
-                    className="h-full rounded-full bg-[#8B5CF6] transition-all duration-500"
-                    style={{ width: isDemoProvider ? '96%' : '100%' }}
-                  ></div>
+                  <div className="h-full rounded-full bg-[#8B5CF6] transition-all duration-500" style={{ width: '0%' }}></div>
                 </div>
               </div>
             </div>

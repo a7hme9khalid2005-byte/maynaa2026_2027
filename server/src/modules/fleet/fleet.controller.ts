@@ -46,7 +46,7 @@ export class FleetController {
         req.user!
       )
 
-      // بث التحديث عبر الـ WebSockets فوراً لخريطة الأدمن
+      // بث التحديث عبر الـ WebSockets لغرف الإدارة والمزود المعني فقط
       SocketService.broadcastLocation({
         truckId: truck.id,
         fleetCode: truck.fleetCode,
@@ -54,6 +54,7 @@ export class FleetController {
         longitude: truck.lastLongitude!,
         speed: truck.lastSpeed!,
         temperature: truck.lastTemperature,
+        providerId: truck.providerId,
       })
 
       return sendSuccess(res, truck, 'تم تحديث إحداثيات الشاحنة بنجاح')

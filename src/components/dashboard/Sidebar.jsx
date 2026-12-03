@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import authService from '../../services/authService'
+import { getInitials } from '../../utils/formatters'
 import {
   LayoutGrid,
   Zap,
@@ -8,7 +10,9 @@ import {
   TrendingUp,
   BarChart3,
   Settings as SettingsIcon,
-  LogOut
+  LogOut,
+  Menu,
+  X
 } from 'lucide-react'
 
 const navItems = [
@@ -24,21 +28,12 @@ export default function Sidebar({ activePath }) {
   const navigate = useNavigate()
   const { user: authUser, logout } = useAuth() || {}
   const currentUser = authUser || authService.getCurrentUser()
+  const [isOpen, setIsOpen] = useState(false)
 
-  const isDemoProvider = currentUser?.email === 'provider@meynaa.com'
-  const displayName = currentUser?.fullName || (isDemoProvider ? 'خالد العمري' : 'مزود الخدمة')
-  const displayCompany = currentUser?.companyName || currentUser?.companyProfile?.companyNameAr || (isDemoProvider ? 'شركة الأفق للشحن الدولي' : 'شركة خدمات لوجستية معتمدة')
-  const displayRole = isDemoProvider ? 'مدير عام' : 'المفوض بالتوقيع'
-
-  const getInitials = (name) => {
-    if (!name) return 'خع'
-    const parts = name.trim().split(/\s+/).filter(Boolean)
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-    }
-    return name.slice(0, 2)
-  }
-  const initials = isDemoProvider ? 'خع' : getInitials(displayName)
+  const displayName = currentUser?.fullName || currentUser?.name || 'مزود الخدمة'
+  const displayCompany = currentUser?.companyName || currentUser?.companyProfile?.companyNameAr || 'شركة خدمات لوجستية معتمدة'
+  const displayRole = currentUser?.jobTitle || 'المفوض بالتوقيع'
+  const initials = getInitials(displayName, 'مز')
 
   const handleLogout = () => {
     if (logout) {
@@ -50,15 +45,49 @@ export default function Sidebar({ activePath }) {
   }
 
   return (
-    <aside className="w-[320px] shrink-0 h-screen bg-[#011222] flex flex-col fixed right-0 top-0 bottom-0 z-40 shadow-2xl border-l border-white/5 select-none overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+    <>
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        aria-label="فتح القائمة الجانبية"
+        className="lg:hidden fixed top-4 right-4 z-30 p-2.5 rounded-xl bg-[#011222]/90 text-white border border-white/15 shadow-lg backdrop-blur-sm hover:bg-[#0E2841] transition-colors cursor-pointer"
+      >
+        <Menu className="w-5 h-5" />
+      </button>
+
+      {isOpen && (
+        <div
+          onClick={() => setIsOpen(false)}
+          className="fixed inset-0 bg-[#011222]/60 backdrop-blur-[2px] z-40 lg:hidden"
+        />
+      )}
+
+      <aside
+        onClick={(e) => {
+          if (e.target.closest('a')) setIsOpen(false)
+        }}
+        className={`w-[280px] lg:w-[270px] xl:w-[320px] shrink-0 h-screen bg-[#011222] flex flex-col fixed right-0 top-0 bottom-0 z-50 lg:z-40 shadow-2xl border-l border-white/5 select-none overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] transition-transform duration-300 ${
+          isOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
+        }`}
+      >
       {/* Top Header & Logo matching XD */}
       <div className="pt-6 px-6 pb-2">
         <div className="flex items-center justify-between">
-          <div className="text-right">
-            <span className="text-white font-black text-2xl tracking-wider block leading-none font-sans">
-              MEYNAA
-            </span>
-            <span className="text-[#FB8731] text-xs font-bold mt-1.5 block">مزود الخدمة</span>
+          <div className="flex items-center gap-2.5 text-right">
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="إغلاق القائمة"
+              className="lg:hidden p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div>
+              <span className="text-white font-black text-2xl tracking-wider block leading-none font-sans">
+                MEYNAA
+              </span>
+              <span className="text-[#FB8731] text-xs font-bold mt-1.5 block">مزود الخدمة</span>
+            </div>
           </div>
           <img
             src="/images/meynaa-logo.png"
@@ -165,5 +194,6 @@ export default function Sidebar({ activePath }) {
         </div>
       </div>
     </aside>
+    </>
   )
 }

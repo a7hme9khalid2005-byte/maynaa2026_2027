@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
@@ -15,158 +15,6 @@ import {
   User,
   Gauge
 } from 'lucide-react'
-
-// Real GPS Coords for Fleet Trucks across Saudi Arabia and the Gulf
-const FLEET_MARKERS = [
-  {
-    id: 'SHN-2026-884',
-    truckId: 'TRK-104',
-    status: 'متحركة',
-    statusColor: '#009F65',
-    city: 'جدة - ميناء جدة الإسلامي',
-    coords: [21.5433, 39.1728],
-    speed: 85,
-    driver: 'محمد وليد',
-    driverPhone: '+966 50 847 2291',
-    route: 'ميناء جدة ➔ الرياض',
-    hasAlert: true,
-    alertText: 'تنبيه حرارة الحاوية (+4°C)'
-  },
-  {
-    id: 'SHN-2026-966',
-    truckId: 'TRK-315',
-    status: 'بانتظار التفتيش الجمركي',
-    statusColor: '#FB8731',
-    city: 'دبي - ميناء جبل علي',
-    coords: [25.0113, 55.0611],
-    speed: 0,
-    driver: 'سامي المنصوري',
-    driverPhone: '+971 50 994 3821',
-    route: 'ميناء جبل علي ➔ منفذ البطحاء',
-    hasAlert: false
-  },
-  {
-    id: 'SHN-2026-756',
-    truckId: 'TRK-208',
-    status: 'استراحة نظامية',
-    statusColor: '#0284C7',
-    city: 'مكة المكرمة - طريق الحرمين',
-    coords: [21.4225, 39.8262],
-    speed: 0,
-    driver: 'أحمد فهد العتيبي',
-    driverPhone: '+966 55 120 4930',
-    route: 'ميناء جدة الإسلامي ➔ مكة المكرمة',
-    hasAlert: false
-  },
-  {
-    id: 'SHN-2026-825',
-    truckId: 'TRK-519',
-    status: 'معطلة',
-    statusColor: '#DC2626',
-    city: 'الرياض - الميناء الجاف',
-    coords: [24.7136, 46.6753],
-    speed: 0,
-    driver: 'سلطان الحربي',
-    driverPhone: '+966 56 771 0029',
-    route: 'الميناء الجاف بالرياض ➔ وادي الدواسر',
-    hasAlert: true,
-    alertText: 'عطل ميكانيكي في المحرك'
-  },
-  {
-    id: 'SHN-2026-912',
-    truckId: 'TRK-220',
-    status: 'استراحة نظامية',
-    statusColor: '#0284C7',
-    city: 'الدمام - محطة طريق الدمام السريع',
-    coords: [26.4344, 50.1033],
-    speed: 0,
-    driver: 'علي السعيد',
-    driverPhone: '+966 54 987 6543',
-    route: 'جبل علي ➔ الرياض',
-    hasAlert: false
-  },
-  {
-    id: 'SHN-2026-867',
-    truckId: 'TRK-408',
-    status: 'معطلة',
-    statusColor: '#DC2626',
-    city: 'المدينة المنورة - طريق الهجرة',
-    coords: [24.5247, 39.5692],
-    speed: 0,
-    driver: 'سالم حسن',
-    driverPhone: '+966 56 345 6789',
-    route: 'ميلانو ➔ الدمام',
-    hasAlert: true,
-    alertText: 'عطل في نظام التبريد'
-  },
-  {
-    id: 'SHN-2026-901',
-    truckId: 'TRK-198',
-    status: 'متحركة',
-    statusColor: '#009F65',
-    city: 'الجبيل الصناعية - طريق الملك فهد',
-    coords: [27.0046, 49.6592],
-    speed: 78,
-    driver: 'ناصر الحربي',
-    driverPhone: '+966 53 234 5678',
-    route: 'شنغهاي ➔ أبو ظبي',
-    hasAlert: false
-  },
-  {
-    id: 'SHN-2026-903',
-    truckId: 'TRK-614',
-    status: 'استراحة نظامية',
-    statusColor: '#0284C7',
-    city: 'منفذ الغويفات اللوجستي',
-    coords: [24.1302, 51.6247],
-    speed: 0,
-    driver: 'فهد العتيبي',
-    driverPhone: '+966 58 765 4321',
-    route: 'الرياض ➔ دبي',
-    hasAlert: false
-  },
-  {
-    id: 'SHN-2026-812',
-    truckId: 'TRK-702',
-    status: 'متحركة',
-    statusColor: '#009F65',
-    city: 'طريق حرض - البطحاء',
-    coords: [24.0622, 49.0718],
-    speed: 82,
-    driver: 'خالد الشمري',
-    driverPhone: '+966 50 333 4444',
-    route: 'عمان ➔ دبي',
-    hasAlert: false
-  },
-  {
-    id: 'SHN-2026-902',
-    truckId: 'TRK-902',
-    status: 'معطلة',
-    statusColor: '#DC2626',
-    city: 'طريق الرياض - جدة السريع',
-    coords: [23.8539, 43.1970],
-    speed: 0,
-    driver: 'سلطان الحربي',
-    driverPhone: '+966 56 771 0029',
-    route: 'الرياض ➔ جدة',
-    hasAlert: true,
-    alertText: 'خروج عن المسار المخصص (14 كم)'
-  },
-  {
-    id: 'SHN-2026-750',
-    truckId: 'TRK-750',
-    status: 'معطلة',
-    statusColor: '#DC2626',
-    city: 'طريق الدمام - الرياض السريع',
-    coords: [25.7500, 48.3000],
-    speed: 0,
-    driver: 'سالم حسن',
-    driverPhone: '+966 56 345 6789',
-    route: 'الدمام ➔ الرياض',
-    hasAlert: true,
-    alertText: 'خروج عن المسار المخصص'
-  }
-]
 
 // Highway Corridors between cities
 const HIGHWAY_CORRIDORS = [
@@ -197,11 +45,13 @@ const MAP_THEMES = {
 }
 
 export default function RealFleetMap({
+  trucks = [],
   selectedTruckId,
   onSelectTruck,
   statusFilter: externalStatusFilter,
   onStatusFilterChange
 }) {
+  const fleetMarkers = useMemo(() => (Array.isArray(trucks) ? trucks : []), [trucks])
   const rootRef = useRef(null)
   const mapContainerRef = useRef(null)
   const mapInstanceRef = useRef(null)
@@ -213,8 +63,13 @@ export default function RealFleetMap({
   const [internalSelectedId, setInternalSelectedId] = useState(null)
   const [showHighways, setShowHighways] = useState(true)
 
+  const movingCount = fleetMarkers.filter((t) => t.status === 'متحركة').length
+  const customsCount = fleetMarkers.filter((t) => t.status === 'بانتظار التفتيش الجمركي').length
+  const restCount = fleetMarkers.filter((t) => t.status === 'استراحة نظامية').length
+  const breakdownCount = fleetMarkers.filter((t) => t.status === 'معطلة').length
+
   const effectiveTruckId = selectedTruckId !== undefined ? selectedTruckId : internalSelectedId
-  const activeTruck = FLEET_MARKERS.find(
+  const activeTruck = fleetMarkers.find(
     (t) => t.id === effectiveTruckId || t.truckId === effectiveTruckId
   )
 
@@ -321,13 +176,13 @@ export default function RealFleetMap({
     }
   }, [currentTheme, showHighways])
 
-  // Update Markers when filter or selectedTruckId changes
+  // Update Markers when fleet, filter, or selectedTruckId changes
   useEffect(() => {
     if (!markersLayerRef.current || !mapInstanceRef.current) return
 
     markersLayerRef.current.clearLayers()
 
-    const filtered = FLEET_MARKERS.filter((truck) => {
+    const filtered = fleetMarkers.filter((truck) => {
       if (statusFilter === 'all') return true
       return truck.status === statusFilter
     })
@@ -336,6 +191,7 @@ export default function RealFleetMap({
       const isSelected = selectedTruckId === truck.id
       const isBreakdown = truck.status === 'معطلة'
       const isMoving = truck.status === 'متحركة'
+      const coords = truck.coords || [truck.lat || 24.7136, truck.lng || 46.6753]
 
       const markerHtml = `
         <div class="relative cursor-pointer select-none group" style="transform: translate(-50%, -50%);">
@@ -382,7 +238,7 @@ export default function RealFleetMap({
         iconAnchor: [16, 16]
       })
 
-      const marker = L.marker(truck.coords, { icon })
+      const marker = L.marker(coords, { icon })
       marker.on('click', () => {
         setInternalSelectedId(truck.id)
         if (onSelectTruck) {
@@ -392,22 +248,23 @@ export default function RealFleetMap({
 
       marker.addTo(markersLayerRef.current)
     })
-  }, [statusFilter, selectedTruckId, onSelectTruck])
+  }, [fleetMarkers, statusFilter, selectedTruckId, onSelectTruck])
 
   // Fly to target truck whenever selectedTruckId changes (e.g. from "عرض على الخريطة" click in table)
   useEffect(() => {
     if (!selectedTruckId || !mapInstanceRef.current) return
 
-    const target = FLEET_MARKERS.find(
+    const target = fleetMarkers.find(
       (t) => t.id === selectedTruckId || t.truckId === selectedTruckId
     )
     if (target) {
-      mapInstanceRef.current.flyTo(target.coords, 9, {
+      const coords = target.coords || [target.lat || 24.7136, target.lng || 46.6753]
+      mapInstanceRef.current.flyTo(coords, 9, {
         duration: 1.2,
         easeLinearity: 0.25
       })
     }
-  }, [selectedTruckId])
+  }, [fleetMarkers, selectedTruckId])
 
   // Robust Fullscreen Handler
   const handleToggleFullscreen = async () => {
@@ -467,7 +324,6 @@ export default function RealFleetMap({
   const handleZoomOut = () => mapInstanceRef.current?.zoomOut()
   const handleReset = () => {
     mapInstanceRef.current?.setView([25.0, 45.2], 5.5)
-    setHoveredTruck(null)
   }
 
   const isAnyFullscreen = isFullscreen || isExpandedFallback
@@ -551,7 +407,7 @@ export default function RealFleetMap({
       <div className="absolute top-14 right-3 z-10 bg-[#011222]/90 backdrop-blur-md border border-white/20 rounded-2xl p-3 text-right text-xs shadow-xl min-w-[155px] pointer-events-auto" dir="rtl">
         <div className="font-black text-white pb-1.5 border-b border-white/10 mb-2 flex items-center justify-between">
           <span>فلترة الشاحنات</span>
-          <span className="text-[10px] text-gray-400 font-mono">({FLEET_MARKERS.length})</span>
+          <span className="text-[10px] text-gray-400 font-mono">({fleetMarkers.length})</span>
         </div>
 
         <div className="space-y-1.5">
@@ -562,7 +418,7 @@ export default function RealFleetMap({
               statusFilter === 'all' ? 'bg-white/20 text-white font-bold' : 'text-white/70 hover:bg-white/10'
             }`}
           >
-            <span className="text-[11px]">جميع الشاحنات</span>
+            <span className="text-[11px]">جميع الشاحنات ({fleetMarkers.length})</span>
             <span className="w-2 h-2 rounded-full bg-white/70" />
           </button>
 
@@ -573,7 +429,7 @@ export default function RealFleetMap({
               statusFilter === 'متحركة' ? 'bg-white/20 text-white font-bold' : 'text-white/70 hover:bg-white/10'
             }`}
           >
-            <span className="text-[11px]">متحركة (248)</span>
+            <span className="text-[11px]">متحركة ({movingCount})</span>
             <span className="w-2.5 h-2.5 rounded-full bg-[#009F65]" />
           </button>
 
@@ -584,7 +440,7 @@ export default function RealFleetMap({
               statusFilter === 'بانتظار التفتيش الجمركي' ? 'bg-white/20 text-white font-bold' : 'text-white/70 hover:bg-white/10'
             }`}
           >
-            <span className="text-[11px]">تفتيش جمركي (46)</span>
+            <span className="text-[11px]">تفتيش جمركي ({customsCount})</span>
             <span className="w-2.5 h-2.5 rounded-full bg-[#FB8731]" />
           </button>
 
@@ -595,7 +451,7 @@ export default function RealFleetMap({
               statusFilter === 'استراحة نظامية' ? 'bg-white/20 text-white font-bold' : 'text-white/70 hover:bg-white/10'
             }`}
           >
-            <span className="text-[11px]">استراحة نظامية (72)</span>
+            <span className="text-[11px]">استراحة نظامية ({restCount})</span>
             <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7]" />
           </button>
 
@@ -606,7 +462,7 @@ export default function RealFleetMap({
               statusFilter === 'معطلة' ? 'bg-white/20 text-white font-bold' : 'text-white/70 hover:bg-white/10'
             }`}
           >
-            <span className="text-[11px]">معطلة (18)</span>
+            <span className="text-[11px]">معطلة ({breakdownCount})</span>
             <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626]" />
           </button>
         </div>
@@ -676,7 +532,9 @@ export default function RealFleetMap({
                 </span>
                 <span className="flex items-center gap-1">
                   <Gauge className="w-3 h-3 text-emerald-400" />
-                  <span className="font-mono text-white">{activeTruck.speed} كم/ساعة</span>
+                  <span className="font-mono text-white">
+                    {activeTruck.speedValue != null ? `${activeTruck.speedValue} كم/س` : activeTruck.speed}
+                  </span>
                 </span>
                 <span>المسار: <strong className="text-white">{activeTruck.route}</strong></span>
               </div>

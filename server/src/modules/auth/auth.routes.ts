@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import rateLimit from 'express-rate-limit'
 import { AuthController } from './auth.controller.js'
 import { validate } from '../../middlewares/validation.middleware.js'
 import {
@@ -12,12 +13,24 @@ import { authenticate } from '../../middlewares/auth.middleware.js'
 
 const router = Router()
 
-router.post('/register', validate(RegisterSchema), AuthController.register)
-router.post('/login', validate(LoginSchema), AuthController.login)
-router.post('/send-otp', AuthController.sendOtp)
-router.post('/verify-otp', validate(VerifyOtpSchema), AuthController.verifyOtp)
-router.post('/forgot-password', validate(ForgotPasswordSchema), AuthController.forgotPassword)
-router.post('/reset-password', validate(ResetPasswordSchema), AuthController.resetPassword)
+// محدد معدل طلبات صارم لنقاط المصادقة الحساسة (حماية من التخمين والهجمات المتكررة)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'تم تجاوز الحد المسموح من محاولات المصادقة، يرجى المحاولة بعد 15 دقيقة',
+  },
+})
+
+router.post('/register', authLimiter, validate(RegisterSchema), AuthController.register)
+router.post('/login', authLimiter, validate(LoginSchema), AuthController.login)
+router.post('/send-otp', authLimiter, AuthController.sendOtp)
+router.post('/verify-otp', authLimiter, validate(VerifyOtpSchema), AuthController.verifyOtp)
+router.post('/forgot-password', authLimiter, validate(ForgotPasswordSchema), AuthController.forgotPassword)
+router.post('/reset-password', authLimiter, validate(ResetPasswordSchema), AuthController.resetPassword)
 router.get('/me', authenticate, AuthController.me)
 router.get('/profile', authenticate, AuthController.me)
 router.put('/profile', authenticate, AuthController.updateProfile)

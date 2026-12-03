@@ -24,90 +24,22 @@ import {
   Plus
 } from 'lucide-react'
 
-const initialTransactions = [
-  {
-    id: 'TRX-984210',
-    date: '2026-11-23',
-    description: 'سداد شحنة SHN-2026-884 (تحويل بنكي خارجي لمزود الخدمة)',
-    currency: 'USD',
-    currencySymbol: '$',
-    subtotal: 13800,
-    commissionRate: 0.0,
-    commissionAmount: 0.0,
-    isTrial: true,
-    amount: '$13,800',
-    amountNum: 13800,
-    status: 'في انتظار تدقيق الإدارة',
-    statusBg: '#FEF3C7',
-    statusColor: '#D97706'
-  },
-  {
-    id: 'TRX-98122',
-    date: '2026-11-20',
-    description: 'تحويل بنكي خارجي - شحنة ميناء العقبة (دينار)',
-    currency: 'DINAR',
-    currencySymbol: 'د.أ',
-    subtotal: 1200,
-    commissionRate: 0.025,
-    commissionAmount: 30,
-    isTrial: false,
-    amount: '1,230 د.أ',
-    amountNum: 1230,
-    status: 'مؤكد من المزود ومفعّل',
-    statusBg: '#E6F9F0',
-    statusColor: '#009F65'
-  },
-  {
-    id: 'TRX-98222',
-    date: '2026-11-18',
-    description: 'تحويل بنكي خارجي - شحنة هامبورغ إلى جدة (يورو)',
-    currency: 'EUR',
-    currencySymbol: '€',
-    subtotal: 2400,
-    commissionRate: 0.025,
-    commissionAmount: 60,
-    isTrial: false,
-    amount: '€2,460',
-    amountNum: 2460,
-    status: 'مؤكد من المزود ومفعّل',
-    statusBg: '#E6F9F0',
-    statusColor: '#009F65'
-  },
-  {
-    id: 'TRX-98322',
-    date: '2026-11-15',
-    description: 'تحويل بنكي خارجي - توريد إلكترونيات (دولار)',
-    currency: 'USD',
-    currencySymbol: '$',
-    subtotal: 3600,
-    commissionRate: 0.0,
-    commissionAmount: 0.0,
-    isTrial: true,
-    amount: '$3,600',
-    amountNum: 3600,
-    status: 'معتمد إدارياً - بانتظار تأكيد المزود',
-    statusBg: '#E0F2FE',
-    statusColor: '#0284C7'
-  }
-]
-
 export default function ImporterPaymentsPage() {
   const { openNotifications } = useNotifications()
   const { user: authUser } = useAuth() || {}
   const currentUser = authUser || authService.getCurrentUser()
-  const isDemoSarah = currentUser?.email === 'importer@meynaa.com'
 
   const [searchTerm, setSearchTerm] = useState('')
-  const [transactions, setTransactions] = useState(() => (isDemoSarah ? initialTransactions : []))
+  const [transactions, setTransactions] = useState([])
   const [showDirectTransferModal, setShowDirectTransferModal] = useState(false)
   const [toastMessage, setToastMessage] = useState(null)
   const [copiedIban, setCopiedIban] = useState(false)
 
   // حالة الفترة التجريبية (3 أيام مجانية) للمستخدم الحالي
   const [trialInfo, setTrialInfo] = useState({
-    isActive: true,
-    daysRemaining: 2,
-    commissionRate: 0.0, // 0% أثناء التجربة، وتصبح 2.5% بعد التجربة
+    isActive: null,
+    daysRemaining: 0,
+    commissionRate: 0.025,
   })
 
   useEffect(() => {
@@ -116,66 +48,67 @@ export default function ImporterPaymentsPage() {
       .then((res) => {
         if (res?.data) {
           setTrialInfo({
-            isActive: res.data.isTrialActive,
-            daysRemaining: res.data.daysRemaining,
-            commissionRate: res.data.commissionRate,
+            isActive: Boolean(res.data.isTrialActive),
+            daysRemaining: res.data.daysRemaining ?? 0,
+            commissionRate: res.data.commissionRate ?? 0.025,
           })
+        } else {
+          setTrialInfo({ isActive: false, daysRemaining: 0, commissionRate: 0.025 })
+        }
+      })
+      .catch(() => {
+        setTrialInfo({ isActive: false, daysRemaining: 0, commissionRate: 0.025 })
+      })
+
+    financeService.getMyTransfers()
+      .then((res) => {
+        const list = res?.data || []
+        if (Array.isArray(list)) {
+          const statusConfig = {
+            SUBMITTED_TO_ADMIN: { label: 'في انتظار تدقيق الإدارة', bg: '#FEF3C7', color: '#D97706' },
+            APPROVED_BY_ADMIN_PENDING_PROVIDER: { label: 'معتمد إدارياً - بانتظار تأكيد المزود', bg: '#E0F2FE', color: '#0284C7' },
+            CONFIRMED_BY_PROVIDER: { label: 'مؤكد من المزود ومفعّل', bg: '#E6F9F0', color: '#009F65' },
+            REJECTED_BY_ADMIN: { label: 'مرفوض من الإدارة', bg: '#FEE2E2', color: '#DC2626' },
+            REJECTED_BY_PROVIDER: { label: 'مرفوض من المزود', bg: '#FEE2E2', color: '#DC2626' },
+          }
+
+          const mapped = list.map((tx) => {
+            const conf = statusConfig[tx.status] || { label: tx.status, bg: '#F3F4F6', color: '#4B5563' }
+            const symbol = tx.currency === 'DINAR' ? 'د.أ' : tx.currency === 'EUR' ? '€' : '$'
+            const formattedAmt = tx.currency === 'USD'
+              ? `$${(tx.transferAmount || 0).toLocaleString()}`
+              : `${(tx.transferAmount || 0).toLocaleString()} ${symbol}`
+
+            return {
+              id: tx.transferRefNumber || `TRX-${tx.id.substring(0, 6)}`,
+              date: (tx.transferDate || tx.createdAt || '').split('T')[0],
+              description: `سداد شحنة ${tx.invoice?.shipment?.trackingNumber || 'لوجستية'} (تحويل بنكي خارجي)`,
+              currency: tx.currency || 'USD',
+              currencySymbol: symbol,
+              subtotal: tx.subtotalAmount || 0,
+              commissionRate: tx.commissionRate || 0,
+              commissionAmount: tx.commissionAmount || 0,
+              isTrial: tx.isTrialPeriod,
+              amount: formattedAmt,
+              amountNum: tx.transferAmount || 0,
+              status: conf.label,
+              statusBg: conf.bg,
+              statusColor: conf.color,
+            }
+          })
+          setTransactions(mapped)
         }
       })
       .catch(() => {})
-
-    // جلب الحوالات الحقيقية من قاعدة بيانات Supabase إذا لم يكن حساب سارة التجريبي
-    if (!isDemoSarah) {
-      financeService.getMyTransfers()
-        .then((res) => {
-          const list = res?.data || []
-          if (Array.isArray(list)) {
-            const statusConfig = {
-              SUBMITTED_TO_ADMIN: { label: 'في انتظار تدقيق الإدارة', bg: '#FEF3C7', color: '#D97706' },
-              APPROVED_BY_ADMIN_PENDING_PROVIDER: { label: 'معتمد إدارياً - بانتظار تأكيد المزود', bg: '#E0F2FE', color: '#0284C7' },
-              CONFIRMED_BY_PROVIDER: { label: 'مؤكد من المزود ومفعّل', bg: '#E6F9F0', color: '#009F65' },
-              REJECTED_BY_ADMIN: { label: 'مرفوض من الإدارة', bg: '#FEE2E2', color: '#DC2626' },
-              REJECTED_BY_PROVIDER: { label: 'مرفوض من المزود', bg: '#FEE2E2', color: '#DC2626' },
-            }
-
-            const mapped = list.map((tx) => {
-              const conf = statusConfig[tx.status] || { label: tx.status, bg: '#F3F4F6', color: '#4B5563' }
-              const symbol = tx.currency === 'DINAR' ? 'د.أ' : tx.currency === 'EUR' ? '€' : '$'
-              const formattedAmt = tx.currency === 'USD'
-                ? `$${(tx.transferAmount || 0).toLocaleString()}`
-                : `${(tx.transferAmount || 0).toLocaleString()} ${symbol}`
-
-              return {
-                id: tx.transferRefNumber || `TRX-${tx.id.substring(0, 6)}`,
-                date: (tx.transferDate || tx.createdAt || '').split('T')[0],
-                description: `سداد شحنة ${tx.invoice?.shipment?.trackingNumber || 'لوجستية'} (تحويل بنكي خارجي)`,
-                currency: tx.currency || 'USD',
-                currencySymbol: symbol,
-                subtotal: tx.subtotalAmount || 0,
-                commissionRate: tx.commissionRate || 0,
-                commissionAmount: tx.commissionAmount || 0,
-                isTrial: tx.isTrialPeriod,
-                amount: formattedAmt,
-                amountNum: tx.transferAmount || 0,
-                status: conf.label,
-                statusBg: conf.bg,
-                statusColor: conf.color,
-              }
-            })
-            setTransactions(mapped)
-          }
-        })
-        .catch(() => {})
-    }
-  }, [isDemoSarah])
+  }, [])
 
   // بيانات نموذج التحويل البنكي الخارجي
   const [transferData, setTransferData] = useState(() => ({
-    shipmentNumber: 'SHN-2026-884',
+    shipmentNumber: '',
     currency: 'USD', // USD, DINAR, EUR
     subtotal: '1000',
-    senderBank: 'مصرف محلي معتمد',
-    senderName: currentUser?.fullName || (isDemoSarah ? 'مجموعة الريادة للمقاولات' : 'صاحب المنشأة'),
+    senderBank: '',
+    senderName: currentUser?.fullName || currentUser?.companyName || '',
     referenceNumber: '',
     fileName: '',
   }))
@@ -277,9 +210,9 @@ export default function ImporterPaymentsPage() {
       <ImporterSidebar activePath="/importer/payments" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top Header Bar */}
-        <header className="bg-white rounded-2xl px-6 py-4 border border-gray-100 shadow-xs flex items-center justify-between">
+        <header className="bg-white rounded-2xl px-6 py-4 border border-gray-100 shadow-xs flex flex-wrap items-center justify-between gap-4 pr-14 lg:pr-6">
           <div className="flex items-center gap-3 text-right">
             <div className="w-10 h-10 rounded-xl border border-[#FB8731]/30 bg-[#FFF7ED] flex items-center justify-center text-[#FB8731]">
               <Wallet className="w-5 h-5 stroke-[2]" />
@@ -326,8 +259,8 @@ export default function ImporterPaymentsPage() {
           </div>
         )}
 
-        {/* شريط حالة الفترة التجريبية المجانية (أول 3 أيام) */}
-        {trialInfo.isActive ? (
+        {/* شريط حالة العمولة والفترة التجريبية */}
+        {trialInfo.isActive === true && (
           <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-white border border-emerald-200 rounded-2xl p-4 flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -341,16 +274,17 @@ export default function ImporterPaymentsPage() {
                   </span>
                 </div>
                 <p className="text-[11px] text-emerald-700 font-medium mt-0.5">
-                  عمولة المنصة حالياً <strong className="text-emerald-900">0.0% مجاناً</strong> على كافة التحويلات. بعد انتهاء الـ 3 أيام ستصبح العمولة 2.5%.
+                  عمولة المنصة المطبقة على حسابك حالياً هي <strong className="text-emerald-900">0.0% مجاناً</strong> على كافة التحويلات.
                 </p>
               </div>
             </div>
             <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-white px-3 py-1.5 rounded-xl border border-emerald-200 shadow-2xs">
               <Clock className="w-3.5 h-3.5" />
-              <span>عمولة 0%</span>
+              <span>عمولة 0.0%</span>
             </span>
           </div>
-        ) : (
+        )}
+        {trialInfo.isActive === false && (
           <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-center justify-between shadow-xs">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
@@ -382,12 +316,16 @@ export default function ImporterPaymentsPage() {
         {/* 3 Metric Cards Row */}
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div className="bg-[#F4FDF7] rounded-[24px] p-6 border border-emerald-100/80 shadow-xs text-center flex flex-col items-center justify-center min-h-[160px]">
-            <span className="text-xs font-bold text-gray-500 mb-1.5 block">وفورات الفترة التجريبية وعروض الأسعار</span>
+            <span className="text-xs font-bold text-gray-500 mb-1.5 block">إجمالي الحوالات والمدفوعات</span>
             <span className="text-3xl lg:text-4xl font-black text-[#009F65] leading-none font-sans block">
-              {isDemoSarah ? '$1,200' : '$0'}
+              ${transactions.reduce((acc, t) => acc + Number(t.amountNum || 0), 0).toLocaleString()}
             </span>
             <span className="text-xs font-bold text-[#009F65] mt-3 block">
-              {isDemoSarah ? 'عمولة 0% مفعلة حالياً' : (trialInfo.isActive ? 'الفترة التجريبية مفعلة (عمولة 0%)' : 'عمولة 2.5%')}
+              {trialInfo.isActive === true
+                ? 'الفترة التجريبية مفعلة (عمولة 0.0%)'
+                : trialInfo.isActive === false
+                  ? 'العمولة القياسية المطبقة (2.5%)'
+                  : 'جاري التحقق من حالة الحساب...'}
             </span>
           </div>
 
@@ -480,7 +418,11 @@ export default function ImporterPaymentsPage() {
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       <button
-                        onClick={() => alert(`عرض تفاصيل الحوالة البنكية: ${tx.id}`)}
+                        type="button"
+                        onClick={() => {
+                          setToastMessage(`تفاصيل الحوالة ${tx.id}: ${tx.description} - المبلغ ${tx.amount} (${tx.status})`)
+                          setTimeout(() => setToastMessage(null), 4500)
+                        }}
                         className="text-[#FB8731] hover:underline font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
                       >
                         <ExternalLink className="w-3 h-3" />

@@ -68,10 +68,10 @@ export default function DashboardFooterBar() {
         </button>
       </div>
 
-      {/* Left in RTL (second in DOM): Meyna Logistics + 2026 + Orange Ship Square */}
+      {/* Left in RTL (second in DOM): MEYNAA Logistics + 2026 + Orange Ship Square */}
       <div className="flex items-center gap-3">
         <span className="text-[#011222] font-black text-sm tracking-tight font-sans">
-          Meyna Logistics
+          MEYNAA Logistics
         </span>
         <span className="font-mono text-gray-400 text-xs">2026</span>
         <div className="w-8 h-8 rounded-lg bg-[#FB8731] flex items-center justify-center text-white shrink-0 shadow-sm shadow-orange-500/20">

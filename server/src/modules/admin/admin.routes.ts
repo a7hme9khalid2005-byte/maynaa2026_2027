@@ -12,7 +12,7 @@ router.delete('/users/:id', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), A
 router.get('/config', authenticate, AdminController.getConfig)
 router.put('/commissions', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.updateCommissions)
 router.put('/policy', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.updatePolicy)
-router.get('/search', authenticate, AdminController.search)
+router.get('/search', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.search)
 router.get('/support/tickets', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.getSupportTickets)
 router.patch('/support/tickets/:id', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.updateSupportTicket)
 router.post('/support/tickets', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.createSupportTicket)

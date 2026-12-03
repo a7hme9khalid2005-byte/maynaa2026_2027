@@ -119,10 +119,20 @@ class AdminService {
         ]);
         return { shipments, trucks, users };
     }
-    // 4. استرجاع كافة المستخدمين المسجلين في المنصة من قاعدة البيانات
+    // 4. استرجاع كافة المستخدمين المسجلين في المنصة من قاعدة البيانات (دون كلمة المرور)
     static async getUsers() {
         return prisma_js_1.prisma.user.findMany({
-            include: {
+            select: {
+                id: true,
+                email: true,
+                phone: true,
+                fullName: true,
+                role: true,
+                status: true,
+                avatarUrl: true,
+                trialEndsAt: true,
+                createdAt: true,
+                updatedAt: true,
                 companyProfile: true,
             },
             orderBy: { createdAt: 'desc' },
@@ -133,7 +143,19 @@ class AdminService {
         return prisma_js_1.prisma.user.update({
             where: { id: userId },
             data: { status: status },
-            include: { companyProfile: true },
+            select: {
+                id: true,
+                email: true,
+                phone: true,
+                fullName: true,
+                role: true,
+                status: true,
+                avatarUrl: true,
+                trialEndsAt: true,
+                createdAt: true,
+                updatedAt: true,
+                companyProfile: true,
+            },
         });
     }
     // 6. حذف مستخدم من قاعدة البيانات

@@ -4,8 +4,6 @@ import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import DocumentPreviewModal from '../../../components/modals/DocumentPreviewModal'
 import { downloadShippingDocument } from '../../../utils/documentDownloader'
 import { useNotifications } from '../../../context/NotificationContext'
-import { useAuth } from '../../../context/AuthContext'
-import authService from '../../../services/authService'
 import api from '../../../services/api'
 import {
   FileText,
@@ -17,118 +15,28 @@ import {
   FileEdit,
   Eye,
   Download,
-  Globe,
-  Receipt,
-  Package,
   X,
   AlertCircle,
   CheckCircle2,
   Plus
 } from 'lucide-react'
 
-const initialDocs = [
-  {
-    id: 'DOC-001',
-    name: 'بوليصة الشحن SHN-2026-884',
-    icon: FileText,
-    iconColor: 'text-[#FB8731]',
-    iconBg: 'bg-[#FFF7ED] border-[#FB8731]/30',
-    typeBadge: 'B\\L',
-    shipment: 'SHN-2026-884',
-    date: '2026-08-25',
-    size: '1.2 MB',
-    status: 'مُعتمد',
-    statusType: 'approved',
-    statusBg: '#E6F9F0',
-    statusColor: '#009F65',
-    hasActions: true
-  },
-  {
-    id: 'DOC-002',
-    name: 'شهادة المنشأ - هامبورغ',
-    icon: Globe,
-    iconColor: 'text-[#0284C7]',
-    iconBg: 'bg-[#EBF5FE] border-[#0284C7]/30',
-    typeBadge: 'COO',
-    shipment: 'SHN-2026-884',
-    date: '2026-08-24',
-    size: '0.8 MB',
-    status: 'مُعتمد',
-    statusType: 'approved',
-    statusBg: '#E6F9F0',
-    statusColor: '#009F65',
-    hasActions: false
-  },
-  {
-    id: 'DOC-003',
-    name: 'فاتورة التصدير التجارية',
-    icon: Receipt,
-    iconColor: 'text-[#10B981]',
-    iconBg: 'bg-[#ECFDF5] border-[#10B981]/30',
-    typeBadge: 'Invoice',
-    shipment: 'SHN-2026-884',
-    date: '2026-08-23',
-    size: '2.1 MB',
-    status: 'قيد المراجعة',
-    statusType: 'review',
-    statusBg: '#FFF3EA',
-    statusColor: '#FB8731',
-    hasActions: false
-  },
-  {
-    id: 'DOC-004',
-    name: 'قائمة التعبئة والتغليف',
-    icon: Package,
-    iconColor: 'text-[#FB8731]',
-    iconBg: 'bg-[#FFF7ED] border-[#FB8731]/30',
-    typeBadge: 'Packing List',
-    shipment: 'SHN-2026-901',
-    date: '2026-08-20',
-    size: '0.5 MB',
-    status: 'مُعتمد',
-    statusType: 'approved',
-    statusBg: '#E6F9F0',
-    statusColor: '#009F65',
-    hasActions: true
-  },
-  {
-    id: 'DOC-005',
-    name: 'شهادة التفتيش الجمركي',
-    icon: Search,
-    iconColor: 'text-[#0284C7]',
-    iconBg: 'bg-[#EBF5FE] border-[#0284C7]/30',
-    typeBadge: 'Inspection',
-    shipment: 'SHN-2026-901',
-    date: '2026-08-19',
-    size: '3.4 MB',
-    status: 'مراجعة مطلوبة',
-    statusType: 'edit',
-    statusBg: '#EBF5FE',
-    statusColor: '#0284C7',
-    hasActions: false
-  }
-]
-
 export default function ImporterDocumentsPage() {
   const { openNotifications } = useNotifications()
-  const { user: authUser } = useAuth() || {}
-  const currentUser = authUser || authService.getCurrentUser()
-  const isDemoSarah = currentUser?.email === 'importer@meynaa.com'
 
   const [searchTerm, setSearchTerm] = useState('')
   const fileInputRef = useRef(null)
   const [activeTab, setActiveTab] = useState('الكل')
-  const [docsList, setDocsList] = useState(() => (isDemoSarah ? initialDocs : []))
+  const [docsList, setDocsList] = useState([])
 
-  // جلب المستندات الحقيقية من قاعدة بيانات Supabase
+  // جلب المستندات الحقيقية من قاعدة بيانات MongoDB
   useEffect(() => {
-    if (isDemoSarah) return
     api.get('/documents')
       .then((res) => {
         if (Array.isArray(res?.data) && res.data.length > 0) {
           const mapped = res.data.map((d) => {
             const isApproved = d.status === 'APPROVED'
-            const isReview = d.status === 'UNDER_REVIEW'
+            const isReview = d.status === 'UNDER_REVIEW' || d.status === 'PENDING_REVIEW'
             return {
               id: d.id,
               name: d.fileName || 'مستند شحن رسمي',
@@ -136,7 +44,7 @@ export default function ImporterDocumentsPage() {
               iconColor: isApproved ? 'text-[#009F65]' : 'text-[#FB8731]',
               iconBg: isApproved ? 'bg-[#E6F9F0] border-[#009F65]/30' : 'bg-[#FFF7ED] border-[#FB8731]/30',
               typeBadge: d.docType || 'Invoice',
-              shipment: d.shipment?.trackingNumber || 'SHN-2026-884',
+              shipment: d.shipment?.trackingNumber || 'عام',
               date: d.createdAt ? d.createdAt.split('T')[0] : '2026-11-20',
               size: d.fileSize ? `${(d.fileSize / (1024 * 1024)).toFixed(1)} MB` : '1.5 MB',
               status: isApproved ? 'مُعتمد' : isReview ? 'قيد المراجعة' : 'تتطلب تعديل',
@@ -151,7 +59,7 @@ export default function ImporterDocumentsPage() {
         }
       })
       .catch(() => {})
-  }, [isDemoSarah])
+  }, [])
 
   const [showUploadModal, setShowUploadModal] = useState(false)
   const [newDocName, setNewDocName] = useState('')
@@ -230,21 +138,19 @@ export default function ImporterDocumentsPage() {
 
     let createdId = `DOC-00${docsList.length + 1}`
 
-    if (!isDemoSarah) {
-      try {
-        const payload = {
-          fileName: newDocName,
-          docType: newDocType,
-          shipmentId: newDocShipment,
-          status: 'UNDER_REVIEW',
-        }
-        const res = await api.post('/documents', payload)
-        if (res?.data?.id) {
-          createdId = res.data.id
-        }
-      } catch {
-        // fallback
+    try {
+      const payload = {
+        fileName: newDocName,
+        docType: newDocType,
+        shipmentId: newDocShipment || undefined,
+        status: 'PENDING_REVIEW',
       }
+      const res = await api.post('/documents', payload)
+      if (res?.data?.id) {
+        createdId = res.data.id
+      }
+    } catch {
+      // fallback
     }
 
     const newDoc = {
@@ -293,9 +199,9 @@ export default function ImporterDocumentsPage() {
       <ImporterSidebar activePath="/importer/documents" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top Header Bar: Title on Right, Search & Bell on Left */}
-        <header className="bg-white rounded-2xl px-6 py-4 border border-gray-100 shadow-xs flex items-center justify-between">
+        <header className="bg-white rounded-2xl px-6 py-4 border border-gray-100 shadow-xs flex flex-wrap items-center justify-between gap-4 pr-14 lg:pr-6">
           {/* Right: Title & Subtitle + Orange Document Icon */}
           <div className="flex items-center gap-3 text-right">
             <div className="w-10 h-10 rounded-xl border border-[#FB8731]/30 bg-[#FFF7ED] flex items-center justify-center text-[#FB8731]">

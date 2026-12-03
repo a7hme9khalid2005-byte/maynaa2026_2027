@@ -356,7 +356,7 @@ export default function AdminSettingsPage() {
       <AdminSidebar activePath="/admin/settings" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden">
+      <main className="flex-1 mr-0 lg:mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden min-w-0">
         {/* Top Header Bar pinned edge-to-edge matching screenshot */}
         <AdminHeader searchValue={searchQuery} onSearch={setSearchQuery} />
 
@@ -860,7 +860,7 @@ export default function AdminSettingsPage() {
                 {/* Header Dark Pill */}
                 <div className="flex justify-start mb-6">
                   <div className="bg-[#011222] text-white px-7 py-2 rounded-2xl text-xs font-black shadow-md shadow-[#011222]/15">
-                    إعدادات بوابات الرسائل و الـ SMS و Webhookes
+                    إعدادات بوابات الرسائل و الـ SMS و Webhooks
                   </div>
                 </div>
 

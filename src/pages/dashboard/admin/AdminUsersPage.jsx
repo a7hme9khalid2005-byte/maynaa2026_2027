@@ -261,7 +261,7 @@ export default function AdminUsersPage() {
       <AdminSidebar activePath="/admin/users" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden">
+      <main className="flex-1 mr-0 lg:mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden min-w-0">
         
         {/* Top Header Bar pinned edge-to-edge */}
         <AdminHeader searchValue={searchTerm} onSearch={setSearchTerm} />

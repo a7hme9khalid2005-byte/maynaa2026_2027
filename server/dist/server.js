@@ -10,11 +10,17 @@ const env_js_1 = require("./config/env.js");
 const logger_util_js_1 = require("./utils/logger.util.js");
 const socket_service_js_1 = require("./modules/websocket/socket.service.js");
 const server = http_1.default.createServer(app_js_1.default);
-// إعداد خادم الـ WebSockets
+// إعداد خادم الـ WebSockets بصلاحيات CORS مقيدة ومصادقة JWT
 const io = new socket_io_1.Server(server, {
     cors: {
-        origin: '*',
+        origin: (origin, callback) => {
+            if (!origin || env_js_1.ENV.ALLOWED_ORIGINS.includes(origin.replace(/\/+$/, ''))) {
+                return callback(null, true);
+            }
+            return callback(new Error('Not allowed by CORS'));
+        },
         methods: ['GET', 'POST'],
+        credentials: true,
     },
 });
 socket_service_js_1.SocketService.init(io);

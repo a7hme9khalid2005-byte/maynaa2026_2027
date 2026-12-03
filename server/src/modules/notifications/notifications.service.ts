@@ -21,7 +21,27 @@ export class NotificationsService {
     })
   }
 
-  static async markAsRead(id: string) {
+  static async markAsRead(id: string, user: { id: string; role: string }) {
+    const notification = await prisma.notification.findUnique({ where: { id } })
+    if (!notification) {
+      const err: any = new Error('الإشعار غير موجود')
+      err.status = 404
+      throw err
+    }
+
+    const role = (user.role || '').toUpperCase()
+    const isAdmin = role === 'SUPER_ADMIN' || role === 'ADMIN'
+    const ownsNotification =
+      isAdmin ||
+      notification.userId === user.id ||
+      (notification.userId === null && notification.targetRole === role)
+
+    if (!ownsNotification) {
+      const err: any = new Error('غير مصرح لك بتعديل هذا الإشعار')
+      err.status = 403
+      throw err
+    }
+
     return prisma.notification.update({
       where: { id },
       data: { isRead: true },

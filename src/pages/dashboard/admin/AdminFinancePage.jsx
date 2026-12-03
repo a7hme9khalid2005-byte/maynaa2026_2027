@@ -646,7 +646,7 @@ export default function AdminFinancePage() {
       <AdminSidebar activePath="/admin/finance" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden">
+      <main className="flex-1 mr-0 lg:mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden min-w-0">
         {/* Top Header Bar pinned edge-to-edge matching screenshot */}
         <AdminHeader searchValue={searchQuery} onSearch={setSearchQuery} />
 
@@ -718,9 +718,9 @@ export default function AdminFinancePage() {
 
           {/* Middle Analytical Section: 3 Cards matching screenshot (Right to Left) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            {/* Card 1 (Right in RTL - 4 cols): كشف حسب العمولات */}
+            {/* Card 1 (Right in RTL - 4 cols): ملخص العمولات */}
             <div className="lg:col-span-4 bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col justify-between">
-              <h3 className="text-xs font-black text-[#011222] mb-3 text-right">كشف حسب العمولات</h3>
+              <h3 className="text-xs font-black text-[#011222] mb-3 text-right">ملخص العمولات</h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                 {/* Wallet illustration & Balance box on the left */}
@@ -764,7 +764,7 @@ export default function AdminFinancePage() {
               </div>
             </div>
 
-            {/* Card 2 (Middle in RTL - 5 cols): Bar Chart (النامية vs المستردات) */}
+            {/* Card 2 (Middle in RTL - 5 cols): Bar Chart (الإيرادات vs المستردات) */}
             <div className="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col justify-between">
               {/* Header with Filter Pills and Legend */}
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-gray-100">
@@ -809,7 +809,7 @@ export default function AdminFinancePage() {
                 <div className="flex items-center gap-3 text-[11px]">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7]"></span>
-                    <span className="font-bold text-gray-700">النامية</span>
+                    <span className="font-bold text-gray-700">الإيرادات المعتمدة</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#FB8731]"></span>
@@ -838,7 +838,7 @@ export default function AdminFinancePage() {
                         <div
                           style={{ height: `${item.growth}%` }}
                           className="w-4 sm:w-5 bg-[#0284C7] rounded-t-sm transition-all duration-300 group-hover:brightness-110 shadow-xs"
-                          title={`النامية: ${item.growth}%`}
+                          title={`الإيرادات: ${item.growth}%`}
                         ></div>
                         {/* Orange Refund Bar */}
                         <div
@@ -854,80 +854,95 @@ export default function AdminFinancePage() {
               </div>
             </div>
 
-            {/* Card 3 (Left in RTL - 3 cols): إحصائيات بوابات الدفع الإلكتروني */}
-            <div className="lg:col-span-3 bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col justify-between">
-              <div className="flex items-center justify-between pb-2 border-b border-gray-100 mb-2">
-                <BarChart3 className="w-5 h-5 text-[#011222]" />
-                <h3 className="text-xs font-black text-[#011222]">إحصائيات بوابات الدفع الإلكتروني</h3>
-              </div>
+            {/* Card 3 (Left in RTL - 3 cols): توزيع التسويات البنكية الخارجية */}
+            {(() => {
+              const totalTransfersCount = auditTransfers.length
+              const approvedCount = auditTransfers.filter((t) =>
+                ['ADMIN_APPROVED', 'PROVIDER_CONFIRMED'].includes(t.status)
+              ).length
+              const pendingCount = auditTransfers.filter(
+                (t) => t.status === 'SUBMITTED_TO_ADMIN'
+              ).length
+              const trialCount = auditTransfers.filter((t) => Number(t.commissionRate || 0) === 0).length
+              const standardCount = totalTransfersCount - trialCount
+              const approvedPct =
+                totalTransfersCount > 0 ? ((approvedCount / totalTransfersCount) * 100).toFixed(1) : '100.0'
+              const pendingPct =
+                totalTransfersCount > 0 ? ((pendingCount / totalTransfersCount) * 100).toFixed(1) : '0.0'
+              const trialPct =
+                totalTransfersCount > 0 ? ((trialCount / totalTransfersCount) * 100).toFixed(1) : '0.0'
+              const standardPct =
+                totalTransfersCount > 0 ? ((standardCount / totalTransfersCount) * 100).toFixed(1) : '0.0'
+              return (
+                <div className="lg:col-span-3 bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col justify-between">
+                  <div className="flex items-center justify-between pb-2 border-b border-gray-100 mb-2">
+                    <BarChart3 className="w-5 h-5 text-[#011222]" />
+                    <h3 className="text-xs font-black text-[#011222]">التحويلات البنكية الخارجية</h3>
+                  </div>
 
-              <div className="flex items-center justify-between gap-4 py-2">
-                {/* Donut Gauge matching screenshot */}
-                <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
-                  <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                    {/* Background */}
-                    <path
-                      className="text-gray-100"
-                      strokeWidth="3.5"
-                      stroke="currentColor"
-                      fill="none"
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    />
-                    {/* Credit Cards (98.7% - Green) */}
-                    <path
-                      className="text-[#009F65]"
-                      strokeDasharray="98.7, 100"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                      stroke="currentColor"
-                      fill="none"
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    />
-                    {/* Wallets & Bank */}
-                    <path
-                      className="text-[#0284C7]"
-                      strokeDasharray="1.1, 100"
-                      strokeDashoffset="-98.7"
-                      strokeWidth="4"
-                      stroke="currentColor"
-                      fill="none"
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    />
-                  </svg>
-                  <div className="absolute flex flex-col items-center justify-center text-center">
-                    <span className="text-base font-black text-[#011222] font-mono leading-none">98.7%</span>
-                    <span className="text-[9px] text-gray-400 font-bold mt-0.5">نسبة النجاح</span>
+                  <div className="flex items-center justify-between gap-4 py-2">
+                    {/* Donut Gauge */}
+                    <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+                      <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                        <path
+                          className="text-gray-100"
+                          strokeWidth="3.5"
+                          stroke="currentColor"
+                          fill="none"
+                          d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                        />
+                        <path
+                          className="text-[#009F65]"
+                          strokeDasharray={`${approvedPct}, 100`}
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                          stroke="currentColor"
+                          fill="none"
+                          d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                        />
+                      </svg>
+                      <div className="absolute flex flex-col items-center justify-center text-center">
+                        <span className="text-base font-black text-[#011222] font-mono leading-none">
+                          {approvedPct}%
+                        </span>
+                        <span className="text-[9px] text-gray-400 font-bold mt-0.5">نسبة الاعتماد</span>
+                      </div>
+                    </div>
+
+                    {/* Dynamic Percentage Breakdown */}
+                    <div className="space-y-2 text-xs flex-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-gray-700 font-mono">100.0%</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-bold text-gray-700">تحويلات بنكية خارجية</span>
+                          <span className="w-2 h-2 rounded-full bg-[#009F65]"></span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-gray-700 font-mono">{trialPct}%</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-bold text-gray-700">عمولة تجريبية (0%)</span>
+                          <span className="w-2 h-2 rounded-full bg-[#0284C7]"></span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-gray-700 font-mono">
+                          {pendingCount > 0 ? pendingPct : standardPct}%
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-bold text-gray-700">
+                            {pendingCount > 0 ? 'معلقة للتدقيق' : 'عمولة قياسية (2.5%)'}
+                          </span>
+                          <span className="w-2 h-2 rounded-full bg-[#FB8731]"></span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-
-                {/* Percentage Breakdown matching screenshot */}
-                <div className="space-y-2 text-xs flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-gray-700 font-mono">98,7%</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-bold text-gray-700">بطاقات الائتمان</span>
-                      <span className="w-2 h-2 rounded-full bg-[#009F65]"></span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-gray-700 font-mono">1,1%</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-bold text-gray-700">محافظ رقمية</span>
-                      <span className="w-2 h-2 rounded-full bg-[#0284C7]"></span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-gray-700 font-mono">0,2%</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] font-bold text-gray-700">تحويلات بنكية</span>
-                      <span className="w-2 h-2 rounded-full bg-[#FB8731]"></span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+              )
+            })()}
           </div>
 
           {/* 🌟 NEW: قسم تدقيق إشعارات التحويل البنكي الخارجي (تدقيق الإدارة أولاً قبل إحالتها للمزود) */}

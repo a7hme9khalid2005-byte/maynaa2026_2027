@@ -7,11 +7,17 @@ import { SocketService } from './modules/websocket/socket.service.js'
 
 const server = http.createServer(app)
 
-// إعداد خادم الـ WebSockets
+// إعداد خادم الـ WebSockets بصلاحيات CORS مقيدة ومصادقة JWT
 const io = new SocketIOServer(server, {
   cors: {
-    origin: '*',
+    origin: (origin, callback) => {
+      if (!origin || ENV.ALLOWED_ORIGINS.includes(origin.replace(/\/+$/, ''))) {
+        return callback(null, true)
+      }
+      return callback(new Error('Not allowed by CORS'))
+    },
     methods: ['GET', 'POST'],
+    credentials: true,
   },
 })
 

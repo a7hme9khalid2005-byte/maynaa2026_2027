@@ -1,5 +1,14 @@
 import { Server as SocketIOServer } from 'socket.io'
+import jwt from 'jsonwebtoken'
+import { ENV } from '../../config/env.js'
 import { logger } from '../../utils/logger.util.js'
+
+interface SocketUserPayload {
+  id: string
+  email: string
+  role: string
+  fullName: string
+}
 
 export class SocketService {
   private static io: SocketIOServer | null = null
@@ -7,8 +16,40 @@ export class SocketService {
   static init(io: SocketIOServer) {
     this.io = io
 
+    // فرض التحقق من توكن JWT عند فتح اتصال WebSocket
+    this.io.use((socket, next) => {
+      try {
+        const authToken = socket.handshake.auth?.token as string | undefined
+        const headerToken = socket.handshake.headers?.authorization
+        const rawToken =
+          authToken ||
+          (typeof headerToken === 'string' && headerToken.startsWith('Bearer ')
+            ? headerToken.slice(7)
+            : '')
+
+        if (!rawToken) {
+          return next(new Error('غير مصرح: يلزم توكن مصادقة صالح'))
+        }
+
+        const decoded = jwt.verify(rawToken, ENV.JWT_ACCESS_SECRET) as SocketUserPayload
+        socket.data.user = decoded
+        return next()
+      } catch {
+        return next(new Error('جلسة WebSocket غير صالحة أو منتهية'))
+      }
+    })
+
     this.io.on('connection', (socket) => {
-      logger.info(`🔌 عميل متصل بالـ WebSocket: ${socket.id}`)
+      const user = socket.data.user as SocketUserPayload | undefined
+      if (user?.id) {
+        const role = (user.role || '').toUpperCase()
+        socket.join(`user:${user.id}`)
+        if (role) {
+          socket.join(`role:${role}`)
+        }
+      }
+
+      logger.info(`🔌 عميل مصادق متصل بالـ WebSocket: ${socket.id}`)
 
       socket.on('disconnect', () => {
         logger.info(`🔌 انقطع اتصال العميل: ${socket.id}`)
@@ -16,7 +57,7 @@ export class SocketService {
     })
   }
 
-  // بث إحداثيات الشاحنة لخريطة الأدمن المباشرة
+  // بث إحداثيات الشاحنة لغرف الإدارة والمزود المعني فقط
   static broadcastLocation(data: {
     truckId: string
     fleetCode: string
@@ -24,16 +65,18 @@ export class SocketService {
     longitude: number
     speed: number
     temperature?: number | null
+    providerId?: string
   }) {
-    if (this.io) {
-      this.io.emit('truck:location_updated', {
-        ...data,
-        timestamp: new Date().toISOString(),
-      })
+    if (!this.io) return
+    const payload = { ...data, timestamp: new Date().toISOString() }
+    let target = this.io.to('role:SUPER_ADMIN').to('role:ADMIN')
+    if (data.providerId) {
+      target = target.to(`user:${data.providerId}`)
     }
+    target.emit('truck:location_updated', payload)
   }
 
-  // بث تنبيه طارئ فوري
+  // بث تنبيه طارئ فوري للإدارة والمزود المعني
   static broadcastEmergencyAlert(alert: {
     alertId: string
     truckId: string
@@ -43,23 +86,29 @@ export class SocketService {
     description: string
     latitude?: number | null
     longitude?: number | null
+    providerId?: string
   }) {
-    if (this.io) {
-      this.io.emit('alert:emergency', {
-        ...alert,
-        timestamp: new Date().toISOString(),
-      })
+    if (!this.io) return
+    const payload = { ...alert, timestamp: new Date().toISOString() }
+    let target = this.io.to('role:SUPER_ADMIN').to('role:ADMIN')
+    if (alert.providerId) {
+      target = target.to(`user:${alert.providerId}`)
     }
+    target.emit('alert:emergency', payload)
   }
 
-  // بث اعتماد الحوالة للمستورد
-  static broadcastPaymentApproved(invoiceId: string, shipmentId: string) {
-    if (this.io) {
-      this.io.emit('payment:approved', {
-        invoiceId,
-        shipmentId,
-        timestamp: new Date().toISOString(),
-      })
+  // بث إشعار الدفع والحوالات لغرف الإدارة والأطراف المعنية
+  static broadcastPaymentApproved(
+    invoiceId: string,
+    shipmentId: string,
+    recipientUserIds: string[] = []
+  ) {
+    if (!this.io) return
+    const payload = { invoiceId, shipmentId, timestamp: new Date().toISOString() }
+    let target = this.io.to('role:SUPER_ADMIN').to('role:ADMIN')
+    for (const uid of recipientUserIds) {
+      if (uid) target = target.to(`user:${uid}`)
     }
+    target.emit('payment:approved', payload)
   }
 }

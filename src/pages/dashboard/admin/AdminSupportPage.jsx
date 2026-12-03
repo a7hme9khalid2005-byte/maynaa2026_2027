@@ -269,9 +269,18 @@ export default function AdminSupportPage() {
   const [ticketReplyText, setTicketReplyText] = useState('')
   const [activeMessageModal, setActiveMessageModal] = useState(null)
   const [messageReplyText, setMessageReplyText] = useState('')
+  const [activeUsersCount, setActiveUsersCount] = useState(null)
 
-  // قراءة تذاكر الدعم الفني والرسائل الموحدة الحقيقية من قاعدة بيانات Supabase
+  // قراءة تذاكر الدعم الفني والرسائل الموحدة الحقيقية من قاعدة بيانات MongoDB
   useEffect(() => {
+    api.get('/admin/kpis')
+      .then((res) => {
+        if (res?.data && typeof res.data.totalUsers === 'number') {
+          setActiveUsersCount(res.data.totalUsers)
+        }
+      })
+      .catch(() => {})
+
     api.get('/admin/support/tickets')
       .then((res) => {
         if (Array.isArray(res?.data) && res.data.length > 0) {
@@ -604,7 +613,7 @@ export default function AdminSupportPage() {
       <AdminSidebar activePath="/admin/support" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden">
+      <main className="flex-1 mr-0 lg:mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden min-w-0">
         {/* Top Header Bar pinned edge-to-edge matching screenshot */}
         <AdminHeader searchValue={searchQuery} onSearch={setSearchQuery} />
 
@@ -706,7 +715,7 @@ export default function AdminSupportPage() {
                       </th>
                       <th className="py-3 px-3 text-right">#</th>
                       <th className="py-3 px-3 text-right">رقم التذاكر</th>
-                      <th className="py-3 px-3 text-center">عنوان الأولوية</th>
+                      <th className="py-3 px-3 text-center">الأولوية</th>
                       <th className="py-3 px-3 text-center">الحالة</th>
                       <th className="py-3 px-3 text-center">تاريخ الإنشاء</th>
                       <th className="py-3 px-3 text-left">الموظف المسؤول</th>
@@ -831,7 +840,11 @@ export default function AdminSupportPage() {
 
               <div className="mt-4 pt-3 border-t border-sky-200/50 flex items-center gap-2 text-[11px] text-gray-600">
                 <UserCheck className="w-4 h-4 text-[#009F65]" />
-                <span>يصل الإشعار فورياً إلى 1,250 مستخدم وناقل نشط</span>
+                <span>
+                  {activeUsersCount !== null
+                    ? `يصل الإشعار فورياً إلى ${activeUsersCount.toLocaleString()} مستخدم مسجل بالمنصة`
+                    : 'يصل الإشعار فورياً إلى جميع المستخدمين والناقلين النشطين'}
+                </span>
               </div>
             </div>
           </div>
@@ -970,44 +983,20 @@ export default function AdminSupportPage() {
                     »
                   </button>
 
-                  {/* Page 1 */}
-                  <button
-                    type="button"
-                    onClick={() => handlePageChange(1)}
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs transition-all cursor-pointer active:scale-95 ${
-                      currentPage === 1
-                        ? 'bg-[#0284C7] text-white shadow-sm border border-[#0284C7]'
-                        : 'border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-300'
-                    }`}
-                  >
-                    1
-                  </button>
-
-                  {/* Page 2 */}
-                  <button
-                    type="button"
-                    onClick={() => handlePageChange(2)}
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs transition-all cursor-pointer active:scale-95 ${
-                      currentPage === 2
-                        ? 'bg-[#0284C7] text-white shadow-sm border border-[#0284C7]'
-                        : 'border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-300'
-                    }`}
-                  >
-                    2
-                  </button>
-
-                  {/* Page 3 */}
-                  <button
-                    type="button"
-                    onClick={() => handlePageChange(3)}
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs transition-all cursor-pointer active:scale-95 ${
-                      currentPage === 3
-                        ? 'bg-[#0284C7] text-white shadow-sm border border-[#0284C7]'
-                        : 'border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-300'
-                    }`}
-                  >
-                    3
-                  </button>
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => handlePageChange(pageNum)}
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs transition-all cursor-pointer active:scale-95 ${
+                        currentPage === pageNum
+                          ? 'bg-[#0284C7] text-white shadow-sm border border-[#0284C7]'
+                          : 'border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-300'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  ))}
 
                   {/* Prev / Left arrow (Next page in Arabic) */}
                   <button
@@ -1023,7 +1012,7 @@ export default function AdminSupportPage() {
 
                 {/* Page Count */}
                 <span className="text-gray-400 font-medium">
-                  عرض {currentPage} من {totalPages} (إجمالي 50 رسالة)
+                  عرض {currentPage} من {totalPages} (إجمالي {filteredInbox.length} رسالة)
                 </span>
               </div>
             </div>

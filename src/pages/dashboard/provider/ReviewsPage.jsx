@@ -2,52 +2,33 @@ import { useState } from 'react'
 import Sidebar from '../../../components/dashboard/Sidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import { useNotifications } from '../../../context/NotificationContext'
-import { useAuth } from '../../../context/AuthContext'
-import authService from '../../../services/authService'
 import {
   Star,
   Search,
   Bell
 } from 'lucide-react'
 
-const starBreakdown = [
-  { star: 5, percentage: 78, barColor: '#FB8731', width: '78%' },
-  { star: 4, percentage: 16, barColor: '#FB8731', width: '16%' },
-  { star: 3, percentage: 4, barColor: '#95A1B8', width: '4%' },
-  { star: 2, percentage: 1, barColor: '#95A1B8', width: '1.5%' },
-  { star: 1, percentage: 1, barColor: '#95A1B8', width: '1.5%' },
-]
-
-const reviews = [
-  {
-    id: 1,
-    author: 'مجموعة الريادة للمقاولات',
-    initial: 'م',
-    rating: 5,
-    shipment: 'SHN:2026:718',
-    date: '2026-8-20',
-    comment: 'خدمة ممتازة وسرعة في التنفيذ, سنتعامل معكم مجدداً بكل تأكيد',
-  },
-  {
-    id: 2,
-    author: 'شركة النخبة للأغذية',
-    initial: 'ش',
-    rating: 5,
-    shipment: 'SHN:2026:698',
-    date: '2026-8-18',
-    comment: 'احترافبة عالية في التعامل مع البضائع المبردة ,الحمولة وصلت سليمة ',
-  },
-]
-
 export default function ReviewsPage() {
   const { openNotifications } = useNotifications()
-  const { user: authUser } = useAuth() || {}
-  const currentUser = authUser || authService.getCurrentUser()
-  const isDemoProvider = currentUser?.email === 'provider@meynaa.com'
-
   const [searchTerm, setSearchTerm] = useState('')
+  const [activeReviews] = useState([])
 
-  const activeReviews = isDemoProvider ? reviews : []
+  const totalCount = activeReviews.length
+  const avgRating =
+    totalCount > 0
+      ? (activeReviews.reduce((acc, r) => acc + Number(r.rating || 0), 0) / totalCount).toFixed(1)
+      : '0.0'
+
+  const starBreakdown = [5, 4, 3, 2, 1].map((star) => {
+    const count = activeReviews.filter((r) => Number(r.rating) === star).length
+    const percentage = totalCount > 0 ? Math.round((count / totalCount) * 100) : 0
+    return {
+      star,
+      percentage,
+      barColor: star >= 4 ? '#FB8731' : '#95A1B8',
+      width: `${percentage}%`
+    }
+  })
 
   const filtered = activeReviews.filter((r) =>
     r.author.includes(searchTerm) ||
@@ -73,7 +54,7 @@ export default function ReviewsPage() {
       <Sidebar activePath="/dashboard/reviews" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top White Header Bar - Rectangle 176 in XD */}
         <header className="bg-white rounded-2xl px-8 py-5 shadow-xs border border-gray-100 flex items-center justify-between">
           {/* Right: Title & Subtitle + Orange Star Icon Box */}
@@ -160,18 +141,21 @@ export default function ReviewsPage() {
 
             {/* Score Content */}
             <span className="text-6xl font-black text-[#011222] tracking-tight leading-none mb-3">
-              {isDemoProvider ? '4.9' : '5.0'}
+              {avgRating}
             </span>
 
             {/* 5 Orange Stars */}
             <div className="flex items-center gap-1 my-2 text-[#FB8731]">
               {[...Array(5)].map((_, i) => (
-                <Star key={i} className="w-5 h-5 fill-current" />
+                <Star
+                  key={i}
+                  className={`w-5 h-5 ${totalCount > 0 ? 'fill-current' : 'text-gray-300'}`}
+                />
               ))}
             </div>
 
             <span className="text-xs font-bold text-[#777777] mt-1">
-              {isDemoProvider ? 'من اصل 124 تقييم' : 'حساب جديد معتمد'}
+              {totalCount > 0 ? `من أصل ${totalCount} تقييم` : 'لا توجد تقييمات بعد'}
             </span>
           </div>
         </section>

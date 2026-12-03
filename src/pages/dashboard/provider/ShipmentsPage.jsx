@@ -4,8 +4,6 @@ import Sidebar from '../../../components/dashboard/Sidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import TruckTrackingMap from '../../../components/dashboard/TruckTrackingMap'
 import { useNotifications } from '../../../context/NotificationContext'
-import { useAuth } from '../../../context/AuthContext'
-import authService from '../../../services/authService'
 import api from '../../../services/api'
 import {
   Ship,
@@ -17,103 +15,36 @@ import {
   ArrowRight
 } from 'lucide-react'
 
-const initialShipments = [
-  {
-    id: 'SHN-2026-884',
-    client: 'مجموعة الريادة للمقاولات',
-    route: 'هامبورج _ جبل علي',
-    value: '$87,500',
-    progress: 65,
-    progressColor: '#FD8713',
-    status: 'قيد الشحن',
-    statusBg: '#FEEBDF',
-    statusColor: '#EA580C',
-    eta: '2026-09-3',
-  },
-  {
-    id: 'SHN-2026-756',
-    client: 'شركة النخبة للاغذية',
-    route: 'اوكلاند _ جدة',
-    value: '$51,200',
-    progress: 38,
-    progressColor: '#FD8713',
-    status: 'قيد الشحن',
-    statusBg: '#DDF1FE',
-    statusColor: '#0284C7',
-    eta: '2026-09-12',
-  },
-  {
-    id: 'SHN-2026-901',
-    client: 'الخليج للتنقية',
-    route: 'شنغهاي _ ابوظبي',
-    value: '$22,400',
-    progress: 88,
-    progressColor: '#FD8713',
-    status: 'في الجمارك',
-    statusBg: '#FEEBDF',
-    statusColor: '#EA580C',
-    eta: '2026-08-31',
-  },
-  {
-    id: 'SHN-2026-867',
-    client: 'دار الأثاث الحديث',
-    route: 'ميلانو _ الدمام',
-    value: '$38,000',
-    progress: 100,
-    progressColor: '#009F65',
-    status: 'مُسلمة',
-    statusBg: '#D3F2E6',
-    statusColor: '#009F65',
-    eta: '2026-08-25',
-  },
-  {
-    id: 'SHN-2026-812',
-    client: 'مجموعة المشرق التجارية',
-    route: 'عمان _ دبي',
-    value: '$27,500',
-    progress: 22,
-    progressColor: '#0894ED',
-    status: 'قيد الشحن',
-    statusBg: '#E2F3FD',
-    statusColor: '#0284C7',
-    eta: '2026-09-18',
-  },
-]
-
 export default function ShipmentsPage() {
   const { openNotifications } = useNotifications()
-  const { user: authUser } = useAuth() || {}
-  const currentUser = authUser || authService.getCurrentUser()
-  const isDemoProvider = currentUser?.email === 'provider@meynaa.com'
-
   const [searchTerm, setSearchTerm] = useState('')
   const [viewMode, setViewMode] = useState('table') // 'table' | 'map'
-  const [selectedShipmentTruck, setSelectedShipmentTruck] = useState('TRK-104')
+  const [selectedShipmentTruck, setSelectedShipmentTruck] = useState('')
   const [dbShipments, setDbShipments] = useState([])
 
   // قراءة الشحنات الحية الخاصة بمزود الخدمة من قاعدة البيانات
   useEffect(() => {
-    if (isDemoProvider) return
     api.get('/shipments')
       .then((res) => {
         if (Array.isArray(res?.data) && res.data.length > 0) {
           const mapped = res.data.map((s) => ({
             id: s.trackingNumber || s.id,
             client: s.importer?.fullName || 'مستورد معتمد',
-            route: `${s.originAddress || 'المصدر'} ← ${s.destinationAddress || 'الوجهة'}`,
-            value: s.invoice?.totalAmount ? `$${s.invoice.totalAmount.toLocaleString()}` : '$15,000',
+            route: `${s.originCity || s.originAddress || 'المصدر'} ← ${s.destinationCity || s.destinationAddress || 'الوجهة'}`,
+            value: s.invoice?.totalAmount ? `$${s.invoice.totalAmount.toLocaleString()}` : '$0',
             progress: s.status === 'DELIVERED' ? 100 : s.status === 'CUSTOMS' ? 80 : 50,
             status: s.status === 'DELIVERED' ? 'مكتملة' : s.status === 'CUSTOMS' ? 'في الجمارك' : 'قيد الشحن',
-            type: s.transportType === 'SEA' ? 'بحري' : s.transportType === 'AIR' ? 'جوي' : 'بري',
-            eta: s.etaDate ? new Date(s.etaDate).toLocaleDateString('ar-SA') : 'خلال 3 أيام'
+            type: s.sector === 'SEA_FREIGHT' ? 'بحري' : s.sector === 'AIR_FREIGHT' ? 'جوي' : 'بري',
+            eta: s.etaDate ? new Date(s.etaDate).toLocaleDateString('ar-SA') : 'قيد التحديث'
           }))
           setDbShipments(mapped)
         }
       })
       .catch(() => {})
-  }, [isDemoProvider])
+  }, [])
 
-  const activeShipments = isDemoProvider ? initialShipments : dbShipments
+  const activeShipments = dbShipments
+  const inProgressCount = activeShipments.filter((s) => s.status !== 'مكتملة' && s.status !== 'مُسلمة').length
 
   const filtered = activeShipments.filter((item) =>
     item.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -139,7 +70,7 @@ export default function ShipmentsPage() {
       <Sidebar activePath="/dashboard/shipments" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top White Header Bar - Rectangle 174 in XD */}
         <header className="bg-white rounded-2xl px-8 py-5 shadow-xs border border-gray-100 flex items-center justify-between">
           {/* Right: Title & Subtitle + Orange Ship Icon */}
@@ -192,7 +123,7 @@ export default function ShipmentsPage() {
                 <p className="text-xs text-[#64748B] font-medium mt-0.5">
                   {viewMode === 'map'
                     ? 'مراقبة حركة الشاحنات، السرعة، حرارة المقطورات وخطوط السير مباشرة'
-                    : '5 شحنات - 3 قيد التنفيذ'}
+                    : `${activeShipments.length} شحنات - ${inProgressCount} قيد التنفيذ`}
                 </p>
               </div>
             </div>

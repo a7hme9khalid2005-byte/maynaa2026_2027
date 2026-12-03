@@ -4,8 +4,6 @@ import ImporterSidebar from '../../../components/dashboard/ImporterSidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import TruckTrackingMap from '../../../components/dashboard/TruckTrackingMap'
 import { useNotifications } from '../../../context/NotificationContext'
-import { useAuth } from '../../../context/AuthContext'
-import authService from '../../../services/authService'
 import api from '../../../services/api'
 import {
   Ship,
@@ -18,87 +16,20 @@ import {
   Plus
 } from 'lucide-react'
 
-const allShipments = [
-  {
-    id: 'SHN-2026-884',
-    provider: 'شركة الأفق للشحن الدولي',
-    route: 'هامبورج _ جبل علي',
-    value: '$87,500',
-    progress: 65,
-    progressColor: '#FB8731',
-    status: 'قيد الشحن',
-    statusBg: '#FFF3EA',
-    statusColor: '#EA580C',
-    eta: '2026-09-3',
-  },
-  {
-    id: 'SHN-2026-756',
-    provider: 'التحالف اللوجستي السريع',
-    route: 'مومباي _ الدمام',
-    value: '$8,200',
-    progress: 100,
-    progressColor: '#009F65',
-    status: 'مُسلمة',
-    statusBg: '#E6F9F0',
-    statusColor: '#009F65',
-    eta: '2026-09-12',
-  },
-  {
-    id: 'SHN-2026-901',
-    provider: 'مؤسسة اليمامة للتخليص',
-    route: 'شنغهاي _ أبوظبي',
-    value: '$12,400',
-    progress: 88,
-    progressColor: '#FB8731',
-    status: 'في الجمارك',
-    statusBg: '#FFF3EA',
-    statusColor: '#FB8731',
-    eta: '2026-08-31',
-  },
-  {
-    id: 'SHN-2026-867',
-    provider: 'خليج الشرق للاستيراد',
-    route: 'إسطنبول _ الشارقة',
-    value: '$19,000',
-    progress: 38,
-    progressColor: '#0284C7',
-    status: 'قيد الشحن',
-    statusBg: '#EBF5FE',
-    statusColor: '#0284C7',
-    eta: '2026-08-25',
-  },
-  {
-    id: 'SHN-2026-923',
-    provider: 'شركة النور للتخليص',
-    route: 'عمان _ دبي',
-    value: '$67,500',
-    progress: 45,
-    progressColor: '#EF4444',
-    status: 'مؤجلة',
-    statusBg: '#FEECEC',
-    statusColor: '#EF4444',
-    eta: '2026-09-18',
-  },
-]
-
 export default function ImporterShipmentsPage() {
   const { openNotifications } = useNotifications()
-  const { user: authUser } = useAuth() || {}
-  const currentUser = authUser || authService.getCurrentUser()
-  const isDemoSarah = currentUser?.email === 'importer@meynaa.com'
 
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('جميع الحالات')
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [viewMode, setViewMode] = useState('table') // 'table' | 'map'
-  const [selectedTruckShipment, setSelectedTruckShipment] = useState('SHN-2026-884')
+  const [selectedTruckShipment, setSelectedTruckShipment] = useState('')
 
   const filterOptions = ['جميع الحالات', 'قيد الشحن', 'في الجمارك', 'مُسلمة', 'مؤجلة']
   const [dbShipments, setDbShipments] = useState([])
 
-  // قراءة الشحنات الحية الخاصة بالعميل من قاعدة بيانات Supabase
+  // قراءة الشحنات الحية الخاصة بالعميل من قاعدة بيانات MongoDB
   useEffect(() => {
-    if (isDemoSarah) return
     api.get('/shipments')
       .then((res) => {
         if (Array.isArray(res?.data) && res.data.length > 0) {
@@ -112,12 +43,12 @@ export default function ImporterShipmentsPage() {
 
           const mapped = res.data.map((s) => {
             const st = statusMap[s.status] || { text: 'قيد الشحن', bg: '#FFF3EA', color: '#EA580C', progress: 50, pColor: '#FB8731' }
-            const route = `${s.originName || 'المنشأ'} _ ${s.destName || 'الوجهة'}`
-            const val = s.invoice?.totalAmount ? `$${Number(s.invoice.totalAmount).toLocaleString()}` : '$15,000'
-            const eta = s.updatedAt ? new Date(s.updatedAt).toISOString().split('T')[0] : '2026-09-30'
+            const route = `${s.originCity || s.originName || 'المنشأ'} ← ${s.destinationCity || s.destName || 'الوجهة'}`
+            const val = s.invoice?.totalAmount ? `$${Number(s.invoice.totalAmount).toLocaleString()}` : '$0'
+            const eta = s.etaDate ? new Date(s.etaDate).toISOString().split('T')[0] : 'قيد التحديث'
             return {
               id: s.trackingNumber || s.id,
-              provider: s.provider?.fullName || 'شركة الأفق للشحن الدولي',
+              provider: s.provider?.fullName || 'مزود خدمة معتمد',
               route,
               value: val,
               progress: st.progress,
@@ -132,9 +63,9 @@ export default function ImporterShipmentsPage() {
         }
       })
       .catch(() => {})
-  }, [isDemoSarah])
+  }, [])
 
-  const activeShipmentsList = isDemoSarah ? allShipments : dbShipments
+  const activeShipmentsList = dbShipments
 
   const filtered = activeShipmentsList.filter((item) => {
     const matchesSearch =
@@ -166,9 +97,9 @@ export default function ImporterShipmentsPage() {
       <ImporterSidebar activePath="/importer/shipments" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-[320px] p-8 space-y-6 relative z-10">
+      <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top Header Bar: Title on Right, Search & Bell on Left */}
-        <header className="bg-white rounded-2xl px-6 py-4 border border-gray-100 shadow-xs flex items-center justify-between">
+        <header className="bg-white rounded-2xl px-6 py-4 border border-gray-100 shadow-xs flex flex-wrap items-center justify-between gap-4 pr-14 lg:pr-6">
           {/* Right Side: Title & Subtitle + Orange Ship Icon */}
           <div className="flex items-center gap-3 text-right">
             <div className="w-10 h-10 rounded-xl border border-[#FB8731]/30 bg-[#FFF7ED] flex items-center justify-center text-[#FB8731]">

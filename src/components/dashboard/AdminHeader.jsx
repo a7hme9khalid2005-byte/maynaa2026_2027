@@ -18,8 +18,9 @@ import {
   CornerDownLeft
 } from 'lucide-react'
 import { useNotifications } from '../../context/NotificationContext'
+import api from '../../services/api'
 
-// Comprehensive Platform Search Database matching all admin features
+// Platform navigation routes for Admin Command Palette
 const PLATFORM_SEARCH_DATABASE = [
   // 1. Pages & Tools
   {
@@ -40,7 +41,7 @@ const PLATFORM_SEARCH_DATABASE = [
     path: '/admin/users',
     icon: Users,
     iconColor: 'text-purple-600 bg-purple-50',
-    keywords: ['مستخدمين', 'شركات', 'مستوردين', 'مزودين', 'صلاحيات', 'سارة', 'خالد', 'توثيق', 'users']
+    keywords: ['مستخدمين', 'شركات', 'مستوردين', 'مزودين', 'صلاحيات', 'توثيق', 'users']
   },
   {
     category: 'أقسام وصفحات المنصة',
@@ -91,144 +92,6 @@ const PLATFORM_SEARCH_DATABASE = [
     icon: Settings,
     iconColor: 'text-slate-700 bg-slate-100',
     keywords: ['إعدادات', 'عمولة', 'رسائل', 'sms', 'سياسات', 'شروط', 'webhooks', 'settings']
-  },
-
-  // 2. Active Shipments
-  {
-    category: 'الشحنات المباشرة',
-    type: 'shipment',
-    title: 'شحنة رقم SHN-2026-884',
-    desc: 'ميناء جدة الإسلامي ➔ الرياض (حاوية مبردة - شاحنة TRK-104)',
-    path: '/admin/fleet',
-    badge: 'متحركة',
-    badgeColor: 'bg-emerald-100 text-emerald-800',
-    icon: Truck,
-    iconColor: 'text-emerald-600 bg-emerald-50',
-    keywords: ['884', 'جدة', 'الرياض', 'SHN-2026-884', 'محمد وليد', 'مبردة']
-  },
-  {
-    category: 'الشحنات المباشرة',
-    type: 'shipment',
-    title: 'شحنة رقم SHN-2026-966',
-    desc: 'دبي ميناء جبل علي ➔ منفذ البطحاء (تفتيش جمركي - TRK-315)',
-    path: '/admin/fleet',
-    badge: 'تفتيش جمركي',
-    badgeColor: 'bg-amber-100 text-amber-800',
-    icon: Truck,
-    iconColor: 'text-amber-600 bg-amber-50',
-    keywords: ['966', 'دبي', 'البطحاء', 'جبل علي', 'SHN-2026-966', 'سامي المنصوري']
-  },
-  {
-    category: 'الشحنات المباشرة',
-    type: 'shipment',
-    title: 'شحنة رقم SHN-2026-756',
-    desc: 'ميناء جدة الإسلامي ➔ مكة المكرمة (شاحنة TRK-208)',
-    path: '/admin/fleet',
-    badge: 'استراحة نظامية',
-    badgeColor: 'bg-sky-100 text-sky-800',
-    icon: Truck,
-    iconColor: 'text-sky-600 bg-sky-50',
-    keywords: ['756', 'مكة', 'الحرمين', 'SHN-2026-756', 'أحمد فهد']
-  },
-  {
-    category: 'الشحنات المباشرة',
-    type: 'shipment',
-    title: 'شحنة رقم SHN-2026-825',
-    desc: 'الميناء الجاف بالرياض ➔ وادي الدواسر (عطل ميكانيكي - TRK-519)',
-    path: '/admin/fleet',
-    badge: 'معطلة / طوارئ',
-    badgeColor: 'bg-red-100 text-red-800',
-    icon: Truck,
-    iconColor: 'text-red-600 bg-red-50',
-    keywords: ['825', 'الرياض', 'وادي الدواسر', 'SHN-2026-825', 'سلطان الحربي']
-  },
-  {
-    category: 'الشحنات المباشرة',
-    type: 'shipment',
-    title: 'شحنة قطع غيار إلكترونية ومعدات',
-    desc: 'شنغهاي ➔ الرياض عبر الميناء الجاف (شركة النور للاستيراد)',
-    path: '/admin/shipments',
-    badge: 'قيد الشحن',
-    badgeColor: 'bg-blue-100 text-blue-800',
-    icon: Box,
-    iconColor: 'text-blue-600 bg-blue-50',
-    keywords: ['قطع غيار', 'شنغهاي', 'إلكترونية', 'شركة النور', 'معدات']
-  },
-
-  // 3. Users & Entities
-  {
-    category: 'المستخدمين والشركات المعتمدة',
-    type: 'user',
-    title: 'شركة النور للاستيراد والتصدير',
-    desc: 'مستورد خدمة معتمد (سارة علي) - 48 عملية شحن ناجحة',
-    path: '/admin/users',
-    badge: 'نشط معتمد',
-    badgeColor: 'bg-emerald-100 text-emerald-800',
-    icon: Users,
-    iconColor: 'text-[#0284C7] bg-blue-50',
-    keywords: ['النور', 'سارة علي', 'مستورد', 'استيراد', 'شركة النور']
-  },
-  {
-    category: 'المستخدمين والشركات المعتمدة',
-    type: 'user',
-    title: 'مؤسسة الرواد للخدمات اللوجستية',
-    desc: 'مزود خدمة ونقل بري معتمد (خالد المنصوري) - أسطول 35 شاحنة',
-    path: '/admin/users',
-    badge: 'نشط معتمد',
-    badgeColor: 'bg-emerald-100 text-emerald-800',
-    icon: Users,
-    iconColor: 'text-[#FB8731] bg-orange-50',
-    keywords: ['الرواد', 'خالد المنصوري', 'مزود', 'لوجستية', 'مؤسسة الرواد']
-  },
-  {
-    category: 'المستخدمين والشركات المعتمدة',
-    type: 'driver',
-    title: 'السائق: محمد وليد',
-    desc: 'سائق أسطول TRK-104 (شحنة SHN-2026-884) - جوال: +966 50 847 2291',
-    path: '/admin/fleet',
-    badge: 'متصل الآن',
-    badgeColor: 'bg-emerald-100 text-emerald-800',
-    icon: Truck,
-    iconColor: 'text-emerald-600 bg-emerald-50',
-    keywords: ['محمد وليد', 'سائق', 'TRK-104', 'سائقين']
-  },
-  {
-    category: 'المستخدمين والشركات المعتمدة',
-    type: 'driver',
-    title: 'السائق: سامي المنصوري',
-    desc: 'سائق أسطول TRK-315 (شحنة SHN-2026-966) - جوال: +971 50 994 3821',
-    path: '/admin/fleet',
-    badge: 'في المنفذ',
-    badgeColor: 'bg-amber-100 text-amber-800',
-    icon: Truck,
-    iconColor: 'text-amber-600 bg-amber-50',
-    keywords: ['سامي المنصوري', 'سائق', 'TRK-315']
-  },
-
-  // 4. Support Tickets
-  {
-    category: 'تذاكر الدعم والعمليات',
-    type: 'ticket',
-    title: 'تذكرة #1001: مشكلة في الدفع عبر البطاقة',
-    desc: 'العميل: شركة النور للاستيراد - الحالة: جديدة عاجلة',
-    path: '/admin/support',
-    badge: 'عاجلة',
-    badgeColor: 'bg-red-100 text-red-800',
-    icon: Headphones,
-    iconColor: 'text-red-600 bg-red-50',
-    keywords: ['1001', 'دفع', 'بطاقة', 'مشكلة', 'تذكرة']
-  },
-  {
-    category: 'تذاكر الدعم والعمليات',
-    type: 'ticket',
-    title: 'تذكرة #1002: استفسار عن احتساب عمولة الترانزيت',
-    desc: 'العميل: مؤسسة الخليج اللوجستية - الحالة: تم الحل',
-    path: '/admin/support',
-    badge: 'تم الحل',
-    badgeColor: 'bg-emerald-100 text-emerald-800',
-    icon: Headphones,
-    iconColor: 'text-emerald-600 bg-emerald-50',
-    keywords: ['1002', 'عمولة', 'ترانزيت', 'استفسار', 'تذكرة']
   }
 ]
 
@@ -245,6 +108,7 @@ export default function AdminHeader({
 
   const [isOpen, setIsOpen] = useState(false)
   const [internalQuery, setInternalQuery] = useState('')
+  const [liveResults, setLiveResults] = useState([])
 
   // Current query is controlled or internal
   const currentQuery = searchValue !== undefined && searchValue !== '' ? searchValue : internalQuery
@@ -285,9 +149,53 @@ export default function AdminHeader({
     }
   }, [])
 
-  // Filter items matching query
+  // Filter items matching query + live backend search
   const trimmedQuery = currentQuery.trim().toLowerCase()
-  const filteredResults = PLATFORM_SEARCH_DATABASE.filter((item) => {
+
+  useEffect(() => {
+    if (!trimmedQuery) return
+    const timer = setTimeout(() => {
+      api
+        .get('/admin/search', { params: { q: trimmedQuery } })
+        .then((res) => {
+          const data = res?.data || {}
+          const mapped = []
+          if (Array.isArray(data.users)) {
+            data.users.forEach((u) =>
+              mapped.push({
+                category: 'المستخدمون والشركات',
+                type: 'user',
+                title: u.fullName || u.email,
+                desc: u.companyName || u.role,
+                path: '/admin/users',
+                icon: Users,
+                iconColor: 'text-[#0284C7] bg-blue-50',
+                keywords: []
+              })
+            )
+          }
+          if (Array.isArray(data.shipments)) {
+            data.shipments.forEach((s) =>
+              mapped.push({
+                category: 'الشحنات المسجلة',
+                type: 'shipment',
+                title: s.trackingNumber || s.id,
+                desc: `${s.originCity || ''} ➔ ${s.destinationCity || ''}`,
+                path: '/admin/shipments',
+                icon: Box,
+                iconColor: 'text-emerald-600 bg-emerald-50',
+                keywords: []
+              })
+            )
+          }
+          setLiveResults(mapped)
+        })
+        .catch(() => {})
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [trimmedQuery])
+
+  const filteredNav = PLATFORM_SEARCH_DATABASE.filter((item) => {
     if (!trimmedQuery) return false
     const matchTitle = item.title.toLowerCase().includes(trimmedQuery)
     const matchDesc = item.desc.toLowerCase().includes(trimmedQuery)
@@ -295,6 +203,7 @@ export default function AdminHeader({
     const matchKeywords = item.keywords.some((kw) => kw.toLowerCase().includes(trimmedQuery))
     return matchTitle || matchDesc || matchCategory || matchKeywords
   })
+  const filteredResults = [...filteredNav, ...(trimmedQuery ? liveResults : [])]
 
   // Group filtered results by category
   const groupedResults = filteredResults.reduce((acc, item) => {
@@ -309,7 +218,7 @@ export default function AdminHeader({
   }
 
   return (
-    <header className="flex items-center justify-between gap-6 bg-white px-8 py-3.5 border-b border-gray-100 font-almarai sticky top-0 z-30" dir="rtl">
+    <header className="flex items-center justify-between gap-4 sm:gap-6 bg-white pr-16 pl-4 sm:pr-16 lg:px-8 py-3.5 border-b border-gray-100 font-almarai sticky top-0 z-30" dir="rtl">
       
       {/* 1. Right Side in RTL: Interactive Search Bar with Live Command Dropdown */}
       <div ref={searchWrapperRef} className="relative w-full max-w-md">

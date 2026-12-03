@@ -10,80 +10,11 @@ import {
   FileText,
   DollarSign,
   AlertTriangle,
-  Clock,
   Trash2,
   Settings,
   ChevronLeft,
   UserCheck
 } from 'lucide-react'
-
-export const initialNotifications = [
-  {
-    id: 'notif-1',
-    category: 'shipments',
-    title: 'صدور الفسح الجمركي للشحنة',
-    message: 'تم إصدار الفسح الجمركي النهائي للشحنة رقم SHN-2026-884 في ميناء الملك عبدالعزيز بالدمام وجاهزة للتحميل.',
-    time: 'منذ 15 دقيقة',
-    date: 'اليوم، 09:45 م',
-    unread: true,
-    icon: Ship,
-    iconBg: 'bg-[#E6F9F0]',
-    iconColor: 'text-[#009F65]',
-    link: '/dashboard/shipments'
-  },
-  {
-    id: 'notif-2',
-    category: 'rfq',
-    title: 'عرض سعر جديد للمناقصة RFQ-884',
-    message: 'قدمت شركة الأفق للشحن الدولي عرض سعر جديد بقيمة $3,450 لشحن 4 حاويات 40 قدم من جبل علي إلى الرياض.',
-    time: 'منذ ساعة',
-    date: 'اليوم، 08:30 م',
-    unread: true,
-    icon: FileText,
-    iconBg: 'bg-[#EBF5FE]',
-    iconColor: 'text-[#0284C7]',
-    link: '/dashboard/rfq'
-  },
-  {
-    id: 'notif-3',
-    category: 'payments',
-    title: 'تأكيد استلام دفعة مالية',
-    message: 'تم تأكيد تحويل الدفعة المالية بقيمة $12,500 بنجاح عبر سداد للبوليصة INV-2026-441.',
-    time: 'منذ 3 ساعات',
-    date: 'اليوم، 06:15 م',
-    unread: true,
-    icon: DollarSign,
-    iconBg: 'bg-[#FFF3EA]',
-    iconColor: 'text-[#FB8731]',
-    link: '/dashboard/payments'
-  },
-  {
-    id: 'notif-4',
-    category: 'shipments',
-    title: 'تنبيه: تحديث موعد وصول السفينة',
-    message: 'تحديث موعد رسو السفينة MSC OSCAR في ميناء جدة الإسلامي - الموعد المتوقع الجديد غداً الساعة 10:00 صباحاً.',
-    time: 'منذ 6 ساعات',
-    date: 'اليوم، 03:00 م',
-    unread: false,
-    icon: Clock,
-    iconBg: 'bg-[#F0FDF4]',
-    iconColor: 'text-[#009F65]',
-    link: '/dashboard/shipments'
-  },
-  {
-    id: 'notif-5',
-    category: 'alerts',
-    title: 'ملاحظة جمركية: مطلوب تفويض إلكتروني',
-    message: 'يرجى تجديد التفويض الإلكتروني المعتمد عبر منصة فسح لإتمام إجراءات شحنة الأجهزة الكهربائية.',
-    time: 'منذ يوم',
-    date: 'أمس، 11:20 ص',
-    unread: false,
-    icon: AlertTriangle,
-    iconBg: 'bg-[#FEF3C7]',
-    iconColor: 'text-[#D97706]',
-    link: '/dashboard/documents'
-  }
-]
 
 export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
   const navigate = useNavigate()

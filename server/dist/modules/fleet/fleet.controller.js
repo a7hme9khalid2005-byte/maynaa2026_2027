@@ -38,7 +38,7 @@ class FleetController {
                 speed: Number.isFinite(spd) && spd >= 0 ? spd : 0,
                 temperature: temp !== undefined && Number.isFinite(temp) ? temp : undefined,
             }, req.user);
-            // بث التحديث عبر الـ WebSockets فوراً لخريطة الأدمن
+            // بث التحديث عبر الـ WebSockets لغرف الإدارة والمزود المعني فقط
             socket_service_js_1.SocketService.broadcastLocation({
                 truckId: truck.id,
                 fleetCode: truck.fleetCode,
@@ -46,6 +46,7 @@ class FleetController {
                 longitude: truck.lastLongitude,
                 speed: truck.lastSpeed,
                 temperature: truck.lastTemperature,
+                providerId: truck.providerId,
             });
             return (0, response_util_js_1.sendSuccess)(res, truck, 'تم تحديث إحداثيات الشاحنة بنجاح');
         }

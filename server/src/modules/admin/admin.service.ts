@@ -141,10 +141,20 @@ export class AdminService {
     return { shipments, trucks, users }
   }
 
-  // 4. استرجاع كافة المستخدمين المسجلين في المنصة من قاعدة البيانات
+  // 4. استرجاع كافة المستخدمين المسجلين في المنصة من قاعدة البيانات (دون كلمة المرور)
   static async getUsers() {
     return prisma.user.findMany({
-      include: {
+      select: {
+        id: true,
+        email: true,
+        phone: true,
+        fullName: true,
+        role: true,
+        status: true,
+        avatarUrl: true,
+        trialEndsAt: true,
+        createdAt: true,
+        updatedAt: true,
         companyProfile: true,
       },
       orderBy: { createdAt: 'desc' },
@@ -156,7 +166,19 @@ export class AdminService {
     return prisma.user.update({
       where: { id: userId },
       data: { status: status as any },
-      include: { companyProfile: true },
+      select: {
+        id: true,
+        email: true,
+        phone: true,
+        fullName: true,
+        role: true,
+        status: true,
+        avatarUrl: true,
+        trialEndsAt: true,
+        createdAt: true,
+        updatedAt: true,
+        companyProfile: true,
+      },
     })
   }
 

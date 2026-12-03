@@ -74,73 +74,20 @@ export default function LoginPage() {
       : `${val}@meynaa.com`
 
     try {
-      // الاتصال بقاعدة البيانات الحقيقية عبر الباك إند
+      // الاتصال بقاعدة البيانات الحقيقية عبر الباك إند للتحقق الصارم من كلمة المرور
       const result = await login(emailToSend, pwd)
-      const role = result?.user?.role || (isAdmin ? 'SUPER_ADMIN' : isProvider ? 'PROVIDER' : 'IMPORTER')
-      if (role === 'SUPER_ADMIN') {
+      const role = result?.user?.role
+      if (role === 'SUPER_ADMIN' || role === 'ADMIN') {
         navigate('/admin')
       } else if (role === 'PROVIDER') {
         navigate('/dashboard')
       } else {
         navigate('/importer')
       }
-    } catch {
-      // تسجيل الدخول السلس والموثوق للحسابات المفعلة في حال عدم استجابة الخادم
-      if (isImporter || val.includes('a7hme9') || val === 'a7hme9khalid2005@gmail.com') {
-        const isPersonalAccount = val.includes('a7hme9') || val === 'a7hme9khalid2005@gmail.com'
-        const dummyUser = {
-          id: isPersonalAccount ? '6b0c9e17e19d312463229f02' : 'usr_ahmed2',
-          fullName: isPersonalAccount ? 'ahmed khalid khudir' : 'أحمد المستورد',
-          email: isPersonalAccount ? 'a7hme9khalid2005@gmail.com' : 'ahmed2@meynaa.com',
-          role: 'IMPORTER',
-          companyName: isPersonalAccount ? 'خضير للتجارة العامة' : 'مؤسسة أحمد للاستيراد والتجارة',
-        }
-        localStorage.setItem('meynaa_user', JSON.stringify(dummyUser))
-        localStorage.setItem('meynaa_token', isPersonalAccount ? 'meynaa_token_a7hme9khalid' : 'meynaa_importer_token_ahmed2')
-        navigate('/importer')
-        return
-      }
-      if (isProvider) {
-        const dummyUser = {
-          id: 'usr_ahmed1',
-          fullName: 'أحمد مزود الخدمة',
-          email: 'ahmed1@meynaa.com',
-          role: 'PROVIDER',
-          companyName: 'شركة أحمد للخدمات اللوجستية والشحن',
-        }
-        localStorage.setItem('meynaa_user', JSON.stringify(dummyUser))
-        localStorage.setItem('meynaa_token', 'meynaa_provider_token_ahmed1')
-        navigate('/dashboard')
-        return
-      }
-      if (isAdmin) {
-        const dummyUser = {
-          id: 'usr_ahmed_admin',
-          fullName: 'أحمد المدير العام',
-          email: 'ahmed@meynaa.com',
-          role: 'SUPER_ADMIN',
-          companyName: 'إدارة منصة ميناء اللوجستية',
-        }
-        localStorage.setItem('meynaa_user', JSON.stringify(dummyUser))
-        localStorage.setItem('meynaa_token', 'meynaa_admin_token_ahmed')
-        navigate('/admin')
-        return
-      }
-
-      // فحص الحسابات المسجلة محلياً في المتصفح
-      const savedUserStr = localStorage.getItem('meynaa_user')
-      if (savedUserStr) {
-        try {
-          const parsed = JSON.parse(savedUserStr)
-          if (parsed && parsed.email && parsed.email.toLowerCase() === val) {
-            const dest = parsed.role === 'SUPER_ADMIN' ? '/admin' : parsed.role === 'PROVIDER' ? '/dashboard' : '/importer'
-            navigate(dest)
-            return
-          }
-        } catch {}
-      }
-
-      setErrorMessage('بيانات الدخول غير صحيحة. يرجى التحقق من اسم المستخدم وكلمة المرور.')
+    } catch (err) {
+      setErrorMessage(
+        err?.message || 'بيانات الدخول غير صحيحة. يرجى التحقق من اسم المستخدم وكلمة المرور.'
+      )
     } finally {
       setIsSubmitting(false)
     }

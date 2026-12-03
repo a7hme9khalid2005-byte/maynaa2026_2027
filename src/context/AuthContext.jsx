@@ -18,12 +18,18 @@ export function AuthProvider({ children }) {
           const res = await authService.getProfile()
           if (res?.data) {
             setUser(res.data)
+            setToken(storedToken)
             localStorage.setItem('meynaa_user', JSON.stringify(res.data))
           }
-        } catch {
-          // إذا كان التوكن منتهي الصلاحية، لا نحذف المستخدم التجريبي حتى لا تتعطل الواجهة
-          console.log('ملاحظة: استخدام بيانات الجلسة الحالية')
+        } catch (err) {
+          if (err?.status === 401 || err?.status === 403) {
+            authService.logout()
+            setUser(null)
+            setToken(null)
+          }
         }
+      } else {
+        setUser(null)
       }
       setIsLoading(false)
     }
@@ -41,8 +47,10 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     const res = await authService.login(email, password)
     if (res?.data?.user) {
+      const accessToken =
+        res.data.accessToken || res.data.token?.accessToken || localStorage.getItem('meynaa_token') || null
       setUser(res.data.user)
-      setToken(res.data.accessToken)
+      setToken(accessToken)
       return res.data
     }
     return res
@@ -51,8 +59,10 @@ export function AuthProvider({ children }) {
   const register = async (userData) => {
     const res = await authService.register(userData)
     if (res?.data?.user) {
+      const accessToken =
+        res.data.accessToken || res.data.token?.accessToken || localStorage.getItem('meynaa_token') || null
       setUser(res.data.user)
-      setToken(res.data.accessToken)
+      setToken(accessToken)
       return res.data
     }
     return res
@@ -66,14 +76,15 @@ export function AuthProvider({ children }) {
 
   const value = {
     user,
-    role: user?.role || 'IMPORTER',
+    role: user?.role || null,
     token,
-    isAuthenticated: !!token || !!user,
+    isAuthenticated: !!token && !!user,
     isLoading,
     login,
     register,
     logout,
     setUser,
+    setToken,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

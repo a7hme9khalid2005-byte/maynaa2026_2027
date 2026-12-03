@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendOtpEmail = sendOtpEmail;
+exports.sendPasswordResetOtpEmail = sendPasswordResetOtpEmail;
 const nodemailer_1 = __importDefault(require("nodemailer"));
 const env_js_1 = require("../config/env.js");
 const logger_util_js_1 = require("./logger.util.js");
@@ -44,9 +45,10 @@ function createTransporter() {
         socketTimeout: 8000,
     });
 }
-async function sendOtpEmail(toEmail, otpCode, fullName) {
+async function sendStyledOtpEmail({ toEmail, otpCode, fullName, subject, description, }) {
     const safeName = escapeHtml(sanitizeText(fullName || 'عميلنا العزيز', 80) || 'عميلنا العزيز');
     const safeOtp = escapeHtml(sanitizeText(otpCode, 10));
+    const safeDesc = escapeHtml(description);
     const supportEmail = escapeHtml(env_js_1.ENV.SMTP_USER || 'support@meynaa.com');
     const htmlContent = `
     <!DOCTYPE html>
@@ -77,9 +79,7 @@ async function sendOtpEmail(toEmail, otpCode, fullName) {
         </div>
         <div class="content">
           <div class="greeting">مرحباً بك، ${safeName}</div>
-          <p class="desc">
-            شكراً لانضمامك إلى منصة ميناء اللوجستية. لتأكيد وتفعيل حسابك والبدء في إدارة عمليات الشحن والاستيراد، يرجى إدخال رمز التحقق التالي:
-          </p>
+          <p class="desc">${safeDesc}</p>
 
           <div class="otp-box">
             <div class="otp-code">${safeOtp}</div>
@@ -105,7 +105,7 @@ async function sendOtpEmail(toEmail, otpCode, fullName) {
             const info = await transporter.sendMail({
                 from: `"منصة ميناء اللوجستية" <${env_js_1.ENV.SMTP_USER}>`,
                 to: toEmail,
-                subject: 'رمز التحقق لتفعيل حسابك في منصة ميناء',
+                subject,
                 html: htmlContent,
             });
             logger_util_js_1.logger.info(`OTP Email sent via SMTP to ${toEmail} | MessageId: ${info.messageId}`);
@@ -127,7 +127,7 @@ async function sendOtpEmail(toEmail, otpCode, fullName) {
                 body: JSON.stringify({
                     from: 'Meynaa Logistics <onboarding@resend.dev>',
                     to: [toEmail],
-                    subject: 'رمز التحقق لتفعيل حسابك في منصة ميناء',
+                    subject,
                     html: htmlContent,
                 }),
             });
@@ -143,4 +143,22 @@ async function sendOtpEmail(toEmail, otpCode, fullName) {
         }
     }
     throw new Error('تعذر إرسال البريد الإلكتروني، يرجى التحقق من إعدادات مزود البريد');
+}
+async function sendOtpEmail(toEmail, otpCode, fullName) {
+    return sendStyledOtpEmail({
+        toEmail,
+        otpCode,
+        fullName,
+        subject: 'رمز التحقق لتفعيل حسابك في منصة ميناء',
+        description: 'شكراً لانضمامك إلى منصة ميناء اللوجستية. لتأكيد وتفعيل حسابك والبدء في إدارة عمليات الشحن والاستيراد، يرجى إدخال رمز التحقق التالي:',
+    });
+}
+async function sendPasswordResetOtpEmail(toEmail, otpCode, fullName) {
+    return sendStyledOtpEmail({
+        toEmail,
+        otpCode,
+        fullName,
+        subject: 'رمز استعادة كلمة المرور — منصة ميناء اللوجستية',
+        description: 'تلقينا طلباً لإعادة تعيين كلمة المرور الخاصة بحسابك في منصة ميناء اللوجستية. إذا كنت أنت صاحب الطلب، يرجى إدخال رمز التحقق التالي لإتمام تعيين كلمة المرور الجديدة:',
+    });
 }

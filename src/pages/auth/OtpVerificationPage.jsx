@@ -132,64 +132,48 @@ export default function OtpVerificationPage() {
         sessionStorage.removeItem(`meynaa_otp_${userEmail}`)
       } catch {}
 
-      // 2. إنشاء وتخزين الحساب الجديد في قاعدة بيانات Supabase PostgreSQL
+      // 2. إنشاء وتخزين الحساب الجديد في قاعدة بيانات MongoDB
       const registrationPayload = {
         fullName: fullName || 'العميل العزيز',
         email: userEmail.toLowerCase().trim(),
-        phone: location.state?.phone || ('+9665' + Math.floor(10000000 + Math.random() * 90000000)),
-        password: location.state?.password || '123456',
+        phone: location.state?.phone || '',
+        password: location.state?.password || '',
         role: accountType === 'provider' ? 'PROVIDER' : 'IMPORTER',
         companyName: location.state?.companyName || (accountType === 'provider' ? 'شركة شحن ونقل' : 'مؤسسة تجارية'),
-        crNumber: location.state?.crNumber || ('1010' + Math.floor(100000 + Math.random() * 900000)),
+        crNumber: location.state?.crNumber || '',
         companyAddress: location.state?.companyAddress || '',
         businessType: location.state?.businessType || 'تجارة واستيراد'
       }
 
-      let userToStore = null
-      try {
-        const regRes = await authService.register(registrationPayload)
-        const token = regRes?.data?.token?.accessToken || regRes?.data?.accessToken || regRes?.token?.accessToken
-        const refreshToken = regRes?.data?.token?.refreshToken || regRes?.data?.refreshToken || regRes?.token?.refreshToken
-        if (token) {
-          localStorage.setItem('meynaa_token', token)
-          if (refreshToken) localStorage.setItem('meynaa_refresh_token', refreshToken)
-        }
-        userToStore = regRes?.data?.user || regRes?.user || regRes?.data
-      } catch (regErr) {
-        console.warn('Registration note:', regErr.message)
-        try {
-          const loginRes = await authService.login(registrationPayload.email, registrationPayload.password)
-          userToStore = loginRes?.data?.user || loginRes?.user
-        } catch (loginErr) {
-          console.warn('Login attempt note:', loginErr.message)
-        }
+      if (!registrationPayload.password || registrationPayload.password.length < 6) {
+        throw new Error('كلمة المرور غير مكتملة، يرجى العودة وإكمال بيانات التسجيل')
       }
 
-      // ضمان حفظ كافة بيانات ملف العميل المسجلة حديثاً في الذاكرة المحلية والـ Context
-      const activeUserData = {
-        ...(userToStore || {}),
-        fullName: registrationPayload.fullName,
-        email: registrationPayload.email,
-        phone: registrationPayload.phone,
-        role: registrationPayload.role,
-        companyName: registrationPayload.companyName,
-        companyAddress: registrationPayload.companyAddress,
-        crNumber: registrationPayload.crNumber,
-        businessType: registrationPayload.businessType,
-        status: 'ACTIVE'
+      const regRes = await authService.register(registrationPayload)
+      const accessToken =
+        regRes?.data?.token?.accessToken || regRes?.data?.accessToken || regRes?.token?.accessToken
+      const refreshToken =
+        regRes?.data?.token?.refreshToken || regRes?.data?.refreshToken || regRes?.token?.refreshToken
+      const registeredUser = regRes?.data?.user || regRes?.user
+
+      if (!accessToken || !registeredUser) {
+        throw new Error(regRes?.message || 'تعذر إكمال إنشاء الحساب في قاعدة البيانات، يرجى المحاولة مجدداً')
       }
-      localStorage.setItem('meynaa_user', JSON.stringify(activeUserData))
-      if (setUser) setUser(activeUserData)
+
+      localStorage.setItem('meynaa_token', accessToken)
+      if (refreshToken) localStorage.setItem('meynaa_refresh_token', refreshToken)
+      localStorage.setItem('meynaa_user', JSON.stringify(registeredUser))
+      if (setUser) setUser(registeredUser)
 
       // إشعار التطبيق بتحديث الجلسة
       window.dispatchEvent(new Event('storage'))
 
       setIsSuccess(true)
       setTimeout(() => {
-        if (accountType === 'importer') {
-          navigate('/importer')
-        } else {
+        if (registeredUser.role === 'PROVIDER' || accountType === 'provider') {
           navigate('/dashboard')
+        } else {
+          navigate('/importer')
         }
       }, 1200)
     } catch (err) {

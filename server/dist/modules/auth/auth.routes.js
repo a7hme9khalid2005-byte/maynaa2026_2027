@@ -11,6 +11,7 @@ router.post('/login', (0, validation_middleware_js_1.validate)(auth_validation_j
 router.post('/send-otp', auth_controller_js_1.AuthController.sendOtp);
 router.post('/verify-otp', (0, validation_middleware_js_1.validate)(auth_validation_js_1.VerifyOtpSchema), auth_controller_js_1.AuthController.verifyOtp);
 router.post('/forgot-password', (0, validation_middleware_js_1.validate)(auth_validation_js_1.ForgotPasswordSchema), auth_controller_js_1.AuthController.forgotPassword);
+router.post('/reset-password', (0, validation_middleware_js_1.validate)(auth_validation_js_1.ResetPasswordSchema), auth_controller_js_1.AuthController.resetPassword);
 router.get('/me', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthController.me);
 router.get('/profile', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthController.me);
 router.put('/profile', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthController.updateProfile);

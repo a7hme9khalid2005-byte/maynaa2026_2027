@@ -6,6 +6,7 @@ import {
   LoginSchema,
   VerifyOtpSchema,
   ForgotPasswordSchema,
+  ResetPasswordSchema,
 } from './auth.validation.js'
 import { authenticate } from '../../middlewares/auth.middleware.js'
 
@@ -16,6 +17,7 @@ router.post('/login', validate(LoginSchema), AuthController.login)
 router.post('/send-otp', AuthController.sendOtp)
 router.post('/verify-otp', validate(VerifyOtpSchema), AuthController.verifyOtp)
 router.post('/forgot-password', validate(ForgotPasswordSchema), AuthController.forgotPassword)
+router.post('/reset-password', validate(ResetPasswordSchema), AuthController.resetPassword)
 router.get('/me', authenticate, AuthController.me)
 router.get('/profile', authenticate, AuthController.me)
 router.put('/profile', authenticate, AuthController.updateProfile)

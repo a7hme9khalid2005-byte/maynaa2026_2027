@@ -24,3 +24,9 @@ export const VerifyOtpSchema = z.object({
 export const ForgotPasswordSchema = z.object({
   email: z.string().email('يرجى إدخال بريد إلكتروني صالح'),
 })
+
+export const ResetPasswordSchema = z.object({
+  email: z.string().email('يرجى إدخال بريد إلكتروني صالح'),
+  otpCode: z.string().regex(/^\d{6}$/, 'رمز التحقق يجب أن يتكون من 6 أرقام'),
+  newPassword: z.string().min(6, 'كلمة المرور الجديدة يجب أن لا تقل عن 6 أحرف'),
+})

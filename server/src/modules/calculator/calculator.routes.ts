@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { CalculatorController } from './calculator.controller.js'
 import { authenticate, optionalAuthenticate } from '../../middlewares/auth.middleware.js'
+import { requireRole } from '../../middlewares/role.middleware.js'
 
 const router = Router()
 
@@ -14,6 +15,6 @@ router.get('/history', authenticate, CalculatorController.getHistory)
 router.delete('/:id', authenticate, CalculatorController.deleteCalculation)
 
 // Admin route
-router.get('/admin/all', authenticate, CalculatorController.getAllCalculations)
+router.get('/admin/all', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), CalculatorController.getAllCalculations)
 
 export default router

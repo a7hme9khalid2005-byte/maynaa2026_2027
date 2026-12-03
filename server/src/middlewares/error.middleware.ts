@@ -15,7 +15,11 @@ export function errorHandler(
   }
 
   const statusCode = err.status || err.statusCode || 500
-  const message = err.message || 'حدث خطأ داخلي في الخادم'
+  const isDev = process.env.NODE_ENV === 'development'
+  const message =
+    statusCode >= 500 && !isDev
+      ? 'حدث خطأ داخلي في الخادم، يرجى المحاولة لاحقاً'
+      : err.message || 'حدث خطأ داخلي في الخادم'
 
-  return sendError(res, message, statusCode, process.env.NODE_ENV === 'development' ? err.stack : undefined)
+  return sendError(res, message, statusCode, isDev ? err.stack : undefined)
 }

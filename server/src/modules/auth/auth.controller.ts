@@ -1,12 +1,89 @@
 import { Request, Response } from 'express'
 import crypto from 'crypto'
+import bcrypt from 'bcryptjs'
 import { AuthService } from './auth.service.js'
 import { sendSuccess, sendError } from '../../utils/response.util.js'
 import { AuthRequest } from '../../middlewares/auth.middleware.js'
-import { sendOtpEmail } from '../../utils/mail.util.js'
+import { sendOtpEmail, sendPasswordResetOtpEmail } from '../../utils/mail.util.js'
 import { prisma } from '../../config/prisma.js'
 
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/
+
+async function issueOtpRecord(normalizedEmail: string) {
+  const recentCount = await prisma.otpCode.count({
+    where: {
+      email: normalizedEmail,
+      createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) },
+    },
+  })
+  if (recentCount >= 3) {
+    return { rateLimited: true as const }
+  }
+
+  const otpCode = String(crypto.randomInt(100000, 1000000))
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
+
+  await prisma.otpCode.updateMany({
+    where: { email: normalizedEmail, used: false },
+    data: { used: true },
+  })
+
+  await prisma.otpCode.create({
+    data: {
+      email: normalizedEmail,
+      code: otpCode,
+      expiresAt,
+    },
+  })
+
+  return { rateLimited: false as const, otpCode, expiresAt }
+}
+
+async function verifyAndConsumeOtpRecord(targetEmail: string, code: string) {
+  const record = await prisma.otpCode.findFirst({
+    where: {
+      email: targetEmail,
+      used: false,
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: 'desc' },
+  })
+
+  if (!record) {
+    return { ok: false as const, status: 400, message: 'رمز التحقق غير صحيح أو انتهت صلاحيته، يرجى إعادة الإرسال' }
+  }
+
+  if (record.attempts >= 5) {
+    await prisma.otpCode.update({
+      where: { id: record.id },
+      data: { used: true },
+    })
+    return { ok: false as const, status: 429, message: 'تم تجاوز الحد الأقصى للمحاولات الخاطئة، يرجى طلب رمز جديد' }
+  }
+
+  const expectedBuf = Buffer.from(record.code, 'utf8')
+  const actualBuf = Buffer.from(code, 'utf8')
+  const isMatch = expectedBuf.length === actualBuf.length && crypto.timingSafeEqual(expectedBuf, actualBuf)
+
+  if (!isMatch) {
+    await prisma.otpCode.update({
+      where: { id: record.id },
+      data: { attempts: { increment: 1 } },
+    })
+    return { ok: false as const, status: 400, message: 'رمز التحقق غير صحيح، يرجى التأكد من الرمز المرسل إلى بريدك' }
+  }
+
+  const consumed = await prisma.otpCode.updateMany({
+    where: { id: record.id, used: false },
+    data: { used: true },
+  })
+
+  if (consumed.count !== 1) {
+    return { ok: false as const, status: 400, message: 'تم استخدام رمز التحقق مسبقاً، يرجى طلب رمز جديد' }
+  }
+
+  return { ok: true as const }
+}
 
 export class AuthController {
   static async register(req: Request, res: Response) {
@@ -38,40 +115,16 @@ export class AuthController {
         return sendError(res, 'البريد الإلكتروني غير صحيح', 400)
       }
 
-      // تحديد معدل إرسال الرموز لنفس البريد الإلكتروني
-      const recentCount = await prisma.otpCode.count({
-        where: {
-          email: normalizedEmail,
-          createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) },
-        },
-      })
-      if (recentCount >= 3) {
+      const issued = await issueOtpRecord(normalizedEmail)
+      if (issued.rateLimited) {
         return sendError(res, 'تم تجاوز الحد المسموح لطلبات رمز التحقق، يرجى الانتظار قليلاً', 429)
       }
 
-      // توليد رمز تحقق آمن تشفيرياً من 6 أرقام
-      const otpCode = String(crypto.randomInt(100000, 1000000))
-      const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
-
-      // إبطال الرموز السابقة غير المستخدمة وحفظ الرمز الجديد في MongoDB
-      await prisma.otpCode.updateMany({
-        where: { email: normalizedEmail, used: false },
-        data: { used: true },
-      })
-
-      await prisma.otpCode.create({
-        data: {
-          email: normalizedEmail,
-          code: otpCode,
-          expiresAt,
-        },
-      })
-
-      await sendOtpEmail(normalizedEmail, otpCode, fullName)
+      await sendOtpEmail(normalizedEmail, issued.otpCode, fullName)
 
       return sendSuccess(
         res,
-        { email: normalizedEmail, sent: true, expiresAt: expiresAt.getTime() },
+        { email: normalizedEmail, sent: true, expiresAt: issued.expiresAt.getTime() },
         `تم إرسال رمز التحقق بنجاح إلى (${normalizedEmail})`
       )
     } catch {
@@ -90,56 +143,87 @@ export class AuthController {
         return sendError(res, 'بيانات التحقق غير صالحة', 400)
       }
 
-      const record = await prisma.otpCode.findFirst({
-        where: {
-          email: targetEmail,
-          used: false,
-          expiresAt: { gt: new Date() },
-        },
-        orderBy: { createdAt: 'desc' },
-      })
-
-      if (!record) {
-        return sendError(res, 'رمز التحقق غير صحيح أو انتهت صلاحيته، يرجى إعادة الإرسال', 400)
+      const verification = await verifyAndConsumeOtpRecord(targetEmail, code)
+      if (!verification.ok) {
+        return sendError(res, verification.message, verification.status)
       }
 
-      if (record.attempts >= 5) {
-        await prisma.otpCode.update({
-          where: { id: record.id },
-          data: { used: true },
-        })
-        return sendError(res, 'تم تجاوز الحد الأقصى للمحاولات الخاطئة، يرجى طلب رمز جديد', 429)
-      }
-
-      const expectedBuf = Buffer.from(record.code, 'utf8')
-      const actualBuf = Buffer.from(code, 'utf8')
-      const isMatch = expectedBuf.length === actualBuf.length && crypto.timingSafeEqual(expectedBuf, actualBuf)
-
-      if (isMatch) {
-        await prisma.otpCode.update({
-          where: { id: record.id },
-          data: { used: true },
-        })
-        return sendSuccess(res, { verified: true }, 'تم التحقق من الرمز بنجاح وتفعيل الحساب')
-      }
-
-      await prisma.otpCode.update({
-        where: { id: record.id },
-        data: { attempts: { increment: 1 } },
-      })
-
-      return sendError(res, 'رمز التحقق غير صحيح، يرجى التأكد من الرمز المرسل إلى بريدك', 400)
+      return sendSuccess(res, { verified: true }, 'تم التحقق من الرمز بنجاح وتفعيل الحساب')
     } catch {
       return sendError(res, 'حدث خطأ أثناء التحقق من الرمز', 500)
     }
   }
 
   static async forgotPassword(req: Request, res: Response) {
-    return sendSuccess(
-      res,
-      null,
-      'تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني'
-    )
+    try {
+      const normalizedEmail = String(req.body?.email || '').toLowerCase().trim()
+      if (!EMAIL_REGEX.test(normalizedEmail)) {
+        return sendError(res, 'يرجى إدخال بريد إلكتروني صالح', 400)
+      }
+
+      const user = await prisma.user.findUnique({ where: { email: normalizedEmail } })
+      if (user && user.status !== 'BLOCKED' && user.status !== 'SUSPENDED') {
+        const issued = await issueOtpRecord(normalizedEmail)
+        if (issued.rateLimited) {
+          return sendError(res, 'تم تجاوز الحد المسموح لطلبات استعادة كلمة المرور، يرجى الانتظار قليلاً', 429)
+        }
+        await sendPasswordResetOtpEmail(normalizedEmail, issued.otpCode, user.fullName)
+      }
+
+      return sendSuccess(
+        res,
+        { email: normalizedEmail },
+        'إذا كان البريد الإلكتروني مسجلاً لدينا، فسيصلك رمز استعادة كلمة المرور خلال لحظات'
+      )
+    } catch {
+      return sendError(res, 'حدث خطأ أثناء معالجة طلب استعادة كلمة المرور', 500)
+    }
+  }
+
+  static async resetPassword(req: Request, res: Response) {
+    try {
+      const normalizedEmail = String(req.body?.email || '').toLowerCase().trim()
+      const code = String(req.body?.otpCode || '').trim()
+      const newPassword = String(req.body?.newPassword || '')
+
+      if (!EMAIL_REGEX.test(normalizedEmail) || !/^\d{6}$/.test(code) || newPassword.length < 6) {
+        return sendError(res, 'بيانات إعادة تعيين كلمة المرور غير صالحة', 400)
+      }
+
+      const verification = await verifyAndConsumeOtpRecord(normalizedEmail, code)
+      if (!verification.ok) {
+        return sendError(res, verification.message, verification.status)
+      }
+
+      const user = await prisma.user.findUnique({ where: { email: normalizedEmail } })
+      if (!user) {
+        return sendError(res, 'بيانات الحساب غير متاحة', 404)
+      }
+
+      const salt = await bcrypt.genSalt(10)
+      const passwordHash = await bcrypt.hash(newPassword, salt)
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash },
+      })
+
+      // إنهاء الجلسات الأخرى وإثبات العملية في سجل التدقيق
+      await prisma.userSession.deleteMany({ where: { userId: user.id } }).catch(() => {})
+      await prisma.activityLog
+        .create({
+          data: {
+            userId: user.id,
+            action: 'PASSWORD_RESET',
+            details: `تمت إعادة تعيين كلمة المرور عبر رمز التحقق للبريد: ${normalizedEmail}`,
+          },
+        })
+        .catch(() => {})
+
+      return sendSuccess(res, { reset: true }, 'تم تحديث كلمة المرور بنجاح، يمكنك الآن تسجيل الدخول')
+    } catch {
+      return sendError(res, 'حدث خطأ أثناء إعادة تعيين كلمة المرور', 500)
+    }
   }
 
   static async me(req: AuthRequest, res: Response) {

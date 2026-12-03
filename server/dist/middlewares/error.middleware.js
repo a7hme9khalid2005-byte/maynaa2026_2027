@@ -9,6 +9,9 @@ function errorHandler(err, _req, res, _next) {
         return (0, response_util_js_1.sendError)(res, `خطأ في رفع الملف: ${err.message}`, 400);
     }
     const statusCode = err.status || err.statusCode || 500;
-    const message = err.message || 'حدث خطأ داخلي في الخادم';
-    return (0, response_util_js_1.sendError)(res, message, statusCode, process.env.NODE_ENV === 'development' ? err.stack : undefined);
+    const isDev = process.env.NODE_ENV === 'development';
+    const message = statusCode >= 500 && !isDev
+        ? 'حدث خطأ داخلي في الخادم، يرجى المحاولة لاحقاً'
+        : err.message || 'حدث خطأ داخلي في الخادم';
+    return (0, response_util_js_1.sendError)(res, message, statusCode, isDev ? err.stack : undefined);
 }

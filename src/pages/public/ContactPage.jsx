@@ -49,7 +49,7 @@ export default function ContactPage() {
                 تواصل معنا
               </h1>
               <p className="text-sm md:text-base lg:text-lg text-white/95 leading-relaxed font-normal drop-shadow-sm max-w-md">
-                نحن هنا لمساعدتك لتقديم أي إستفسار أو طلب خدمة
+                نحن هنا لمساعدتك لتقديم أي استفسار أو طلب خدمة
               </p>
 
               {/* 3 Circular Highlights in a Row matching XD */}
@@ -60,7 +60,7 @@ export default function ContactPage() {
                     <Clock className="w-5 h-5 stroke-[2]" />
                   </div>
                   <span className="text-[11px] text-white/90 font-medium leading-tight">
-                    رد سريع على استفسارتك
+                    رد سريع على استفساراتك
                   </span>
                 </div>
 
@@ -140,7 +140,7 @@ export default function ContactPage() {
             <div className="lg:col-span-7 min-w-0 w-full bg-[#FFFFFF] border border-gray-200/80 rounded-2xl p-4 sm:p-7 md:p-9 shadow-2xs">
               <div className="text-right mb-6">
                 <h2 className="text-2xl font-bold text-[#011222]">أرسل لنا رسالة</h2>
-                <p className="text-xs text-[#64748B] mt-1">سنقوم بالرد عليك في اقرب وقت ممكن</p>
+                <p className="text-xs text-[#64748B] mt-1">سنقوم بالرد عليك في أقرب وقت ممكن</p>
               </div>
 
               {submitted ? (

@@ -144,7 +144,7 @@ export default function ContactUsModal({ isOpen, onClose }) {
                       required
                       value={formData.fullName}
                       onChange={(e) => handleChange('fullName', e.target.value)}
-                      placeholder="الأسم الكامل"
+                      placeholder="الاسم الكامل"
                       className="w-full bg-[#F1F4F9] border border-transparent focus:border-[#FB8731] rounded-xl px-4 py-2.5 text-xs sm:text-sm text-[#011222] placeholder-gray-400 focus:outline-none transition-all text-right"
                     />
                   </div>
@@ -218,9 +218,9 @@ export default function ContactUsModal({ isOpen, onClose }) {
                     اتصل بنا
                   </h4>
                 </div>
-                <div className="space-y-0.5 text-left text-xs text-[#475569] font-medium" dir="ltr">
-                  <div>+566 50 123 4567 :رقم الهاتف</div>
-                  <div>800 123 45 :الرقم المجاني</div>
+                <div className="space-y-0.5 text-right text-xs text-[#475569] font-medium" dir="rtl">
+                  <div>رقم الهاتف: <span dir="ltr">+966 50 123 4567</span></div>
+                  <div>الرقم المجاني: <span dir="ltr">800 123 45</span></div>
                 </div>
               </div>
 
@@ -234,9 +234,9 @@ export default function ContactUsModal({ isOpen, onClose }) {
                     البريد الإلكتروني
                   </h4>
                 </div>
-                <div className="space-y-0.5 text-left text-xs text-[#475569] font-medium" dir="ltr">
-                  <div>support@meyna.com :دعم العملاء</div>
-                  <div>business@meyna.com :الإستفسارات التجارية</div>
+                <div className="space-y-0.5 text-right text-xs text-[#475569] font-medium" dir="rtl">
+                  <div>دعم العملاء: <span dir="ltr">support@meynaa.com</span></div>
+                  <div>الاستفسارات التجارية: <span dir="ltr">business@meynaa.com</span></div>
                 </div>
               </div>
 
@@ -251,7 +251,7 @@ export default function ContactUsModal({ isOpen, onClose }) {
                   </h4>
                 </div>
                 <div className="text-right text-xs text-[#475569] font-medium mb-2">
-                  المقر الرئيسي : دبي _الإمارات العربية المتحدة
+                  المقر الرئيسي: دبي - الإمارات العربية المتحدة
                 </div>
                 {/* Map Preview Image matching XD */}
                 <div className="w-full h-16 rounded-xl overflow-hidden border border-gray-200/80 shadow-xs relative">

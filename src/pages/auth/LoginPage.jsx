@@ -213,7 +213,7 @@ export default function LoginPage() {
 
             {/* Footer Link */}
             <div className="text-center mt-8 text-xs md:text-sm">
-              <span className="text-[#64748B]">ليس لديك حساب ؟ </span>
+              <span className="text-[#64748B]">ليس لديك حساب؟ </span>
               <Link to="/register" className="text-[#FB8731] font-bold hover:underline">
                 إنشاء حساب جديد
               </Link>
@@ -226,7 +226,7 @@ export default function LoginPage() {
           <div className="bg-[#011222]/85 backdrop-blur-md rounded-3xl p-8 md:p-10 border border-white/10 shadow-2xl space-y-6 text-right">
             <div>
               <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight">
-                مرحباً بك.... مجدداً !
+                مرحباً بك مجدداً!
               </h2>
               <p className="text-white/80 text-sm md:text-base leading-relaxed mt-2.5 max-w-lg">
                 سجل دخولك للوصول إلى حسابك وإدارة شحناتك ومتابعة خدماتك بكل سهولة
@@ -241,16 +241,16 @@ export default function LoginPage() {
                 <span className="text-xs md:text-sm font-bold text-white">خدمة متميزة</span>
               </div>
 
-              {/* Pillar 2: سرعة في الانجاز */}
+              {/* Pillar 2: سرعة في الإنجاز */}
               <div className="flex flex-col items-center text-center space-y-2">
                 <Zap className="w-8 h-8 text-[#FB8731] stroke-[1.8]" />
-                <span className="text-xs md:text-sm font-bold text-white">سرعة في الانجاز</span>
+                <span className="text-xs md:text-sm font-bold text-white">سرعة في الإنجاز</span>
               </div>
 
-              {/* Pillar 3: أمان و موثوقية */}
+              {/* Pillar 3: أمان وموثوقية */}
               <div className="flex flex-col items-center text-center space-y-2">
                 <ShieldCheck className="w-8 h-8 text-[#FB8731] stroke-[1.8]" />
-                <span className="text-xs md:text-sm font-bold text-white">أمان و موثوقية</span>
+                <span className="text-xs md:text-sm font-bold text-white">أمان وموثوقية</span>
               </div>
             </div>
           </div>

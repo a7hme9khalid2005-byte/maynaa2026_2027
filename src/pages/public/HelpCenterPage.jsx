@@ -21,7 +21,7 @@ const faqItems = [
     id: 1,
     category: 'tracking',
     icon: Package,
-    question: 'كيفية تتبع شحنتي ؟',
+    question: 'كيفية تتبع شحنتي؟',
     answer:
       'يمكنك تتبع شحنتك بسهولة عبر إدخال رقم الشحنة أو بوليصة الشحن (B/L) في شريط البحث أو من خلال لوحة التحكم الخاصة بك لمتابعة مسار الشحنة وخطوات الوصول لحظة بلحظة.',
   },
@@ -29,7 +29,7 @@ const faqItems = [
     id: 2,
     category: 'billing',
     icon: Tag,
-    question: 'ما هي رسوم الشحن ؟',
+    question: 'ما هي رسوم الشحن؟',
     answer:
       'تعتمد رسوم الشحن على نوع وسيلة النقل (بحري، جوي، بري)، الوزن والحجم، ومسار الرحلة. تقدم منصة ميناء عروض أسعار تنافسية ومباشرة بدون أي رسوم خفية أو مفاجئة عند الاستلام.',
   },
@@ -37,7 +37,7 @@ const faqItems = [
     id: 3,
     category: 'customs',
     icon: Clock,
-    question: 'كيف أتعامل مع تأخير الشحنة والتفتيش الجمركي ؟',
+    question: 'كيف أتعامل مع تأخير الشحنة والتفتيش الجمركي؟',
     answer:
       'في حال حدوث أي تأخير ناتج عن الأحوال الجوية أو التفتيش الجمركي، يقوم فريق الدعم الفني بميناء بمتابعة الحالة فوراً وتحديث موعد الوصول المتوقع والتنسيق مع الموانئ والناقلين.',
   },
@@ -45,15 +45,15 @@ const faqItems = [
     id: 4,
     category: 'support',
     icon: Headphones,
-    question: 'كيفية التواصل المباشر مع فريق الدعم الفني ؟',
+    question: 'كيفية التواصل المباشر مع فريق الدعم الفني؟',
     answer:
-      'فريق الدعم الفني متاح لخدمتك طوال أيام الأسبوع من خلال نافذة اتصل بنا، أو عبر البريد الإلكتروني support@meyna.com، أو الاتصال المباشر بالرقم المجاني 800 123 45.',
+      'فريق الدعم الفني متاح لخدمتك طوال أيام الأسبوع من خلال نافذة اتصل بنا، أو عبر البريد الإلكتروني support@meynaa.com، أو الاتصال المباشر بالرقم المجاني 800 123 45.',
   },
   {
     id: 5,
     category: 'customs',
     icon: ClipboardList,
-    question: 'ما هي المستندات المطلوبة للتخليص الجمركي ؟',
+    question: 'ما هي المستندات المطلوبة للتخليص الجمركي؟',
     answer:
       'تشمل المستندات الأساسية: الفاتورة التجارية، بوليصة الشحن (B/L)، قائمة التعبئة (Packing List)، وشهادة المنشأ، مع أي تصاريح إضافية حسب نوع البضائع المستوردة.',
   },
@@ -61,7 +61,7 @@ const faqItems = [
     id: 6,
     category: 'billing',
     icon: CreditCard,
-    question: 'ما هي طرق الدفع المعتمدة في منصة ميناء ؟',
+    question: 'ما هي طرق الدفع المعتمدة في منصة ميناء؟',
     answer:
       'نوفر خيارات دفع رقمية آمنة تشمل التحويل البنكي المباشر، بطاقات الائتمان (Visa / Mastercard / مدى)، ونظام الدفع الآجل المعتمد للشركات المرخصة.',
   },
@@ -152,7 +152,7 @@ export default function HelpCenterPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="كيف يمكننا مساعدتك اليوم ؟"
+                  placeholder="كيف يمكننا مساعدتك اليوم؟"
                   className="w-full bg-white border-2 border-[#FB8731] rounded-full py-3 pr-6 pl-14 text-sm font-semibold text-[#011222] placeholder-gray-400 focus:outline-none shadow-xs transition-all text-right"
                 />
                 <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[#011222]">
@@ -216,7 +216,7 @@ export default function HelpCenterPage() {
                 <span className={`text-xs sm:text-sm font-bold transition-colors ${
                   selectedCategory === 'billing' ? 'text-[#FB8731]' : 'text-[#011222] group-hover:text-[#FB8731]'
                 }`}>
-                  الدفع و الفواتير
+                  الدفع والفواتير
                 </span>
               </div>
 
@@ -315,7 +315,7 @@ export default function HelpCenterPage() {
                 onClick={handleContactClick}
                 className="w-full sm:w-auto bg-[#FB8731] hover:bg-[#E06F1B] text-white px-7 py-2.5 rounded-xl font-black text-sm shadow-md shadow-orange-500/20 transition-all cursor-pointer whitespace-nowrap"
               >
-                تواصل معناً
+                تواصل معنا
               </button>
             </div>
 

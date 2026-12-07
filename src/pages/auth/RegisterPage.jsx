@@ -357,7 +357,7 @@ export default function RegisterPage() {
                       required
                       value={formData.companyAddress}
                       onChange={(e) => handleChange('companyAddress', e.target.value)}
-                      placeholder="المدينة، الحي، الشارع، المبنى / المنطقة الصناعية"
+                      placeholder="المدينة، الحي، الشارع"
                       className="w-full bg-white border border-gray-200 focus:border-[#FB8731] rounded-xl pr-9 pl-3.5 py-2.5 text-xs text-[#011222] focus:outline-none transition-colors"
                     />
                     <MapPin className="w-4 h-4 text-gray-400 absolute right-3 top-3 pointer-events-none" />
@@ -704,10 +704,10 @@ export default function RegisterPage() {
             {/* Brand Slogan */}
             <div className="space-y-3">
               <h2 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-snug">
-                بوابتك الى عالم التجارة والشحن الدولي
+                بوابتك إلى عالم التجارة والشحن الدولي
               </h2>
               <p className="text-white/80 text-xs md:text-sm leading-relaxed max-w-sm mx-auto font-normal">
-                أنضم الى ميناء واحصل على تجربة شحن اسهل واسرع واكثر اماناً سواء كنت مستورداً أو مزوداً للخدمة
+                انضم إلى ميناء واحصل على تجربة شحن أسهل وأسرع وأكثر أماناً سواء كنت مستورداً أو مزوداً للخدمة
               </p>
             </div>
 
@@ -719,16 +719,16 @@ export default function RegisterPage() {
                 <span className="text-xs md:text-sm font-bold text-white">خدمة متميزة</span>
               </div>
 
-              {/* Pillar 2: سرعة في الانجاز */}
+              {/* Pillar 2: سرعة في الإنجاز */}
               <div className="flex flex-col items-center text-center space-y-2">
                 <Zap className="w-8 h-8 text-[#FB8731] stroke-[1.8]" />
-                <span className="text-xs md:text-sm font-bold text-white">سرعة في الانجاز</span>
+                <span className="text-xs md:text-sm font-bold text-white">سرعة في الإنجاز</span>
               </div>
 
-              {/* Pillar 3: أمان و موثوقية */}
+              {/* Pillar 3: أمان وموثوقية */}
               <div className="flex flex-col items-center text-center space-y-2">
                 <ShieldCheck className="w-8 h-8 text-[#FB8731] stroke-[1.8]" />
-                <span className="text-xs md:text-sm font-bold text-white">أمان و موثوقية</span>
+                <span className="text-xs md:text-sm font-bold text-white">أمان وموثوقية</span>
               </div>
             </div>
           </div>

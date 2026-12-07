@@ -637,7 +637,7 @@ export default function AdminSupportPage() {
                     rows="6"
                     value={broadcastText}
                     onChange={(e) => setBroadcastText(e.target.value)}
-                    placeholder="اكتب رسالتك هنا......"
+                    placeholder="اكتب رسالتك هنا..."
                     className="w-full bg-white border border-sky-100 rounded-2xl p-4 text-xs text-[#011222] placeholder-gray-400 focus:outline-none focus:border-[#FB8731] focus:ring-2 focus:ring-orange-100 shadow-2xs resize-none"
                   ></textarea>
 

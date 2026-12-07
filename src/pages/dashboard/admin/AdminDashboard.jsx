@@ -152,11 +152,11 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Card 2 (2nd from Right): إجمالي الشحنات النشطة والمتكاملة (Translucent Emerald Green Tint) */}
+            {/* Card 2 (2nd from Right): إجمالي الشحنات النشطة والمكتملة (Translucent Emerald Green Tint) */}
             <div className="bg-[#ECFDF5]/80 backdrop-blur-xs rounded-3xl p-5 border border-[#A7F3D0]/70 hover:border-[#10B981]/50 shadow-[0_2px_12px_rgba(16,185,129,0.04)] hover:shadow-md transition-all flex flex-col justify-between text-right">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <span className="text-[11px] font-black text-[#065F46] leading-snug text-right">
-                  إجمالي الشحنات النشطة والمتكاملة
+                  إجمالي الشحنات النشطة والمكتملة
                 </span>
                 
                 {/* Emerald Hexagon Box */}

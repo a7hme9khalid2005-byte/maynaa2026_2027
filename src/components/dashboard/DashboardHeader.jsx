@@ -5,7 +5,7 @@ export default function DashboardHeader({
   title,
   subtitle,
   icon,
-  searchPlaceholder = '....ابحث',
+  searchPlaceholder = 'ابحث...',
   children,
 }) {
   const { openNotifications, unreadCount } = useNotifications()

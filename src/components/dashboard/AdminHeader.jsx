@@ -97,7 +97,7 @@ const PLATFORM_SEARCH_DATABASE = [
 
 export default function AdminHeader({
   title,
-  searchPlaceholder = '..... البحث في المنصة',
+  searchPlaceholder = 'ابحث في المنصة...',
   onSearch,
   searchValue = '',
   children

@@ -60,7 +60,7 @@ export default function TermsAndConditionsModal({ isOpen, onClose }) {
         {/* Main Title Above Box */}
         <div className="text-right mb-4 pr-2">
           <h2 className="text-2xl sm:text-3xl font-black text-white drop-shadow-md">
-            الشروط و الأحكام
+            الشروط والأحكام
           </h2>
         </div>
 
@@ -185,7 +185,7 @@ export default function TermsAndConditionsModal({ isOpen, onClose }) {
 
             {/* Bottom Card 2 (Left in RTL): شروط الدفع و الأسعار */}
             <div className="bg-white rounded-3xl p-6 shadow-xl border border-gray-200/90 text-right">
-              <h3 className="text-lg font-black text-[#011222] mb-2">شروط الدفع و الأسعار</h3>
+              <h3 className="text-lg font-black text-[#011222] mb-2">شروط الدفع والأسعار</h3>
               <p className="text-xs sm:text-sm text-[#475569] leading-relaxed font-semibold">
                 توضيح كامل لوسائل الدفع المعتمدة، آلية إصدار الفواتير، وسياسات الاسترداد المالي في المنصة.
               </p>
@@ -197,7 +197,7 @@ export default function TermsAndConditionsModal({ isOpen, onClose }) {
             {/* Active Tab: الشروط والاحكام */}
             <div className="flex items-center gap-2">
               <span className="text-[#011222] font-bold text-xs sm:text-sm border-b-2 border-[#FB8731] pb-0.5">
-                الشروط والاحكام
+                الشروط والأحكام
               </span>
             </div>
 

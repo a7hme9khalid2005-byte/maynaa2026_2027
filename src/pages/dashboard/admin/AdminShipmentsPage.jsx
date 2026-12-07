@@ -547,10 +547,10 @@ export default function AdminShipmentsPage() {
               </div>
             </div>
 
-            {/* Card 3 (3rd from Right): شحنة متكاملة (Translucent Emerald Green Tint) */}
+            {/* Card 3 (3rd from Right): شحنة مكتملة (Translucent Emerald Green Tint) */}
             <div className="bg-[#ECFDF5]/80 backdrop-blur-xs rounded-3xl p-5 border border-[#A7F3D0]/70 hover:border-[#009F65]/50 shadow-[0_2px_12px_rgba(0,159,101,0.04)] hover:shadow-md transition-all flex items-center justify-between text-right">
               <div>
-                <span className="text-xs font-bold text-[#047857] block mb-1">شحنة متكاملة</span>
+                <span className="text-xs font-bold text-[#047857] block mb-1">شحنة مكتملة</span>
                 <div className="text-2xl sm:text-3xl font-black text-[#011222] font-mono leading-none">
                   {shipments.filter((s) => s.status === 'مكتملة').length}
                 </div>
@@ -741,7 +741,7 @@ export default function AdminShipmentsPage() {
                       type="text"
                       value={adminNotes}
                       onChange={(e) => setAdminNotes(e.target.value)}
-                      placeholder="أضف ملاحظاتك هنا....."
+                      placeholder="أضف ملاحظاتك هنا..."
                       className="w-full bg-white border border-gray-200/90 rounded-2xl py-2 px-3 text-xs text-right text-[#011222] placeholder-gray-400 focus:outline-none focus:border-[#FB8731]"
                     />
                   </div>

@@ -481,7 +481,7 @@ export default function SettingsPage() {
             <div className="relative">
               <input
                 type="text"
-                placeholder="....ابحث"
+                placeholder="ابحث..."
                 className="w-52 pl-4 pr-9 py-2 bg-white border border-[#CBD5E1] rounded-xl text-xs placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"
               />
               <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2" />

@@ -273,7 +273,7 @@ export default function ForgotPasswordPage() {
               to="/login"
               className="inline-flex items-center justify-center gap-2 text-xs md:text-sm font-bold text-[#FB8731] hover:underline transition-all"
             >
-              <span>العودة الى تسجيل الدخول</span>
+              <span>العودة إلى تسجيل الدخول</span>
               <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
             </Link>
           </div>
@@ -290,12 +290,12 @@ export default function ForgotPasswordPage() {
 
               <div className="flex flex-col items-center text-center space-y-2">
                 <Zap className="w-8 h-8 text-[#FB8731] stroke-[1.8]" />
-                <span className="text-xs md:text-sm font-bold text-white">سرعة في الانجاز</span>
+                <span className="text-xs md:text-sm font-bold text-white">سرعة في الإنجاز</span>
               </div>
 
               <div className="flex flex-col items-center text-center space-y-2">
                 <ShieldCheck className="w-8 h-8 text-[#FB8731] stroke-[1.8]" />
-                <span className="text-xs md:text-sm font-bold text-white">أمان و موثوقية</span>
+                <span className="text-xs md:text-sm font-bold text-white">أمان وموثوقية</span>
               </div>
             </div>
 
@@ -304,7 +304,7 @@ export default function ForgotPasswordPage() {
                 شريكك في عالم الشحن
               </h2>
               <p className="text-white/80 text-xs md:text-sm leading-relaxed mt-2 max-w-sm mx-auto font-normal">
-                نقدم لك حلول لوجستية متكاملة تربط بين أعمالك والأسواق العالمية
+                نقدم لك حلولاً لوجستية متكاملة تربط بين أعمالك والأسواق العالمية
               </p>
             </div>
           </div>

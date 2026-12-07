@@ -21,9 +21,9 @@ const navItems = [
   { icon: Zap, label: 'طلبات الأسعار (RFQ)', path: '/dashboard/rfq' },
   { icon: Ship, label: 'شحناتي', path: '/dashboard/shipments' },
   { icon: FileText, label: 'المستندات', path: '/dashboard/documents' },
-  { icon: TrendingUp, label: 'التقييمات والاداء', path: '/dashboard/reviews' },
+  { icon: TrendingUp, label: 'التقييمات والأداء', path: '/dashboard/reviews' },
   { icon: BarChart3, label: 'المالية', path: '/dashboard/payments' },
-  { icon: SettingsIcon, label: 'الاعدادات', path: '/dashboard/settings' },
+  { icon: SettingsIcon, label: 'الإعدادات', path: '/dashboard/settings' },
 ]
 
 export default function Sidebar({ activePath }) {

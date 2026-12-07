@@ -172,7 +172,7 @@ export default function AdminUsersPage() {
     })
   }
 
-  // Action status changes (اعتماد وتفعيل / إيقاف مؤقت / ترفض)
+  // Action status changes (اعتماد وتفعيل / إيقاف مؤقت / رفض)
   const handleUpdateStatus = async (newStatus, bg, color) => {
     if (!selectedUser?.id) return
     const dbStatus = (newStatus === 'مفعل' || newStatus === 'نشط') ? 'ACTIVE' : (newStatus === 'مرفوض' || newStatus === 'إيقاف') ? 'BLOCKED' : 'PENDING_VERIFICATION'
@@ -519,14 +519,14 @@ export default function AdminUsersPage() {
                       <span>إيقاف مؤقت</span>
                     </button>
 
-                    {/* 3. ترفض (Outline Red) -> Opens Rejection Modal */}
+                    {/* 3. رفض (Outline Red) -> Opens Rejection Modal */}
                     <button
                       type="button"
                       onClick={() => setShowRejectModal(true)}
                       className="py-2.5 px-2 bg-white hover:bg-red-50 border border-red-400 active:scale-95 text-red-600 text-[11px] font-bold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1"
                     >
                       <X className="w-3.5 h-3.5 stroke-[2.5]" />
-                      <span>ترفض</span>
+                      <span>رفض</span>
                     </button>
                   </div>
                 </div>
@@ -596,10 +596,10 @@ export default function AdminUsersPage() {
                   <table className="w-full text-right text-xs">
                     <thead>
                       <tr className="border-b border-gray-100 text-gray-400 font-bold pb-3">
-                        <th className="pb-3 pr-2 text-right">اسم الشركه/المستخدم</th>
+                        <th className="pb-3 pr-2 text-right">اسم الشركة/المستخدم</th>
                         <th className="pb-3 text-center">نوع الحساب</th>
-                        <th className="pb-3 text-center">تصنيف الشركه</th>
-                        <th className="pb-3 text-center">الحاله</th>
+                        <th className="pb-3 text-center">تصنيف الشركة</th>
+                        <th className="pb-3 text-center">الحالة</th>
                         <th className="pb-3 text-center font-mono">تاريخ التسجيل</th>
                         <th className="pb-3 text-center">الإجراءات</th>
                       </tr>
@@ -1007,7 +1007,7 @@ export default function AdminUsersPage() {
                     rows={4}
                     value={rejectDetails}
                     onChange={(e) => setRejectDetails(e.target.value)}
-                    placeholder="اكتب تفاصيل سبب الرفض هنا......"
+                    placeholder="اكتب تفاصيل سبب الرفض هنا..."
                     className="w-full bg-[#EFF4FB] border border-gray-200/70 rounded-2xl p-3.5 text-xs text-[#011222] placeholder-gray-400 focus:outline-none focus:border-[#0284C7] focus:bg-white transition-all resize-none shadow-inner"
                   />
 

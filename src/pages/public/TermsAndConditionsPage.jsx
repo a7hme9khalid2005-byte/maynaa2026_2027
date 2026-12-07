@@ -20,7 +20,7 @@ export default function TermsAndConditionsPage() {
           {/* Back button & Title */}
           <div className="flex items-center justify-between mb-6">
             <h1 className="text-3xl sm:text-4xl font-black text-[#011222]">
-              الشروط و الأحكام
+              الشروط والأحكام
             </h1>
 
             <button
@@ -176,7 +176,7 @@ export default function TermsAndConditionsPage() {
 
               {/* Bottom Card 2 (Left in RTL): شروط الدفع و الأسعار */}
               <div className="bg-white rounded-3xl p-6 shadow-md border border-gray-200/90 text-right">
-                <h2 className="text-lg font-black text-[#011222] mb-2">شروط الدفع و الأسعار</h2>
+                <h2 className="text-lg font-black text-[#011222] mb-2">شروط الدفع والأسعار</h2>
                 <p className="text-xs sm:text-sm text-[#475569] leading-relaxed font-semibold">
                   توضيح كامل لوسائل الدفع المعتمدة، آلية إصدار الفواتير، وسياسات الاسترداد المالي في المنصة.
                 </p>
@@ -188,7 +188,7 @@ export default function TermsAndConditionsPage() {
               {/* Active Tab: الشروط والاحكام */}
               <div className="flex items-center gap-2">
                 <span className="text-[#011222] font-bold text-xs sm:text-sm border-b-2 border-[#FB8731] pb-0.5">
-                  الشروط والاحكام
+                  الشروط والأحكام
                 </span>
               </div>
 

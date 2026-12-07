@@ -224,7 +224,7 @@ export default function RFQPage() {
             </div>
             <div>
               <h1 className="text-2xl font-black text-[#011222] tracking-tight">طلبات عروض الأسعار</h1>
-              <p className="text-xs text-[#64748B] font-medium mt-0.5">ادارة و متابعة طلبات عروض الاسعار</p>
+              <p className="text-xs text-[#64748B] font-medium mt-0.5">إدارة ومتابعة طلبات عروض الأسعار</p>
             </div>
           </div>
 
@@ -233,7 +233,7 @@ export default function RFQPage() {
             <div className="relative">
               <input
                 type="text"
-                placeholder="....ابحث"
+                placeholder="ابحث..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-52 pl-4 pr-9 py-2 bg-white border border-[#CBD5E1] rounded-xl text-xs placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"

@@ -57,7 +57,7 @@ export default function DashboardFooterBar() {
           onClick={() => openLegalModal('terms')}
           className="hover:text-[#FB8731] transition-colors cursor-pointer bg-transparent border-none p-0 text-xs font-bold text-[#64748B]"
         >
-          الشروط والاحكام
+          الشروط والأحكام
         </button>
         <button
           type="button"

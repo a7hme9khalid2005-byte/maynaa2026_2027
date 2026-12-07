@@ -6,7 +6,7 @@ import { Warehouse, Truck, Plane, Ship, Calculator } from 'lucide-react'
 const pricingPlans = [
   {
     id: 'warehouse',
-    title: 'التخزين وادارة المستودعات',
+    title: 'التخزين وإدارة المستودعات',
     subtitle: 'خدمات التخزين والتوزيع',
     icon: Warehouse,
     price: '$0.30',
@@ -25,7 +25,7 @@ const pricingPlans = [
   {
     id: 'air',
     title: 'الشحن الجوي',
-    subtitle: 'اسرع حل للشحنات الخفيفة و الثمينة',
+    subtitle: 'أسرع حل للشحنات الخفيفة والثمينة',
     icon: Plane,
     price: '$4.50',
     unit: 'لكل كجم',
@@ -34,7 +34,7 @@ const pricingPlans = [
   {
     id: 'sea',
     title: 'الشحن البحري',
-    subtitle: 'مثالي للشحنات الكبيرة و ثقيلة الحجم',
+    subtitle: 'مثالي للشحنات الكبيرة وثقيلة الحجم',
     icon: Ship,
     price: '$1.20',
     unit: 'لكل كجم',
@@ -138,7 +138,7 @@ export default function PricingPage() {
                   للحصول على عرض سعر مخصص
                 </h3>
                 <p className="text-white/80 text-xs md:text-sm mt-1">
-                  تواصل معنا الأن للحصول على افضل الاسعار
+                  تواصل معنا الآن للحصول على أفضل الأسعار
                 </p>
               </div>
             </div>

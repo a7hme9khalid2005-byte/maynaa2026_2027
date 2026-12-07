@@ -40,115 +40,119 @@ export default function AdminFleetPage() {
   }
 
   // قراءة شاحنات الأسطول والتنبيهات الحية من قاعدة بيانات MongoDB الحية
-  const fetchFleetData = useCallback(async () => {
-    setIsLoading(true)
-    setLoadError('')
-    try {
-      const [trucksRes, alertsRes] = await Promise.all([
-        api.get('/fleet/trucks'),
-        api.get('/fleet/alerts')
-      ])
-
-      if (Array.isArray(trucksRes?.data)) {
-        const mapped = trucksRes.data.map((t) => {
-          const statusText =
-            t.status === 'ON_DUTY'
-              ? 'متحركة'
-              : t.status === 'REST'
-                ? 'استراحة نظامية'
-                : t.status === 'MAINTENANCE'
-                  ? 'معطلة'
-                  : 'بانتظار التفتيش الجمركي'
-          const statusBg =
-            t.status === 'ON_DUTY'
-              ? '#E8FAF0'
-              : t.status === 'REST'
-                ? '#E0F2FE'
-                : t.status === 'MAINTENANCE'
-                  ? '#FEE2E2'
-                  : '#FFF7ED'
-          const statusColor =
-            t.status === 'ON_DUTY'
-              ? '#009F65'
-              : t.status === 'REST'
-                ? '#0284C7'
-                : t.status === 'MAINTENANCE'
-                  ? '#DC2626'
-                  : '#FB8731'
-          const numericSpeed = t.lastSpeed ?? 0
-          return {
-            id: t.fleetCode || t.id,
-            truckId: t.fleetCode || 'TRK-100',
-            plateNumber: t.plateNumber || '-',
-            driver: t.driver?.fullName || 'سائق معتمد',
-            driverPhone: t.driver?.phone || '',
-            city: t.currentCity || 'الرياض',
-            route: t.currentCity || 'على المسار',
-            status: statusText,
-            statusBg,
-            statusColor,
-            lat: t.lastLatitude || 24.7136,
-            lng: t.lastLongitude || 46.6753,
-            coords: [t.lastLatitude || 24.7136, t.lastLongitude || 46.6753],
-            speedValue: numericSpeed,
-            speed: `${numericSpeed} كم/س`,
-            temp: t.lastTemperature != null ? `${t.lastTemperature}°C` : '4°C',
-            time: t.updatedAt
-              ? new Date(t.updatedAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })
-              : 'محدّث الآن',
-            hasAlert: t.status === 'MAINTENANCE',
-            alertText: t.status === 'MAINTENANCE' ? 'صيانة أو تنبيه طارئ' : ''
-          }
-        })
-        setFleetList(mapped)
-        setSelectedTruck(mapped.length > 0 ? mapped[0] : null)
-      }
-
-      if (Array.isArray(alertsRes?.data)) {
-        const mappedAlerts = alertsRes.data.map((al) => {
-          const diffMins = al.createdAt
-            ? Math.max(1, Math.round((Date.now() - new Date(al.createdAt).getTime()) / 60000))
-            : null
-          const formattedTime = !diffMins
-            ? 'الآن'
-            : diffMins < 60
-              ? `منذ ${diffMins} دقيقة`
-              : diffMins < 1440
-                ? `منذ ${Math.round(diffMins / 60)} ساعة`
-                : new Date(al.createdAt).toLocaleDateString('ar-SA')
-          return {
-            id: al.id,
-            truckIdRef: al.truck?.fleetCode || '-',
-            type: al.alertType?.toLowerCase().includes('temp') ? 'temp' : 'route',
-            typeTitle: al.title || 'تنبيه طوارئ',
-            shipment: `شاحنة رقم: ${al.truck?.fleetCode || '-'}`,
-            truckNumber: al.truck?.fleetCode || '-',
-            location: al.truck?.currentCity || 'غير محدد',
-            time: formattedTime,
-            severity: al.severity?.toLowerCase() === 'critical' ? 'critical' : 'warning',
-            severityLabel: al.severity || 'حرج',
-            status: al.isResolved ? 'resolved' : 'active',
-            bg: al.isResolved ? '#F0FDF4' : '#FFF1F2',
-            border: al.isResolved ? '#BBF7D0' : '#FDA4AF',
-            textColor: al.isResolved ? '#16A34A' : '#DC2626',
-            driver: al.truck?.driver?.fullName || 'غير مسجل',
-            driverPhone: al.truck?.driver?.phone || '',
-            description: al.description || 'تنبيه طارئ من نظام المراقبة والتتبع'
-          }
-        })
-        setAlerts(mappedAlerts)
-      }
-    } catch (err) {
-      setLoadError(
-        err?.response?.data?.message || err?.message || 'تعذر تحميل بيانات الأسطول والتنبيهات من قاعدة البيانات'
-      )
-    } finally {
-      setIsLoading(false)
+  const fetchFleetData = useCallback((resetSpinner = true) => {
+    if (resetSpinner) {
+      setIsLoading(true)
+      setLoadError('')
     }
+    return Promise.all([
+      api.get('/fleet/trucks'),
+      api.get('/fleet/alerts')
+    ])
+      .then(([trucksRes, alertsRes]) => {
+        setLoadError('')
+        if (Array.isArray(trucksRes?.data)) {
+          const mapped = trucksRes.data.map((t) => {
+            const statusText =
+              t.status === 'ON_DUTY'
+                ? 'متحركة'
+                : t.status === 'REST'
+                  ? 'استراحة نظامية'
+                  : t.status === 'MAINTENANCE'
+                    ? 'معطلة'
+                    : 'بانتظار التفتيش الجمركي'
+            const statusBg =
+              t.status === 'ON_DUTY'
+                ? '#E8FAF0'
+                : t.status === 'REST'
+                  ? '#E0F2FE'
+                  : t.status === 'MAINTENANCE'
+                    ? '#FEE2E2'
+                    : '#FFF7ED'
+            const statusColor =
+              t.status === 'ON_DUTY'
+                ? '#009F65'
+                : t.status === 'REST'
+                  ? '#0284C7'
+                  : t.status === 'MAINTENANCE'
+                    ? '#DC2626'
+                    : '#FB8731'
+            const numericSpeed = t.lastSpeed ?? 0
+            return {
+              id: t.fleetCode || t.id,
+              truckId: t.fleetCode || 'TRK-100',
+              plateNumber: t.plateNumber || '-',
+              driver: t.driver?.fullName || 'سائق معتمد',
+              driverPhone: t.driver?.phone || '',
+              city: t.currentCity || 'الرياض',
+              route: t.currentCity || 'على المسار',
+              status: statusText,
+              statusBg,
+              statusColor,
+              lat: t.lastLatitude || 24.7136,
+              lng: t.lastLongitude || 46.6753,
+              coords: [t.lastLatitude || 24.7136, t.lastLongitude || 46.6753],
+              speedValue: numericSpeed,
+              speed: `${numericSpeed} كم/س`,
+              temp: t.lastTemperature != null ? `${t.lastTemperature}°C` : '4°C',
+              time: t.updatedAt
+                ? new Date(t.updatedAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })
+                : 'محدّث الآن',
+              hasAlert: t.status === 'MAINTENANCE',
+              alertText: t.status === 'MAINTENANCE' ? 'صيانة أو تنبيه طارئ' : ''
+            }
+          })
+          setFleetList(mapped)
+          setSelectedTruck(mapped.length > 0 ? mapped[0] : null)
+        }
+
+        if (Array.isArray(alertsRes?.data)) {
+          const mappedAlerts = alertsRes.data.map((al) => {
+            const diffMins = al.createdAt
+              ? Math.max(1, Math.round((Date.now() - new Date(al.createdAt).getTime()) / 60000))
+              : null
+            const formattedTime = !diffMins
+              ? 'الآن'
+              : diffMins < 60
+                ? `منذ ${diffMins} دقيقة`
+                : diffMins < 1440
+                  ? `منذ ${Math.round(diffMins / 60)} ساعة`
+                  : new Date(al.createdAt).toLocaleDateString('ar-SA')
+            return {
+              id: al.id,
+              truckIdRef: al.truck?.fleetCode || '-',
+              type: al.alertType?.toLowerCase().includes('temp') ? 'temp' : 'route',
+              typeTitle: al.title || 'تنبيه طوارئ',
+              shipment: `شاحنة رقم: ${al.truck?.fleetCode || '-'}`,
+              truckNumber: al.truck?.fleetCode || '-',
+              location: al.truck?.currentCity || 'غير محدد',
+              time: formattedTime,
+              severity: al.severity?.toLowerCase() === 'critical' ? 'critical' : 'warning',
+              severityLabel: al.severity || 'حرج',
+              status: al.isResolved ? 'resolved' : 'active',
+              bg: al.isResolved ? '#F0FDF4' : '#FFF1F2',
+              border: al.isResolved ? '#BBF7D0' : '#FDA4AF',
+              textColor: al.isResolved ? '#16A34A' : '#DC2626',
+              driver: al.truck?.driver?.fullName || 'غير مسجل',
+              driverPhone: al.truck?.driver?.phone || '',
+              description: al.description || 'تنبيه طارئ من نظام المراقبة والتتبع'
+            }
+          })
+          setAlerts(mappedAlerts)
+        }
+      })
+      .catch((err) => {
+        setLoadError(
+          err?.response?.data?.message || err?.message || 'تعذر تحميل بيانات الأسطول والتنبيهات من قاعدة البيانات'
+        )
+      })
+      .finally(() => {
+        setIsLoading(false)
+      })
   }, [])
 
   useEffect(() => {
-    fetchFleetData()
+    fetchFleetData(false)
   }, [fetchFleetData])
 
   // Emergency Alerts Management State
@@ -301,7 +305,7 @@ export default function AdminFleetPage() {
                 <span>{loadError}</span>
                 <button
                   type="button"
-                  onClick={fetchFleetData}
+                  onClick={() => fetchFleetData(true)}
                   className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -522,7 +526,7 @@ export default function AdminFleetPage() {
                               <p className="font-bold text-xs text-rose-600">{loadError}</p>
                               <button
                                 type="button"
-                                onClick={fetchFleetData}
+                                onClick={() => fetchFleetData(true)}
                                 className="inline-flex items-center gap-1.5 bg-[#011222] hover:bg-[#02203d] text-white px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                               >
                                 <RefreshCw className="w-3.5 h-3.5 text-[#FB8731]" />

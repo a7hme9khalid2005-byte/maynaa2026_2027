@@ -272,10 +272,10 @@ export default function AdminHeader({
         {/* LIVE SEARCH RESULTS DROPDOWN (COMMAND PALETTE) */}
         {/* ============================================================== */}
         {isOpen && (
-          <div className="absolute top-full mt-2 right-0 w-full sm:w-[500px] bg-white/98 backdrop-blur-md rounded-2xl shadow-2xl border border-gray-150 z-50 overflow-hidden text-right animate-fade-in divide-y divide-gray-100">
+          <div className="absolute top-full mt-2 right-0 w-full sm:w-[500px] bg-white rounded-2xl shadow-[0_20px_50px_rgba(1,18,34,0.22)] border border-gray-200 z-50 overflow-hidden text-right animate-fade-in divide-y divide-gray-100">
             
             {/* Header / Stats */}
-            <div className="p-3 bg-gray-50/70 flex items-center justify-between text-xs text-gray-500 font-medium">
+            <div className="p-3 bg-gray-50 flex items-center justify-between text-xs text-gray-500 font-medium">
               <span className="flex items-center gap-1.5 text-[#011222] font-bold">
                 <Sparkles className="w-3.5 h-3.5 text-[#FB8731]" />
                 {trimmedQuery

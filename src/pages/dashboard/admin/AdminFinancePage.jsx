@@ -680,7 +680,9 @@ export default function AdminFinancePage() {
                 <h3 className="text-2xl lg:text-3xl font-black text-[#011222] tracking-tight font-mono">
                   ${totalCommissions.toLocaleString()}
                 </h3>
-                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">{invoices.length} فاتورة</p>
+                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">
+                  {invoices.length} {invoices.length >= 3 && invoices.length <= 10 ? 'فواتير' : 'فاتورة'}
+                </p>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-white/90 border border-[#BAE6FD] text-[#0284C7] flex items-center justify-center shrink-0 shadow-xs">
                 <Coins className="w-6 h-6 stroke-[2]" />
@@ -930,34 +932,34 @@ export default function AdminFinancePage() {
                     </div>
 
                     {/* Dynamic Percentage Breakdown */}
-                    <div className="space-y-2 text-xs flex-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-gray-700 font-mono">
+                    <div className="space-y-2.5 text-xs flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0">
                           {totalTransfersCount > 0 ? '100.0%' : '0.0%'}
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <span className="text-[11px] font-bold text-gray-700">تحويلات بنكية خارجية</span>
-                          <span className="w-2 h-2 rounded-full bg-[#009F65]"></span>
+                          <span className="w-2 h-2 rounded-full bg-[#009F65] shrink-0"></span>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-gray-700 font-mono">{trialPct}%</span>
-                        <div className="flex items-center gap-1.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0">{trialPct}%</span>
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <span className="text-[11px] font-bold text-gray-700">عمولة تجريبية (0%)</span>
-                          <span className="w-2 h-2 rounded-full bg-[#0284C7]"></span>
+                          <span className="w-2 h-2 rounded-full bg-[#0284C7] shrink-0"></span>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-gray-700 font-mono">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0">
                           {pendingCount > 0 ? pendingPct : standardPct}%
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <span className="text-[11px] font-bold text-gray-700">
                             {pendingCount > 0 ? 'معلقة للتدقيق' : 'عمولة قياسية (2.5%)'}
                           </span>
-                          <span className="w-2 h-2 rounded-full bg-[#FB8731]"></span>
+                          <span className="w-2 h-2 rounded-full bg-[#FB8731] shrink-0"></span>
                         </div>
                       </div>
                     </div>
@@ -1025,20 +1027,32 @@ export default function AdminFinancePage() {
                     <tr key={item.id} className="hover:bg-orange-50/20 transition-colors">
                       {/* رقم العملية والشحنة */}
                       <td className="py-4 px-4">
-                        <span className="font-mono font-bold text-[#0284C7] block">{item.id}</span>
-                        <span className="text-[11px] text-[#64748B] font-mono">{item.shipmentId}</span>
+                        <div className="flex flex-col gap-1">
+                          <span className="font-mono font-bold text-[#0284C7] block">{item.id}</span>
+                          <span className="text-[11px] text-[#64748B] font-mono block pt-1 border-t border-gray-100">
+                            {item.shipmentId}
+                          </span>
+                        </div>
                       </td>
 
                       {/* المستورد */}
                       <td className="py-4 px-4 font-bold text-[#011222]">
-                        <div>{item.importerName}</div>
-                        <span className="text-[11px] text-[#64748B] font-mono">{item.importerPhone}</span>
+                        <div className="flex flex-col gap-1">
+                          <div className="block">{item.importerName}</div>
+                          <span className="text-[11px] text-[#64748B] font-mono block" dir="ltr">
+                            {item.importerPhone}
+                          </span>
+                        </div>
                       </td>
 
                       {/* المزود */}
                       <td className="py-4 px-4">
-                        <span className="font-bold text-[#011222] block">{item.providerName}</span>
-                        <span className="text-[10px] text-gray-500 font-mono truncate max-w-[180px] block">{item.providerBank}</span>
+                        <div className="flex flex-col gap-1">
+                          <span className="font-bold text-[#011222] block">{item.providerName}</span>
+                          <span className="text-[10px] text-gray-500 font-mono truncate max-w-[200px] block pt-1 border-t border-gray-100">
+                            {item.providerBank}
+                          </span>
+                        </div>
                       </td>
 
                       {/* العملة والعمولة */}

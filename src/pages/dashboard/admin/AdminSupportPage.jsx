@@ -294,7 +294,7 @@ export default function AdminSupportPage() {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-gray-400 font-medium">الأولوية:</span>
-                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${activeTicketModal.priorityClass}`}>
+                <span className={`whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-bold ${activeTicketModal.priorityClass}`}>
                   {activeTicketModal.priority}
                 </span>
               </div>
@@ -373,7 +373,7 @@ export default function AdminSupportPage() {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-gray-400 font-medium">الحالة:</span>
-                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${activeMessageModal.statusClass}`}>
+                <span className={`whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-bold ${activeMessageModal.statusClass}`}>
                   {activeMessageModal.status}
                 </span>
               </div>
@@ -582,7 +582,7 @@ export default function AdminSupportPage() {
                           {/* Priority */}
                           <td className="py-3.5 px-3 text-center">
                             <span
-                              className={`inline-block px-3 py-0.5 rounded-full text-[11px] font-bold ${t.priorityClass}`}
+                              className={`inline-block whitespace-nowrap px-3 py-0.5 rounded-full text-[11px] font-bold ${t.priorityClass}`}
                             >
                               {t.priority}
                             </span>
@@ -591,7 +591,7 @@ export default function AdminSupportPage() {
                           {/* Status */}
                           <td className="py-3.5 px-3 text-center">
                             <span
-                              className={`inline-block px-3 py-0.5 rounded-full text-[11px] font-bold ${t.statusClass}`}
+                              className={`inline-block whitespace-nowrap px-3 py-0.5 rounded-full text-[11px] font-bold ${t.statusClass}`}
                             >
                               {t.status}
                             </span>

@@ -99,35 +99,80 @@ class AdminService {
         const q = term.trim();
         if (!q)
             return { shipments: [], trucks: [], users: [] };
+        const lower = q.toLowerCase();
+        const sectorKeywords = [
+            [['بحر', 'بحري', 'بحرية', 'sea'], 'SEA_FREIGHT'],
+            [['بر', 'بري', 'برية', 'land'], 'LAND_TRANSPORT'],
+            [['جو', 'جوي', 'جوية', 'air'], 'AIR_FREIGHT'],
+            [['جمرك', 'جمارك', 'تخليص', 'customs'], 'CUSTOMS_CLEARANCE'],
+        ];
+        const matchedSectors = sectorKeywords
+            .filter(([kws]) => kws.some((k) => lower.includes(k)))
+            .map(([, val]) => val);
+        const statusKeywords = [
+            [['انتظار', 'دفع', 'معلق', 'pending'], 'PENDING_PAYMENT'],
+            [['جاهز', 'استلام', 'تحميل', 'ready'], 'READY_FOR_PICKUP'],
+            [['طريق', 'شحن', 'جاري', 'نقل', 'transit'], 'IN_TRANSIT'],
+            [['احتجاز', 'جمارك', 'معاين', 'hold'], 'CUSTOMS_HOLD'],
+            [['مسلم', 'تسليم', 'مكتمل', 'وصل', 'delivered'], 'DELIVERED'],
+            [['متاخر', 'تأخير', 'تاخير', 'مؤجل', 'delayed'], 'DELAYED'],
+            [['ملغي', 'ملغاة', 'cancelled'], 'CANCELLED'],
+        ];
+        const matchedStatuses = statusKeywords
+            .filter(([kws]) => kws.some((k) => lower.includes(k)))
+            .map(([, val]) => val);
+        const roleKeywords = [
+            [['مستورد', 'importer'], ['IMPORTER']],
+            [['مزود', 'ناقل', 'provider'], ['PROVIDER']],
+            [['سائق', 'driver'], ['DRIVER']],
+            [['مدير', 'ادارة', 'إدارة', 'ادمن', 'admin'], ['SUPER_ADMIN', 'ADMIN']],
+        ];
+        const matchedRoles = roleKeywords
+            .filter(([kws]) => kws.some((k) => lower.includes(k)))
+            .flatMap(([, roles]) => roles);
+        const shipmentOr = [
+            { trackingNumber: { contains: q, mode: 'insensitive' } },
+            { originName: { contains: q, mode: 'insensitive' } },
+            { destName: { contains: q, mode: 'insensitive' } },
+            { importer: { fullName: { contains: q, mode: 'insensitive' } } },
+            { importer: { companyProfile: { companyNameAr: { contains: q, mode: 'insensitive' } } } },
+            { provider: { fullName: { contains: q, mode: 'insensitive' } } },
+            { provider: { companyProfile: { companyNameAr: { contains: q, mode: 'insensitive' } } } },
+        ];
+        if (matchedSectors.length > 0) {
+            shipmentOr.push({ sector: { in: matchedSectors } });
+        }
+        if (matchedStatuses.length > 0) {
+            shipmentOr.push({ status: { in: matchedStatuses } });
+        }
+        const userOr = [
+            { fullName: { contains: q, mode: 'insensitive' } },
+            { email: { contains: q, mode: 'insensitive' } },
+            { phone: { contains: q, mode: 'insensitive' } },
+            { companyProfile: { companyNameAr: { contains: q, mode: 'insensitive' } } },
+            { companyProfile: { companyNameEn: { contains: q, mode: 'insensitive' } } },
+        ];
+        if (matchedRoles.length > 0) {
+            userOr.push({ role: { in: matchedRoles } });
+        }
         const [shipments, trucks, users] = await Promise.all([
             prisma_js_1.prisma.shipment.findMany({
-                where: {
-                    OR: [
-                        { trackingNumber: { contains: q } },
-                        { originName: { contains: q } },
-                        { destName: { contains: q } },
-                    ],
-                },
+                where: { OR: shipmentOr },
                 take: 5,
             }),
             prisma_js_1.prisma.truck.findMany({
                 where: {
                     OR: [
-                        { fleetCode: { contains: q } },
-                        { plateNumber: { contains: q } },
+                        { fleetCode: { contains: q, mode: 'insensitive' } },
+                        { plateNumber: { contains: q, mode: 'insensitive' } },
+                        { currentCity: { contains: q, mode: 'insensitive' } },
+                        { driver: { fullName: { contains: q, mode: 'insensitive' } } },
                     ],
                 },
                 take: 5,
             }),
             prisma_js_1.prisma.user.findMany({
-                where: {
-                    OR: [
-                        { fullName: { contains: q } },
-                        { email: { contains: q } },
-                        { phone: { contains: q } },
-                        { companyProfile: { companyNameAr: { contains: q } } },
-                    ],
-                },
+                where: { OR: userOr },
                 select: {
                     id: true,
                     fullName: true,

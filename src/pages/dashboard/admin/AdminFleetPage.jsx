@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import AdminSidebar from '../../../components/dashboard/AdminSidebar'
 import AdminHeader from '../../../components/dashboard/AdminHeader'
 import RealFleetMap from '../../../components/dashboard/RealFleetMap'
@@ -16,7 +16,8 @@ import {
   Search,
   CheckCircle2,
   Phone,
-  Check
+  Check,
+  RefreshCw
 } from 'lucide-react'
 
 // Extended Fleet Alerts
@@ -27,6 +28,7 @@ export default function AdminFleetPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [alerts, setAlerts] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [toastMessage, setToastMessage] = useState('')
   const mapSectionRef = useRef(null)
 
@@ -38,11 +40,15 @@ export default function AdminFleetPage() {
   }
 
   // قراءة شاحنات الأسطول والتنبيهات الحية من قاعدة بيانات MongoDB الحية
-  useEffect(() => {
-    Promise.all([
-      api.get('/fleet/trucks').catch(() => ({ data: [] })),
-      api.get('/fleet/alerts').catch(() => ({ data: [] }))
-    ]).then(([trucksRes, alertsRes]) => {
+  const fetchFleetData = useCallback(async () => {
+    setIsLoading(true)
+    setLoadError('')
+    try {
+      const [trucksRes, alertsRes] = await Promise.all([
+        api.get('/fleet/trucks'),
+        api.get('/fleet/alerts')
+      ])
+
       if (Array.isArray(trucksRes?.data)) {
         const mapped = trucksRes.data.map((t) => {
           const statusText =
@@ -132,8 +138,18 @@ export default function AdminFleetPage() {
         })
         setAlerts(mappedAlerts)
       }
-    }).finally(() => setIsLoading(false))
+    } catch (err) {
+      setLoadError(
+        err?.response?.data?.message || err?.message || 'تعذر تحميل بيانات الأسطول والتنبيهات من قاعدة البيانات'
+      )
+    } finally {
+      setIsLoading(false)
+    }
   }, [])
+
+  useEffect(() => {
+    fetchFleetData()
+  }, [fetchFleetData])
 
   // Emergency Alerts Management State
   const [showAlertsModal, setShowAlertsModal] = useState(false)
@@ -276,10 +292,23 @@ export default function AdminFleetPage() {
         <div className="p-6 lg:p-8 space-y-6">
           
           {/* Subheader: غرفة القيادة و التحكم بأسطول الشاحنات المباشر */}
-          <div className="text-right">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-right">
             <h1 className="text-xl sm:text-2xl font-black text-[#011222] tracking-tight">
               غرفة القيادة و التحكم بأسطول الشاحنات المباشر
             </h1>
+            {loadError && (
+              <div className="flex items-center gap-3 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2 rounded-2xl text-xs font-bold">
+                <span>{loadError}</span>
+                <button
+                  type="button"
+                  onClick={fetchFleetData}
+                  className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>إعادة المحاولة</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* 1. TOP 4 METRIC CARDS ROW with Harmonious Translucent Tinted Backgrounds */}
@@ -488,9 +517,23 @@ export default function AdminFleetPage() {
                       <tr>
                         <td colSpan={5} className="py-10 text-center text-gray-400">
                           <Truck className="w-8 h-8 mx-auto mb-2 opacity-40 text-gray-400" />
-                          <p className="font-bold text-xs">
-                            {isLoading ? 'جاري تحميل الشاحنات من قاعدة البيانات...' : 'لا توجد شاحنات مسجلة في الأسطول حالياً'}
-                          </p>
+                          {loadError ? (
+                            <div className="space-y-3">
+                              <p className="font-bold text-xs text-rose-600">{loadError}</p>
+                              <button
+                                type="button"
+                                onClick={fetchFleetData}
+                                className="inline-flex items-center gap-1.5 bg-[#011222] hover:bg-[#02203d] text-white px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                              >
+                                <RefreshCw className="w-3.5 h-3.5 text-[#FB8731]" />
+                                <span>إعادة المحاولة</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <p className="font-bold text-xs">
+                              {isLoading ? 'جاري تحميل الشاحنات من قاعدة البيانات...' : 'لا توجد شاحنات مسجلة في الأسطول حالياً'}
+                            </p>
+                          )}
                         </td>
                       </tr>
                     ) : (

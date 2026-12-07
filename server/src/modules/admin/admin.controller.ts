@@ -23,16 +23,22 @@ export class AdminController {
 
   static async updateCommissions(req: Request, res: Response) {
     try {
-      const { commissionSea, commissionAir, commissionLand, commissionCustom } = req.body
+      const sea = Number(req.body?.commissionSea)
+      const air = Number(req.body?.commissionAir)
+      const land = Number(req.body?.commissionLand)
+      const custom = Number(req.body?.commissionCustom)
+      if (![sea, air, land, custom].every((v) => Number.isFinite(v) && v >= 0 && v <= 100)) {
+        return sendError(res, 'يرجى إدخال نسب عمولة صالحة بين 0 و 100', 400)
+      }
       const updated = await AdminService.updateCommissions({
-        commissionSea: parseFloat(commissionSea),
-        commissionAir: parseFloat(commissionAir),
-        commissionLand: parseFloat(commissionLand),
-        commissionCustom: parseFloat(commissionCustom),
+        commissionSea: sea,
+        commissionAir: air,
+        commissionLand: land,
+        commissionCustom: custom,
       })
       return sendSuccess(res, updated, 'تم تحديث نسب العمولات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -41,6 +47,8 @@ export class AdminController {
       const {
         termsText,
         privacyText,
+        faqsText,
+        faqs,
         emailGatewayEnabled,
         emailGatewayAddress,
         smsGatewayEnabled,
@@ -48,19 +56,52 @@ export class AdminController {
         webhookEnabled,
         webhookUrl,
       } = req.body
+
+      let normalizedFaqs: string | undefined
+      if (faqs !== undefined) {
+        if (Array.isArray(faqs)) {
+          normalizedFaqs = JSON.stringify(faqs)
+        } else if (typeof faqs === 'string') {
+          try {
+            const parsed = JSON.parse(faqs)
+            if (!Array.isArray(parsed)) {
+              return sendError(res, 'صيغة الأسئلة الشائعة غير صالحة', 400)
+            }
+            normalizedFaqs = JSON.stringify(parsed)
+          } catch {
+            return sendError(res, 'صيغة JSON للأسئلة الشائعة غير صالحة', 400)
+          }
+        } else {
+          return sendError(res, 'صيغة الأسئلة الشائعة غير مدعومة', 400)
+        }
+      }
+
+      const trimmedEmail = typeof emailGatewayAddress === 'string' ? emailGatewayAddress.trim() : undefined
+      if (trimmedEmail !== undefined && trimmedEmail.length > 0 && !trimmedEmail.includes('@')) {
+        return sendError(res, 'البريد الإلكتروني المعتمد للبوابة غير صالح', 400)
+      }
+
+      const trimmedSms = typeof smsGatewaySender === 'string' ? smsGatewaySender.trim() : undefined
+      const trimmedWebhook = typeof webhookUrl === 'string' ? webhookUrl.trim() : undefined
+      if (trimmedWebhook !== undefined && trimmedWebhook.length > 0 && !/^https?:\/\//i.test(trimmedWebhook)) {
+        return sendError(res, 'رابط Webhooks غير صالح، يجب أن يبدأ بـ http:// أو https://', 400)
+      }
+
       const updated = await AdminService.updatePolicy({
         termsText,
         privacyText,
-        emailGatewayEnabled,
-        emailGatewayAddress,
-        smsGatewayEnabled,
-        smsGatewaySender,
-        webhookEnabled,
-        webhookUrl,
+        faqsText,
+        faqs: normalizedFaqs,
+        emailGatewayEnabled: typeof emailGatewayEnabled === 'boolean' ? emailGatewayEnabled : undefined,
+        emailGatewayAddress: trimmedEmail,
+        smsGatewayEnabled: typeof smsGatewayEnabled === 'boolean' ? smsGatewayEnabled : undefined,
+        smsGatewaySender: trimmedSms,
+        webhookEnabled: typeof webhookEnabled === 'boolean' ? webhookEnabled : undefined,
+        webhookUrl: trimmedWebhook,
       })
       return sendSuccess(res, updated, 'تم تحديث نصوص السياسات والشروط وبوابات الربط بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 

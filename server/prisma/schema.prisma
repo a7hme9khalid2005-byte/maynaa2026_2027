@@ -253,6 +253,8 @@ model PlatformConfig {
   vatPercentage       Float    @default(15.00)// 15.00%
   termsText           String?
   privacyText         String?
+  faqsText            String?
+  faqs                String?  // قائمة الأسئلة الشائعة بصيغة JSON
   emailGatewayEnabled Boolean  @default(true)
   emailGatewayAddress String?  @default("noreply@meynaa.com")
   smsGatewayEnabled   Boolean  @default(true)

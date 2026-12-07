@@ -76,9 +76,15 @@ class AdminService {
     // تحديث سياسات المنصة والشروط وبوابات الربط في قاعدة البيانات
     static async updatePolicy(params) {
         const config = await this.getPlatformConfig();
+        const data = {};
+        for (const [key, value] of Object.entries(params)) {
+            if (value !== undefined) {
+                data[key] = value;
+            }
+        }
         return prisma_js_1.prisma.platformConfig.update({
             where: { id: config.id },
-            data: params,
+            data,
         });
     }
     // 3. محرك البحث الشامل والسريع في المنصة (Global Platform Search)

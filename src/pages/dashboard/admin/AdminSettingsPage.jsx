@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import AdminSidebar from '../../../components/dashboard/AdminSidebar'
 import AdminHeader from '../../../components/dashboard/AdminHeader'
 import api from '../../../services/api'
@@ -16,16 +16,12 @@ import {
   Italic,
   Underline,
   List,
-  AlignRight,
-  AlignCenter,
-  AlignLeft,
-  AlignJustify,
   Link2,
-  Image as ImageIcon,
   Mail,
   MessageSquare,
   Webhook,
   CheckCircle,
+  AlertCircle,
   Eye,
   X,
   Sliders,
@@ -97,10 +93,62 @@ const initialFaqs = [
   }
 ]
 
+function PolicyToolbar({ onFormat, onList }) {
+  return (
+    <div className="flex flex-wrap items-center justify-start gap-1 pb-3 mb-4 border-b border-gray-100 text-gray-600">
+      <button
+        type="button"
+        onClick={() => onFormat('**', '**', 'نص عريض')}
+        className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
+        title="عريض (Bold)"
+      >
+        <Bold className="w-4 h-4 font-black" />
+      </button>
+      <button
+        type="button"
+        onClick={() => onFormat('*', '*', 'نص مائل')}
+        className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
+        title="مائل (Italic)"
+      >
+        <Italic className="w-4 h-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => onFormat('<u>', '</u>', 'نص مسطر')}
+        className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
+        title="تسطير (Underline)"
+      >
+        <Underline className="w-4 h-4" />
+      </button>
+      <span className="w-px h-4 bg-gray-200 mx-1"></span>
+      <button
+        type="button"
+        onClick={onList}
+        className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
+        title="قائمة نقطية"
+      >
+        <List className="w-4 h-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => onFormat('[', '](https://meynaa.com)', 'نص الرابط')}
+        className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
+        title="إدراج رابط"
+      >
+        <Link2 className="w-4 h-4" />
+      </button>
+    </div>
+  )
+}
+
 export default function AdminSettingsPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [toastMessage, setToastMessage] = useState('')
+  const [toastType, setToastType] = useState('success')
   const [showPreviewModal, setShowPreviewModal] = useState(false)
+  const toastTimerRef = useRef(null)
+  const privacyTextareaRef = useRef(null)
+  const generalTextareaRef = useRef(null)
 
   // Active View: 'general' (Commission + Terms + Gateways), 'privacy' (Privacy Policy), or 'faqs' (FAQs matching screenshot)
   const [activeView, setActiveView] = useState('general')
@@ -122,6 +170,7 @@ export default function AdminSettingsPage() {
   // Selected Policy Tab: 'terms', 'privacy', 'faqs'
   const [selectedPolicyTab, setSelectedPolicyTab] = useState('terms')
   const [policyTexts, setPolicyTexts] = useState(policyDocuments)
+  const [policyUpdatedAt, setPolicyUpdatedAt] = useState(null)
 
   // Gateways & Messaging State
   const [gateways, setGateways] = useState({
@@ -133,18 +182,64 @@ export default function AdminSettingsPage() {
     webhookUrl: 'https://api.meynaa.com/webhook'
   })
 
-  // قراءة نسب العمولات والسياسات الحية من قاعدة البيانات
+  // Saving States
+  const [savingCommissions, setSavingCommissions] = useState(false)
+  const [savingPolicy, setSavingPolicy] = useState(false)
+  const [savingGateways, setSavingGateways] = useState(false)
+  const [savingFaq, setSavingFaq] = useState(false)
+
+  const showToast = (msg, type = 'success') => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current)
+    }
+    setToastType(type)
+    setToastMessage(msg)
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage('')
+    }, 3500)
+  }
+
+  // قراءة نسب العمولات والسياسات والأسئلة الشائعة الحية من قاعدة البيانات
   useEffect(() => {
     api.get('/admin/config')
       .then((res) => {
         if (res?.data) {
           setCommissions({
-            sea: String(res.data.commissionSea || '2.50'),
-            land: String(res.data.commissionLand || '1.50'),
-            customs: String(res.data.commissionCustom || '1.00'),
-            air: String(res.data.commissionAir || '3.00')
+            sea: String(res.data.commissionSea ?? '2.50'),
+            land: String(res.data.commissionLand ?? '1.50'),
+            customs: String(res.data.commissionCustom ?? '1.00'),
+            air: String(res.data.commissionAir ?? '3.00')
           })
-          if (res.data.emailGatewayAddress !== undefined) {
+
+          setPolicyTexts((prev) => ({
+            terms: res.data.termsText || prev.terms,
+            privacy: res.data.privacyText || prev.privacy,
+            faqs: res.data.faqsText || prev.faqs
+          }))
+
+          if (res.data.faqs) {
+            try {
+              const parsedFaqs = typeof res.data.faqs === 'string'
+                ? JSON.parse(res.data.faqs)
+                : res.data.faqs
+              if (Array.isArray(parsedFaqs)) {
+                setFaqs(parsedFaqs)
+              }
+            } catch {
+              // Keep current FAQs if stored payload is malformed
+            }
+          }
+
+          if (res.data.updatedAt) {
+            setPolicyUpdatedAt(res.data.updatedAt)
+          }
+
+          if (
+            res.data.emailGatewayAddress !== undefined ||
+            res.data.emailGatewayEnabled !== undefined ||
+            res.data.smsGatewaySender !== undefined ||
+            res.data.webhookUrl !== undefined
+          ) {
             setGateways({
               emailEnabled: res.data.emailGatewayEnabled ?? true,
               emailAddress: res.data.emailGatewayAddress || 'noreply@meynaa.com',
@@ -156,89 +251,238 @@ export default function AdminSettingsPage() {
           }
         }
       })
-      .catch(() => {})
+      .catch((err) => {
+        showToast(err?.response?.data?.message || 'تعذر تحميل إعدادات المنصة من قاعدة البيانات', 'error')
+      })
+
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
   }, [])
 
-  const showToast = (msg) => {
-    setToastMessage(msg)
-    setTimeout(() => {
-      setToastMessage('')
-    }, 3500)
+  const applyMarkdownFormat = (targetKey, before, after = '', placeholder = '') => {
+    const el = targetKey === 'privacy' ? privacyTextareaRef.current : generalTextareaRef.current
+    const currentVal = policyTexts[targetKey] || ''
+    if (!el) return
+
+    const start = el.selectionStart ?? currentVal.length
+    const end = el.selectionEnd ?? currentVal.length
+    const selected = currentVal.slice(start, end)
+    const inner = selected || placeholder
+    const replacement = `${before}${inner}${after}`
+    const nextValue = currentVal.slice(0, start) + replacement + currentVal.slice(end)
+
+    setPolicyTexts((prev) => ({
+      ...prev,
+      [targetKey]: nextValue
+    }))
+
+    requestAnimationFrame(() => {
+      el.focus()
+      const selStart = start + before.length
+      el.setSelectionRange(selStart, selStart + inner.length)
+    })
+  }
+
+  const applyMarkdownList = (targetKey) => {
+    const el = targetKey === 'privacy' ? privacyTextareaRef.current : generalTextareaRef.current
+    const currentVal = policyTexts[targetKey] || ''
+    if (!el) return
+
+    const start = el.selectionStart ?? currentVal.length
+    const end = el.selectionEnd ?? currentVal.length
+    const selected = currentVal.slice(start, end)
+
+    let replacement
+    if (selected) {
+      replacement = selected
+        .split('\n')
+        .map((line) => (line.startsWith('- ') ? line : `- ${line}`))
+        .join('\n')
+    } else {
+      const needsNewline = start > 0 && currentVal[start - 1] !== '\n'
+      replacement = `${needsNewline ? '\n' : ''}- عنصر قائمة`
+    }
+
+    const nextValue = currentVal.slice(0, start) + replacement + currentVal.slice(end)
+    setPolicyTexts((prev) => ({
+      ...prev,
+      [targetKey]: nextValue
+    }))
+
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(start, start + replacement.length)
+    })
   }
 
   // Handle Commissions Save
   const handleSaveCommissions = async (e) => {
     e.preventDefault()
+    const payload = {
+      commissionSea: Number(commissions.sea),
+      commissionAir: Number(commissions.air),
+      commissionLand: Number(commissions.land),
+      commissionCustom: Number(commissions.customs)
+    }
+    if (!Object.values(payload).every((v) => Number.isFinite(v) && v >= 0 && v <= 100)) {
+      showToast('يرجى إدخال نسب عمولة رقمية صالحة بين 0 و 100', 'error')
+      return
+    }
+
     try {
-      await api.put('/admin/commissions', {
-        commissionSea: commissions.sea,
-        commissionAir: commissions.air,
-        commissionLand: commissions.land,
-        commissionCustom: commissions.customs
-      })
-      showToast('تم حفظ وتحديث نسب العمولات في قاعدة البيانات بنجاح')
-    } catch {
-      showToast('تم حفظ نسب عمولات المنصة لجميع القطاعات محلياً')
+      setSavingCommissions(true)
+      const res = await api.put('/admin/commissions', payload)
+      if (res?.data) {
+        setCommissions({
+          sea: String(res.data.commissionSea ?? commissions.sea),
+          land: String(res.data.commissionLand ?? commissions.land),
+          customs: String(res.data.commissionCustom ?? commissions.customs),
+          air: String(res.data.commissionAir ?? commissions.air)
+        })
+      }
+      showToast('تم حفظ وتحديث نسب العمولات في قاعدة البيانات بنجاح', 'success')
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'فشل حفظ نسب العمولات في قاعدة البيانات', 'error')
+    } finally {
+      setSavingCommissions(false)
     }
   }
 
   // Handle Policy Document Save
-  const handleSavePolicy = async () => {
+  const handleSavePolicy = async (tabOverride) => {
+    const activeTab = typeof tabOverride === 'string' ? tabOverride : selectedPolicyTab
     const titles = {
       terms: 'شروط الاستخدام',
       privacy: 'سياسة الخصوصية',
       faqs: 'أسئلة المساعدة الشائعة'
     }
     try {
-      await api.put('/admin/policy', {
+      setSavingPolicy(true)
+      const res = await api.put('/admin/policy', {
         termsText: policyTexts.terms,
-        privacyText: policyTexts.privacy
+        privacyText: policyTexts.privacy,
+        faqsText: policyTexts.faqs
       })
-      showToast(`تم حفظ وتحديث نصوص «${titles[selectedPolicyTab]}» في قاعدة البيانات بنجاح`)
-    } catch {
-      showToast(`تم حفظ وتحديث نصوص «${titles[selectedPolicyTab]}» بنجاح`)
+      if (res?.data?.updatedAt) {
+        setPolicyUpdatedAt(res.data.updatedAt)
+      }
+      showToast(`تم حفظ وتحديث نصوص «${titles[activeTab] || titles.terms}» في قاعدة البيانات بنجاح`, 'success')
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'فشل حفظ نصوص السياسات والشروط في قاعدة البيانات', 'error')
+    } finally {
+      setSavingPolicy(false)
     }
   }
 
   // Handle Gateway Toggle
-  const handleToggleGateway = (key) => {
-    setGateways((prev) => {
-      const updated = { ...prev, [key]: !prev[key] }
-      api.put('/admin/policy', {
-        emailGatewayEnabled: key === 'emailEnabled' ? !prev[key] : prev.emailEnabled,
-        smsGatewayEnabled: key === 'smsEnabled' ? !prev[key] : prev.smsEnabled,
-        webhookEnabled: key === 'webhookEnabled' ? !prev[key] : prev.webhookEnabled,
-      }).catch(() => {})
-      showToast('تم تحديث حالة البوابة وحفظها في قاعدة البيانات')
-      return updated
-    })
+  const handleToggleGateway = async (key) => {
+    const nextGateways = { ...gateways, [key]: !gateways[key] }
+    try {
+      setSavingGateways(true)
+      const res = await api.put('/admin/policy', {
+        emailGatewayEnabled: nextGateways.emailEnabled,
+        emailGatewayAddress: nextGateways.emailAddress.trim(),
+        smsGatewayEnabled: nextGateways.smsEnabled,
+        smsGatewaySender: nextGateways.smsSender.trim(),
+        webhookEnabled: nextGateways.webhookEnabled,
+        webhookUrl: nextGateways.webhookUrl.trim()
+      })
+      if (res?.data) {
+        setGateways({
+          emailEnabled: res.data.emailGatewayEnabled ?? nextGateways.emailEnabled,
+          emailAddress: res.data.emailGatewayAddress ?? nextGateways.emailAddress,
+          smsEnabled: res.data.smsGatewayEnabled ?? nextGateways.smsEnabled,
+          smsSender: res.data.smsGatewaySender ?? nextGateways.smsSender,
+          webhookEnabled: res.data.webhookEnabled ?? nextGateways.webhookEnabled,
+          webhookUrl: res.data.webhookUrl ?? nextGateways.webhookUrl
+        })
+      } else {
+        setGateways(nextGateways)
+      }
+      showToast('تم تحديث حالة البوابة وحفظها في قاعدة البيانات', 'success')
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'فشل تحديث حالة البوابة في قاعدة البيانات', 'error')
+    } finally {
+      setSavingGateways(false)
+    }
   }
 
-  // Add new FAQ
-  const handleAddFaq = (e) => {
+  // Handle Gateways Configuration Save
+  const handleSaveGateways = async () => {
+    try {
+      setSavingGateways(true)
+      const res = await api.put('/admin/policy', {
+        emailGatewayEnabled: gateways.emailEnabled,
+        emailGatewayAddress: gateways.emailAddress.trim(),
+        smsGatewayEnabled: gateways.smsEnabled,
+        smsGatewaySender: gateways.smsSender.trim(),
+        webhookEnabled: gateways.webhookEnabled,
+        webhookUrl: gateways.webhookUrl.trim()
+      })
+      if (res?.data) {
+        setGateways({
+          emailEnabled: res.data.emailGatewayEnabled ?? gateways.emailEnabled,
+          emailAddress: res.data.emailGatewayAddress ?? gateways.emailAddress,
+          smsEnabled: res.data.smsGatewayEnabled ?? gateways.smsEnabled,
+          smsSender: res.data.smsGatewaySender ?? gateways.smsSender,
+          webhookEnabled: res.data.webhookEnabled ?? gateways.webhookEnabled,
+          webhookUrl: res.data.webhookUrl ?? gateways.webhookUrl
+        })
+      }
+      showToast('تم حفظ إعدادات البوابات في قاعدة البيانات بنجاح', 'success')
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'فشل حفظ إعدادات البوابات في قاعدة البيانات', 'error')
+    } finally {
+      setSavingGateways(false)
+    }
+  }
+
+  // Add new FAQ and persist to database
+  const handleAddFaq = async (e) => {
     e.preventDefault()
     if (!newFaqQuestion.trim() || !newFaqAnswer.trim()) return
 
     const newEntry = {
       id: Date.now(),
-      question: newFaqQuestion,
-      answer: newFaqAnswer,
-      date: '2026/8/14 - 7:00 PM'
+      question: newFaqQuestion.trim(),
+      answer: newFaqAnswer.trim(),
+      date: new Date().toLocaleString('ar-SA')
     }
 
-    setFaqs([newEntry, ...faqs])
-    setShowAddFaqModal(false)
-    setNewFaqQuestion('')
-    setNewFaqAnswer('')
-    showToast('تمت إضافة السؤال الجديد إلى قائمة أسئلة المساعدة الشائعة بنجاح')
+    const updatedFaqs = [newEntry, ...faqs]
+
+    try {
+      setSavingFaq(true)
+      await api.put('/admin/policy', {
+        faqs: JSON.stringify(updatedFaqs)
+      })
+      setFaqs(updatedFaqs)
+      setShowAddFaqModal(false)
+      setNewFaqQuestion('')
+      setNewFaqAnswer('')
+      showToast('تمت إضافة وحفظ السؤال الجديد في قاعدة البيانات بنجاح', 'success')
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'فشل حفظ السؤال الجديد في قاعدة البيانات', 'error')
+    } finally {
+      setSavingFaq(false)
+    }
   }
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] font-almarai flex" dir="rtl">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-[#011222] text-white px-6 py-3 rounded-xl shadow-2xl flex items-center gap-3 border border-[#FB8731]/40 animate-fade-in">
-          <CheckCircle className="w-5 h-5 text-[#009F65]" />
+        <div
+          className={`fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-[#011222] text-white px-6 py-3 rounded-xl shadow-2xl flex items-center gap-3 border animate-fade-in ${
+            toastType === 'error' ? 'border-red-500/70' : 'border-[#FB8731]/40'
+          }`}
+        >
+          {toastType === 'error' ? (
+            <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+          ) : (
+            <CheckCircle className="w-5 h-5 text-[#009F65] shrink-0" />
+          )}
           <span className="font-semibold text-sm">{toastMessage}</span>
         </div>
       )}
@@ -294,10 +538,11 @@ export default function AdminSettingsPage() {
               <div className="flex gap-3 pt-2">
                 <button
                   type="submit"
-                  className="flex-1 bg-[#011222] hover:bg-[#02203d] text-white py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-[#011222]/20"
+                  disabled={savingFaq}
+                  className="flex-1 bg-[#011222] hover:bg-[#02203d] disabled:opacity-60 text-white py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-[#011222]/20"
                 >
                   <Plus className="w-4 h-4 text-[#FB8731]" />
-                  <span>إضافة السؤال</span>
+                  <span>{savingFaq ? 'جارٍ الحفظ...' : 'إضافة السؤال'}</span>
                 </button>
                 <button
                   type="button"
@@ -506,7 +751,7 @@ export default function AdminSettingsPage() {
                 {/* Left (in RTL): Active Badge & Last update text */}
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-gray-400 font-medium font-mono dir-ltr">
-                    آخر تحديث: 2026/ 11/8 - 2:25 PM
+                    آخر تحديث: {policyUpdatedAt ? new Date(policyUpdatedAt).toLocaleString('ar-SA') : 'غير محدد بعد'}
                   </span>
                   <span className="px-4 py-1 rounded-full text-xs font-bold bg-[#E6F9F0] text-[#009F65] border border-emerald-200/80">
                     مفعلة
@@ -525,83 +770,16 @@ export default function AdminSettingsPage() {
               <div className="bg-[#F0F6FB] rounded-3xl p-6 border border-sky-100/70 shadow-sm">
                 <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
                   {/* Rich Text Toolbar */}
-                  <div className="flex flex-wrap items-center justify-start gap-1 pb-3 mb-4 border-b border-gray-100 text-gray-600">
-                    <button
-                      type="button"
-                      className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                      title="عريض (Bold)"
-                    >
-                      <Bold className="w-4 h-4 font-black" />
-                    </button>
-                    <button
-                      type="button"
-                      className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                      title="مائل (Italic)"
-                    >
-                      <Italic className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                      title="تسطير (Underline)"
-                    >
-                      <Underline className="w-4 h-4" />
-                    </button>
-                    <span className="w-px h-4 bg-gray-200 mx-1"></span>
-                    <button
-                      type="button"
-                      className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                      title="قائمة نقطية"
-                    >
-                      <List className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                      title="محاذاة لليمين"
-                    >
-                      <AlignRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                      title="محاذاة للوسط"
-                    >
-                      <AlignCenter className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                      title="محاذاة لليسار"
-                    >
-                      <AlignLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                      title="محاذاة متساوية"
-                    >
-                      <AlignJustify className="w-4 h-4" />
-                    </button>
-                    <span className="w-px h-4 bg-gray-200 mx-1"></span>
-                    <button
-                      type="button"
-                      className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                      title="إدراج رابط"
-                    >
-                      <Link2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                      title="إدراج صورة"
-                    >
-                      <ImageIcon className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <PolicyToolbar
+                    onFormat={(before, after, placeholder) =>
+                      applyMarkdownFormat('privacy', before, after, placeholder)
+                    }
+                    onList={() => applyMarkdownList('privacy')}
+                  />
 
                   {/* Textarea matching screenshot content */}
                   <textarea
+                    ref={privacyTextareaRef}
                     rows="11"
                     value={policyTexts.privacy}
                     onChange={(e) =>
@@ -617,12 +795,11 @@ export default function AdminSettingsPage() {
                   <div className="flex justify-start">
                     <button
                       type="button"
-                      onClick={() => {
-                        showToast('تم حفظ وتحديث سياسة الخصوصية بنجاح')
-                      }}
-                      className="bg-[#011222] hover:bg-[#02203d] text-white px-6 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md shadow-[#011222]/15 cursor-pointer active:scale-95"
+                      disabled={savingPolicy}
+                      onClick={() => handleSavePolicy('privacy')}
+                      className="bg-[#011222] hover:bg-[#02203d] disabled:opacity-60 text-white px-6 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md shadow-[#011222]/15 cursor-pointer active:scale-95"
                     >
-                      <span>حفظ التغييرات</span>
+                      <span>{savingPolicy ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}</span>
                       <Download className="w-3.5 h-3.5 text-[#FB8731]" />
                     </button>
                   </div>
@@ -656,9 +833,10 @@ export default function AdminSettingsPage() {
                   {/* Save Button on the far left */}
                   <button
                     type="submit"
-                    className="w-full lg:w-auto bg-[#011222] hover:bg-[#02203d] text-white px-7 py-4 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-md shadow-[#011222]/15 cursor-pointer active:scale-95"
+                    disabled={savingCommissions}
+                    className="w-full lg:w-auto bg-[#011222] hover:bg-[#02203d] disabled:opacity-60 text-white px-7 py-4 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-md shadow-[#011222]/15 cursor-pointer active:scale-95"
                   >
-                    <span>حفظ التغييرات</span>
+                    <span>{savingCommissions ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}</span>
                     <Download className="w-4 h-4 text-[#FB8731]" />
                   </button>
 
@@ -752,83 +930,16 @@ export default function AdminSettingsPage() {
                 <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col justify-between">
                     <div>
                       {/* Rich Text Toolbar */}
-                      <div className="flex flex-wrap items-center justify-start gap-1 pb-3 mb-3 border-b border-gray-100 text-gray-600">
-                        <button
-                          type="button"
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                          title="عريض (Bold)"
-                        >
-                          <Bold className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                          title="مائل (Italic)"
-                        >
-                          <Italic className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                          title="تسطير (Underline)"
-                        >
-                          <Underline className="w-4 h-4" />
-                        </button>
-                        <span className="w-px h-4 bg-gray-200 mx-1"></span>
-                        <button
-                          type="button"
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                          title="قائمة نقطية"
-                        >
-                          <List className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                          title="محاذاة لليمين"
-                        >
-                          <AlignRight className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                          title="محاذاة للوسط"
-                        >
-                          <AlignCenter className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                          title="محاذاة لليسار"
-                        >
-                          <AlignLeft className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                          title="محاذاة متساوية"
-                        >
-                          <AlignJustify className="w-4 h-4" />
-                        </button>
-                        <span className="w-px h-4 bg-gray-200 mx-1"></span>
-                        <button
-                          type="button"
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                          title="إدراج رابط"
-                        >
-                          <Link2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-[#011222] transition-colors cursor-pointer"
-                          title="إدراج صورة"
-                        >
-                          <ImageIcon className="w-4 h-4" />
-                        </button>
-                      </div>
+                      <PolicyToolbar
+                        onFormat={(before, after, placeholder) =>
+                          applyMarkdownFormat(selectedPolicyTab, before, after, placeholder)
+                        }
+                        onList={() => applyMarkdownList(selectedPolicyTab)}
+                      />
 
                       {/* Formatted Textarea */}
                       <textarea
+                        ref={generalTextareaRef}
                         rows="6"
                         value={policyTexts[selectedPolicyTab]}
                         onChange={(e) =>
@@ -845,10 +956,11 @@ export default function AdminSettingsPage() {
                     <div className="flex justify-start">
                       <button
                         type="button"
-                        onClick={handleSavePolicy}
-                        className="bg-[#011222] hover:bg-[#02203d] text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md shadow-[#011222]/15 cursor-pointer active:scale-95"
+                        disabled={savingPolicy}
+                        onClick={() => handleSavePolicy(selectedPolicyTab)}
+                        className="bg-[#011222] hover:bg-[#02203d] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md shadow-[#011222]/15 cursor-pointer active:scale-95"
                       >
-                        <span>حفظ التغييرات</span>
+                        <span>{savingPolicy ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}</span>
                         <Download className="w-3.5 h-3.5 text-[#FB8731]" />
                       </button>
                     </div>
@@ -857,11 +969,20 @@ export default function AdminSettingsPage() {
 
               {/* SECTION 3: إعدادات بوابات الرسائل والـ SMS و Webhooks */}
               <div className="bg-[#F0F6FB] rounded-3xl p-6 border border-sky-100/70 shadow-sm">
-                {/* Header Dark Pill */}
-                <div className="flex justify-start mb-6">
+                {/* Header Dark Pill & Save Gateways Button */}
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                   <div className="bg-[#011222] text-white px-7 py-2 rounded-2xl text-xs font-black shadow-md shadow-[#011222]/15">
                     إعدادات بوابات الرسائل و الـ SMS و Webhooks
                   </div>
+                  <button
+                    type="button"
+                    disabled={savingGateways}
+                    onClick={handleSaveGateways}
+                    className="bg-[#011222] hover:bg-[#02203d] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md shadow-[#011222]/15 cursor-pointer active:scale-95"
+                  >
+                    <span>{savingGateways ? 'جارٍ الحفظ...' : 'حفظ إعدادات البوابات'}</span>
+                    <Download className="w-3.5 h-3.5 text-[#FB8731]" />
+                  </button>
                 </div>
 
                 {/* 3 Cards */}
@@ -872,8 +993,9 @@ export default function AdminSettingsPage() {
                       <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
                         <button
                           type="button"
+                          disabled={savingGateways}
                           onClick={() => handleToggleGateway('emailEnabled')}
-                          className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer focus:outline-none ${
+                          className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer disabled:opacity-60 focus:outline-none ${
                             gateways.emailEnabled ? 'bg-[#0284C7]' : 'bg-gray-300'
                           }`}
                         >
@@ -900,6 +1022,7 @@ export default function AdminSettingsPage() {
                       </label>
                       <input
                         type="email"
+                        dir="ltr"
                         value={gateways.emailAddress}
                         onChange={(e) => setGateways({ ...gateways, emailAddress: e.target.value })}
                         className="w-full bg-gray-50/80 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold text-gray-700 text-center font-mono focus:outline-none focus:border-[#FB8731]"
@@ -913,8 +1036,9 @@ export default function AdminSettingsPage() {
                       <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
                         <button
                           type="button"
+                          disabled={savingGateways}
                           onClick={() => handleToggleGateway('smsEnabled')}
-                          className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer focus:outline-none ${
+                          className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer disabled:opacity-60 focus:outline-none ${
                             gateways.smsEnabled ? 'bg-[#0284C7]' : 'bg-gray-300'
                           }`}
                         >
@@ -954,8 +1078,9 @@ export default function AdminSettingsPage() {
                       <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
                         <button
                           type="button"
+                          disabled={savingGateways}
                           onClick={() => handleToggleGateway('webhookEnabled')}
-                          className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer focus:outline-none ${
+                          className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer disabled:opacity-60 focus:outline-none ${
                             gateways.webhookEnabled ? 'bg-[#0284C7]' : 'bg-gray-300'
                           }`}
                         >
@@ -982,6 +1107,7 @@ export default function AdminSettingsPage() {
                       </label>
                       <input
                         type="text"
+                        dir="ltr"
                         value={gateways.webhookUrl}
                         onChange={(e) => setGateways({ ...gateways, webhookUrl: e.target.value })}
                         className="w-full bg-gray-50/80 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold text-gray-700 text-center font-mono focus:outline-none focus:border-[#FB8731]"

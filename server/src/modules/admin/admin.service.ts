@@ -87,6 +87,8 @@ export class AdminService {
   static async updatePolicy(params: {
     termsText?: string
     privacyText?: string
+    faqsText?: string
+    faqs?: string
     emailGatewayEnabled?: boolean
     emailGatewayAddress?: string
     smsGatewayEnabled?: boolean
@@ -95,9 +97,15 @@ export class AdminService {
     webhookUrl?: string
   }) {
     const config = await this.getPlatformConfig()
+    const data: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined) {
+        data[key] = value
+      }
+    }
     return prisma.platformConfig.update({
       where: { id: config.id },
-      data: params,
+      data,
     })
   }
 

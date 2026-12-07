@@ -214,7 +214,7 @@ class AuthController {
             const userId = req.user?.id;
             if (!userId)
                 return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
-            const { fullName, managerName, phone, companyName, crNumber, vatNumber, businessSector, headquarters, jobTitle, annualImport, bankName, ibanNumber, savedAddresses, notificationPrefs, } = req.body;
+            const { fullName, managerName, phone, companyName, crNumber, vatNumber, businessSector, headquarters, jobTitle, annualImport, bankName, ibanNumber, savedAddresses, notificationPrefs, offeredServices, coverageRegions, } = req.body;
             const nameToUpdate = managerName || fullName;
             const savedAddressesStr = savedAddresses !== undefined
                 ? typeof savedAddresses === 'string'
@@ -225,6 +225,16 @@ class AuthController {
                 ? typeof notificationPrefs === 'string'
                     ? notificationPrefs
                     : JSON.stringify(notificationPrefs)
+                : undefined;
+            const offeredServicesStr = offeredServices !== undefined
+                ? typeof offeredServices === 'string'
+                    ? offeredServices
+                    : JSON.stringify(offeredServices)
+                : undefined;
+            const coverageRegionsStr = coverageRegions !== undefined
+                ? typeof coverageRegions === 'string'
+                    ? coverageRegions
+                    : JSON.stringify(coverageRegions)
                 : undefined;
             const profileData = {};
             if (companyName)
@@ -249,6 +259,10 @@ class AuthController {
                 profileData.savedAddresses = savedAddressesStr;
             if (notificationPrefsStr !== undefined)
                 profileData.notificationPrefs = notificationPrefsStr;
+            if (offeredServicesStr !== undefined)
+                profileData.offeredServices = offeredServicesStr;
+            if (coverageRegionsStr !== undefined)
+                profileData.coverageRegions = coverageRegionsStr;
             const hasProfileUpdates = Object.keys(profileData).length > 0;
             const updated = await prisma_js_1.prisma.user.update({
                 where: { id: userId },

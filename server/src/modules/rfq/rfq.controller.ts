@@ -39,6 +39,15 @@ export class RFQController {
     }
   }
 
+  static async getProviderQuotes(req: AuthRequest, res: Response) {
+    try {
+      const quotes = await RFQService.getProviderQuotes(req.user!.id)
+      return sendSuccess(res, quotes, 'تم استرجاع عروض الأسعار المقدمة بنجاح')
+    } catch (err: any) {
+      return sendError(res, err.message)
+    }
+  }
+
   static async submitQuote(req: AuthRequest, res: Response) {
     try {
       const { rfqId, price, transitDays, notes } = req.body

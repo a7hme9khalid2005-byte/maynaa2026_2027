@@ -54,6 +54,8 @@ model CompanyProfile {
   annualImport      String?  // حجم الاستيراد السنوي
   savedAddresses    String?  // عناوين المستودعات والتسليم بصيغة JSON
   notificationPrefs String?  // تفضيلات الإشعارات بصيغة JSON
+  offeredServices   String?  // الخدمات اللوجستية المفعلة للمزود بصيغة JSON
+  coverageRegions   String?  // مناطق التغطية والمنافذ للمزود بصيغة JSON
   isVerified        Boolean  @default(false)
   createdAt         DateTime @default(now())
 }

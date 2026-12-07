@@ -12,6 +12,8 @@ router.get('/my', auth_middleware_js_1.authenticate, rfq_controller_js_1.RFQCont
 router.get('/', auth_middleware_js_1.authenticate, rfq_controller_js_1.RFQController.getMyRFQs);
 // استعراض طلبات السوق (لمزودي الخدمة والإدارة فقط)
 router.get('/market', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN', 'ADMIN'), rfq_controller_js_1.RFQController.getOpenMarketRFQs);
+// استعراض عروض الأسعار المقدمة من مزود الخدمة الحالي
+router.get('/provider/my-quotes', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN', 'ADMIN'), rfq_controller_js_1.RFQController.getProviderQuotes);
 // تقديم عرض سعر (لمزود الخدمة)
 router.post('/quote', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN'), rfq_controller_js_1.RFQController.submitQuote);
 // قبول العرض (خاص بالمستورد)

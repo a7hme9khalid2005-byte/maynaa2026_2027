@@ -211,14 +211,14 @@ export default function RealLogisticsMap({ kpiData = null }) {
 
       // 4. Custom Pin & Label matching user's screenshot
       const markerHtml = `
-        <div class="group relative cursor-pointer select-none" style="transform: translate(-50%, -50%);">
+        <div class="group relative cursor-pointer select-none flex items-center justify-center w-7 h-7" style="pointer-events: auto;">
           <!-- Pulse Ping Indicator -->
           <div class="relative flex items-center justify-center">
-            <span class="w-6 h-6 rounded-full absolute animate-ping opacity-75" style="background-color: ${hub.dotColor};"></span>
+            <span class="w-6 h-6 rounded-full absolute animate-ping opacity-75 pointer-events-none" style="background-color: ${hub.dotColor};"></span>
             <span class="w-3.5 h-3.5 rounded-full relative z-10 border-2 border-white shadow-lg" style="background-color: ${hub.dotColor};"></span>
           </div>
           <!-- Dark Tag Matching Screenshot -->
-          <div class="absolute whitespace-nowrap bg-[#011222]/95 text-white font-black text-[11px] px-2.5 py-1 rounded-lg border border-white/25 shadow-xl transition-transform duration-200 group-hover:scale-110 flex items-center gap-1.5"
+          <div class="absolute whitespace-nowrap bg-[#011222]/95 text-white font-black text-[11px] px-2.5 py-1 rounded-lg border border-white/25 shadow-xl transition-transform duration-200 group-hover:scale-110 flex items-center gap-1.5 cursor-pointer"
                style="top: ${hub.badgeOffset[0]}px; ${hub.badgeOffset[1] >= 0 ? `left: ${hub.badgeOffset[1]}px;` : `right: ${Math.abs(hub.badgeOffset[1])}px;`}">
             <span>${hub.name}</span>
           </div>
@@ -228,12 +228,13 @@ export default function RealLogisticsMap({ kpiData = null }) {
       const customIcon = L.divIcon({
         className: 'custom-hub-marker',
         html: markerHtml,
-        iconSize: [20, 20],
-        iconAnchor: [10, 10]
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
       })
 
-      const marker = L.marker(hub.coords, { icon: customIcon }).addTo(map)
-      marker.on('click', () => {
+      const marker = L.marker(hub.coords, { icon: customIcon, interactive: true, keyboard: true }).addTo(map)
+      marker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e)
         setSelectedHub(hub)
       })
     })
@@ -351,7 +352,7 @@ export default function RealLogisticsMap({ kpiData = null }) {
       <div ref={mapContainerRef} className="w-full h-full z-0 bg-[#081829]" />
 
       {/* Top Controls Bar (Layer switch, live badge, fullscreen) */}
-      <div className="absolute top-3 inset-x-3 z-10 flex items-center justify-between pointer-events-none" dir="rtl">
+      <div className="absolute top-3 inset-x-3 z-[1000] flex items-center justify-between pointer-events-none" dir="rtl">
         {/* Live Operational Ticker Badge */}
         <div className="bg-[#011222]/90 backdrop-blur-md text-white px-3 py-1.5 rounded-xl border border-white/10 shadow-lg flex items-center gap-2 pointer-events-auto">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -412,7 +413,7 @@ export default function RealLogisticsMap({ kpiData = null }) {
       </div>
 
       {/* Floating Zoom Controls (+ / -) */}
-      <div className="absolute bottom-3 right-3 z-10 flex flex-col gap-1 pointer-events-auto">
+      <div className="absolute bottom-3 right-3 z-[1000] flex flex-col gap-1 pointer-events-auto">
         <button
           type="button"
           onClick={handleZoomIn}
@@ -434,7 +435,7 @@ export default function RealLogisticsMap({ kpiData = null }) {
       {/* Hub Detail Drawer / Overlay when clicked */}
       {selectedHub && (
         <div
-          className="absolute bottom-3 left-3 right-12 z-20 bg-[#011222]/95 backdrop-blur-md rounded-xl p-3 border border-white/15 text-white text-right shadow-2xl animate-fade-in flex items-center justify-between gap-3 pointer-events-auto"
+          className="absolute bottom-3 left-3 right-12 z-[1000] bg-[#011222]/95 backdrop-blur-md rounded-xl p-3 border border-white/15 text-white text-right shadow-2xl animate-fade-in flex items-center justify-between gap-3 pointer-events-auto"
           dir="rtl"
         >
           <div className="flex items-center gap-3">
@@ -470,7 +471,7 @@ export default function RealLogisticsMap({ kpiData = null }) {
 
       {/* Bottom Summary Bar if no hub selected */}
       {!selectedHub && (
-        <div className="absolute bottom-2 left-3 z-10 pointer-events-none" dir="rtl">
+        <div className="absolute bottom-2 left-3 z-[1000] pointer-events-none" dir="rtl">
           <div className="bg-[#011222]/85 backdrop-blur-sm text-gray-300 px-3 py-1 rounded-lg border border-white/10 text-[10px] font-medium flex items-center gap-2">
             <Activity className="w-3 h-3 text-[#FB8731]" />
             <span>انقر على أي منفذ أو ميناء لعرض تفاصيل الحركة اللحظية</span>

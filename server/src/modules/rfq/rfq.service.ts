@@ -84,6 +84,27 @@ export class RFQService {
     })
   }
 
+  // 2.2 استعراض عروض الأسعار المقدمة من مزود الخدمة الحالي
+  static async getProviderQuotes(providerId: string) {
+    return prisma.quote.findMany({
+      where: { providerId },
+      include: {
+        rfq: {
+          select: {
+            id: true,
+            rfqNumber: true,
+            sector: true,
+            originCity: true,
+            destinationCity: true,
+            status: true,
+            createdAt: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    })
+  }
+
   // 3. تقديم مزود الخدمة لعرض سعر منافس
   static async submitQuote(params: {
     rfqId: string

@@ -15,6 +15,12 @@ export class AdminService {
     const customsShipments = await prisma.shipment.count({ where: { sector: 'CUSTOMS_CLEARANCE' } })
     const pendingTransfers = await prisma.bankTransferTransaction.count({ where: { status: 'SUBMITTED_TO_ADMIN' } })
     const activeAlerts = await prisma.fleetAlert.count({ where: { isResolved: false } })
+    const [deliveredShipments, delayedShipments] = await Promise.all([
+      prisma.shipment.count({ where: { status: 'DELIVERED' } }),
+      prisma.shipment.count({ where: { status: 'DELAYED' } }),
+    ])
+    const slaTotal = deliveredShipments + delayedShipments
+    const onTimeRate = slaTotal > 0 ? Math.round((deliveredShipments / slaTotal) * 100) : 0
 
     const invoices = await prisma.invoice.findMany({
       select: { totalAmount: true, commissionAmount: true, paymentStatus: true },
@@ -41,6 +47,7 @@ export class AdminService {
       customsShipments,
       pendingTransfers,
       activeAlerts,
+      onTimeRate,
       totalRevenue,
       totalCommissions,
       totalTradingVolume,

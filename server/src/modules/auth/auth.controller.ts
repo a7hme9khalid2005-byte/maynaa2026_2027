@@ -267,6 +267,8 @@ export class AuthController {
         ibanNumber,
         savedAddresses,
         notificationPrefs,
+        offeredServices,
+        coverageRegions,
       } = req.body
 
       const nameToUpdate = managerName || fullName
@@ -285,6 +287,20 @@ export class AuthController {
             : JSON.stringify(notificationPrefs)
           : undefined
 
+      const offeredServicesStr =
+        offeredServices !== undefined
+          ? typeof offeredServices === 'string'
+            ? offeredServices
+            : JSON.stringify(offeredServices)
+          : undefined
+
+      const coverageRegionsStr =
+        coverageRegions !== undefined
+          ? typeof coverageRegions === 'string'
+            ? coverageRegions
+            : JSON.stringify(coverageRegions)
+          : undefined
+
       const profileData: any = {}
       if (companyName) profileData.companyNameAr = companyName
       if (crNumber) profileData.crNumber = crNumber
@@ -297,6 +313,8 @@ export class AuthController {
       if (ibanNumber !== undefined) profileData.ibanNumber = ibanNumber
       if (savedAddressesStr !== undefined) profileData.savedAddresses = savedAddressesStr
       if (notificationPrefsStr !== undefined) profileData.notificationPrefs = notificationPrefsStr
+      if (offeredServicesStr !== undefined) profileData.offeredServices = offeredServicesStr
+      if (coverageRegionsStr !== undefined) profileData.coverageRegions = coverageRegionsStr
 
       const hasProfileUpdates = Object.keys(profileData).length > 0
 

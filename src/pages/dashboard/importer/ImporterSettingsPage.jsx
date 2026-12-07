@@ -1119,7 +1119,9 @@ export default function ImporterSettingsPage() {
                           </span>
                         ) : (
                           <span className="text-xs text-gray-400 font-mono">
-                            منذ ساعتين
+                            {session.lastActive
+                              ? new Date(session.lastActive).toLocaleString('ar-SA')
+                              : 'جلسة سابقة'}
                           </span>
                         )}
                         <div className="text-right">

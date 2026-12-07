@@ -213,7 +213,7 @@ export default function AdminDashboard() {
 
               <div className="mt-2 text-right">
                 <div className="text-2xl sm:text-3xl font-black text-[#011222] font-mono tracking-tight">
-                  {`$${(kpiData?.totalRevenue ?? 0).toLocaleString()}`}
+                  {`$${Number(kpiData?.totalCommissions ?? 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
                 </div>
                 <div className="flex items-center gap-1 text-xs font-bold text-[#009F65] mt-1.5">
                   <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />

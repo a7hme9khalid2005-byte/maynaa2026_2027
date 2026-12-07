@@ -41,15 +41,15 @@ const mapApiTruck = (t) => {
     lng,
     routePath: [[lat, lng]],
     cargo: 'شحنة مجدولة',
-    weight: '-',
-    speed: t.lastSpeed ?? 0,
-    temp: t.lastTemperature ?? 4,
-    fuel: 80,
+    weight: t.cargoWeight ?? '-',
+    speed: typeof t.lastSpeed === 'number' ? t.lastSpeed : '-',
+    temp: typeof t.lastTemperature === 'number' ? t.lastTemperature : '-',
+    fuel: typeof t.fuelLevel === 'number' ? t.fuelLevel : '-',
     status,
     statusColor,
-    progress: 50,
-    distanceRemaining: '-',
-    eta: 'قيد التحديث',
+    progress: typeof t.routeProgress === 'number' ? t.routeProgress : '-',
+    distanceRemaining: t.distanceRemaining ?? '-',
+    eta: t.eta || 'قيد التحديث',
     linkedShipment: t.shipments?.[0]?.trackingNumber || t.fleetCode || '-'
   }
 }
@@ -283,7 +283,7 @@ export default function TruckTrackingMap({ initialSelectedId = '', trucks: truck
           <div style="font-weight: bold; font-size: 11px; margin-bottom: 4px;">🚚 ${truck.model}</div>
           <div style="font-size: 11px; color: #64748B; margin-bottom: 3px;">👤 السائق: <strong>${truck.driver}</strong></div>
           <div style="font-size: 11px; color: #64748B; margin-bottom: 3px;">📍 اللوحة: <strong style="font-family: monospace;">${truck.plate}</strong></div>
-          <div style="font-size: 11px; color: #64748B; margin-bottom: 6px;">⚡ السرعة: <strong style="color: #009F65; font-family: monospace;">${truck.speed} كم/س</strong> | ❄️ <strong style="font-family: monospace;">${truck.temp}°C</strong></div>
+          <div style="font-size: 11px; color: #64748B; margin-bottom: 6px;">⚡ السرعة: <strong style="color: #009F65; font-family: monospace;">${typeof truck.speed === 'number' ? `${truck.speed} كم/س` : '-'}</strong> | ❄️ <strong style="font-family: monospace;">${typeof truck.temp === 'number' ? `${truck.temp}°C` : '-'}</strong></div>
           <div style="background: #FFF7ED; border: 1px solid rgba(251, 135, 49, 0.3); border-radius: 8px; padding: 6px; font-size: 10px; color: #9A3412;">
             📦 شحنة: <strong style="font-family: monospace;">${truck.linkedShipment}</strong>
           </div>
@@ -733,7 +733,9 @@ export default function TruckTrackingMap({ initialSelectedId = '', trucks: truck
             <div className="bg-[#011427] border border-white/10 rounded-2xl p-4 space-y-3 shadow-sm">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-white/60">خط سير الشاحنة المباشر</span>
-                <span className="text-[#00E591] font-mono">{selectedTruck.progress}% منجز</span>
+                <span className="text-[#00E591] font-mono">
+                  {typeof selectedTruck.progress === 'number' ? `${selectedTruck.progress}% منجز` : '-'}
+                </span>
               </div>
 
               <div className="flex items-start gap-2.5 text-xs">
@@ -747,7 +749,7 @@ export default function TruckTrackingMap({ initialSelectedId = '', trucks: truck
               <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
                 <div
                   className="bg-gradient-to-r from-[#FB8731] to-[#00E591] h-full rounded-full transition-all duration-500"
-                  style={{ width: `${selectedTruck.progress}%` }}
+                  style={{ width: `${typeof selectedTruck.progress === 'number' ? selectedTruck.progress : 0}%` }}
                 />
               </div>
 
@@ -764,7 +766,13 @@ export default function TruckTrackingMap({ initialSelectedId = '', trucks: truck
                 <Gauge className="w-5 h-5 text-[#00E591] mx-auto mb-1 stroke-[2]" />
                 <span className="text-[10px] text-white/50 block">السرعة الحالية</span>
                 <span className="text-sm sm:text-base font-black text-white font-mono">
-                  {selectedTruck.speed} <span className="text-[10px] text-white/60">كم/س</span>
+                  {typeof selectedTruck.speed === 'number' ? (
+                    <>
+                      {selectedTruck.speed} <span className="text-[10px] text-white/60">كم/س</span>
+                    </>
+                  ) : (
+                    '-'
+                  )}
                 </span>
               </div>
 
@@ -773,7 +781,7 @@ export default function TruckTrackingMap({ initialSelectedId = '', trucks: truck
                 <Thermometer className="w-5 h-5 text-[#0284C7] mx-auto mb-1 stroke-[2]" />
                 <span className="text-[10px] text-white/50 block">حرارة المقطورة</span>
                 <span className="text-sm sm:text-base font-black text-white font-mono" dir="ltr">
-                  {selectedTruck.temp}°C
+                  {typeof selectedTruck.temp === 'number' ? `${selectedTruck.temp}°C` : '-'}
                 </span>
               </div>
 
@@ -782,7 +790,7 @@ export default function TruckTrackingMap({ initialSelectedId = '', trucks: truck
                 <Fuel className="w-5 h-5 text-[#FB8731] mx-auto mb-1 stroke-[2]" />
                 <span className="text-[10px] text-white/50 block">مستوى الوقود</span>
                 <span className="text-sm sm:text-base font-black text-white font-mono">
-                  {selectedTruck.fuel}%
+                  {typeof selectedTruck.fuel === 'number' ? `${selectedTruck.fuel}%` : '-'}
                 </span>
               </div>
             </div>
@@ -856,9 +864,15 @@ export default function TruckTrackingMap({ initialSelectedId = '', trucks: truck
 
                   <div className="text-left shrink-0">
                     <span className="text-[11px] font-mono font-bold text-white/80 block">
-                      {truck.speed > 0 ? `${truck.speed} كم/س` : 'متوقفة'}
+                      {typeof truck.speed === 'number'
+                        ? truck.speed > 0
+                          ? `${truck.speed} كم/س`
+                          : 'متوقفة'
+                        : '-'}
                     </span>
-                    <span className="text-[9px] text-[#00E591] font-bold font-mono">{truck.progress}%</span>
+                    <span className="text-[9px] text-[#00E591] font-bold font-mono">
+                      {typeof truck.progress === 'number' ? `${truck.progress}%` : '-'}
+                    </span>
                   </div>
                 </div>
               ))}

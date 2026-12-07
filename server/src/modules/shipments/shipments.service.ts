@@ -21,7 +21,7 @@ export class ShipmentsService {
         importer: { select: { id: true, fullName: true, phone: true } },
         provider: { select: { id: true, fullName: true, phone: true } },
         truck: { select: { id: true, fleetCode: true, plateNumber: true, lastSpeed: true, lastTemperature: true } },
-        invoice: { select: { id: true, invoiceNumber: true, totalAmount: true, paymentStatus: true } },
+        invoice: { select: { id: true, invoiceNumber: true, totalAmount: true, providerPayoutNet: true, paymentStatus: true, createdAt: true } },
         documents: true,
       },
       orderBy: { createdAt: 'desc' },

@@ -41,6 +41,7 @@ export default function SettingsPage() {
   // Active Sessions State
   const [activeSessions, setActiveSessions] = useState([])
   const [loadingSessions, setLoadingSessions] = useState(true)
+  const [fleetTrucks, setFleetTrucks] = useState([])
 
   const showToast = (msg) => {
     setToastMessage(msg)
@@ -61,25 +62,81 @@ export default function SettingsPage() {
     establishedYear: '2026'
   }))
 
-  // قراءة بيانات مزود الخدمة المباشرة من قاعدة البيانات فور فتح الصفحة
+  // قراءة بيانات مزود الخدمة والأسطول المباشرة من قاعدة البيانات فور فتح الصفحة
   useEffect(() => {
     authService.getProfile()
       .then((res) => {
         const u = res?.data
         if (u) {
           if (setUser) setUser(u)
+          const cp = u.companyProfile || {}
           setFormData((prev) => ({
             ...prev,
             managerName: u.fullName || prev.managerName,
-            companyName: u.companyName || u.companyProfile?.companyNameAr || prev.companyName,
+            companyName: u.companyName || cp.companyNameAr || prev.companyName,
             email: u.email || prev.email,
             phone: u.phone || prev.phone,
-            licenseNumber: u.crNumber || u.companyProfile?.crNumber || prev.licenseNumber,
-            headquarters: u.companyProfile?.headquarters || prev.headquarters,
-            taxNumber: u.companyProfile?.vatNumber || prev.taxNumber,
-            bankName: u.companyProfile?.bankName || prev.bankName,
-            ibanNumber: u.companyProfile?.ibanNumber || prev.ibanNumber
+            licenseNumber: u.crNumber || cp.crNumber || prev.licenseNumber,
+            headquarters: cp.headquarters || prev.headquarters,
+            taxNumber: cp.vatNumber || prev.taxNumber,
+            bankName: cp.bankName || prev.bankName,
+            ibanNumber: cp.ibanNumber || prev.ibanNumber
           }))
+
+          if (cp.offeredServices) {
+            try {
+              const savedSvcs =
+                typeof cp.offeredServices === 'string'
+                  ? JSON.parse(cp.offeredServices)
+                  : cp.offeredServices
+              if (Array.isArray(savedSvcs)) {
+                const enabledMap = new Map(savedSvcs.map((s) => [s.id, Boolean(s.enabled)]))
+                setServices((prev) =>
+                  prev.map((srv) =>
+                    enabledMap.has(srv.id) ? { ...srv, enabled: enabledMap.get(srv.id) } : srv
+                  )
+                )
+              }
+            } catch {
+              // ignore json parse error
+            }
+          }
+
+          if (cp.coverageRegions) {
+            try {
+              const savedPorts =
+                typeof cp.coverageRegions === 'string'
+                  ? JSON.parse(cp.coverageRegions)
+                  : cp.coverageRegions
+              if (Array.isArray(savedPorts)) {
+                setPorts(savedPorts)
+              }
+            } catch {
+              // ignore json parse error
+            }
+          }
+
+          if (cp.notificationPrefs) {
+            try {
+              const savedPrefs =
+                typeof cp.notificationPrefs === 'string'
+                  ? JSON.parse(cp.notificationPrefs)
+                  : cp.notificationPrefs
+              if (savedPrefs && typeof savedPrefs === 'object') {
+                setNotifications((prev) => ({ ...prev, ...savedPrefs }))
+              }
+            } catch {
+              // ignore json parse error
+            }
+          }
+        }
+      })
+      .catch(() => {})
+
+    api.get('/fleet/trucks')
+      .then((res) => {
+        if (Array.isArray(res?.data)) {
+          setFleetTrucks(res.data)
         }
       })
       .catch(() => {})
@@ -226,11 +283,21 @@ export default function SettingsPage() {
     }
   ])
 
-  const toggleService = (id) => {
-    setServices(
-      services.map((srv) => (srv.id === id ? { ...srv, enabled: !srv.enabled } : srv))
+  const toggleService = async (id) => {
+    const previous = services
+    const updated = services.map((srv) =>
+      srv.id === id ? { ...srv, enabled: !srv.enabled } : srv
     )
-    showToast('تم تحديث حالة الخدمة اللوجستية')
+    setServices(updated)
+    try {
+      await authService.updateProfile({
+        offeredServices: updated.map(({ id: sid, title, enabled }) => ({ id: sid, title, enabled }))
+      })
+      showToast('تم تحديث وحفظ حالة الخدمة اللوجستية في قاعدة البيانات')
+    } catch (err) {
+      setServices(previous)
+      showToast(err?.message || 'تعذر حفظ حالة الخدمة في قاعدة البيانات')
+    }
   }
 
   // Ports & Coverage Areas
@@ -282,26 +349,50 @@ export default function SettingsPage() {
   const [showPortModal, setShowPortModal] = useState(false)
   const [newPort, setNewPort] = useState({ name: '', region: '', type: 'ميناء بحري', status: 'تغطية نشطة' })
 
-  const handleAddPort = (e) => {
+  const handleAddPort = async (e) => {
     e.preventDefault()
     if (!newPort.name) return
     const portObj = {
-      id: `port-${ports.length + 1}`,
+      id: `port-${Date.now()}`,
       name: newPort.name,
       region: newPort.region || 'المملكة العربية السعودية',
       type: newPort.type,
       status: newPort.status
     }
-    setPorts([...ports, portObj])
-    setShowPortModal(false)
-    setNewPort({ name: '', region: '', type: 'ميناء بحري', status: 'تغطية نشطة' })
-    showToast('تمت إضافة منطقة التغطية بنجاح!')
+    const updatedPorts = [...ports, portObj]
+    try {
+      await authService.updateProfile({ coverageRegions: updatedPorts })
+      setPorts(updatedPorts)
+      setShowPortModal(false)
+      setNewPort({ name: '', region: '', type: 'ميناء بحري', status: 'تغطية نشطة' })
+      showToast('تمت إضافة وحفظ منطقة التغطية في قاعدة البيانات بنجاح!')
+    } catch (err) {
+      showToast(err?.message || 'تعذر حفظ منطقة التغطية في قاعدة البيانات')
+    }
   }
 
-  const handleDeletePort = (id) => {
-    setPorts(ports.filter((p) => p.id !== id))
-    showToast('تم حذف منطقة التغطية')
+  const handleDeletePort = async (id) => {
+    const previous = ports
+    const updatedPorts = ports.filter((p) => p.id !== id)
+    setPorts(updatedPorts)
+    try {
+      await authService.updateProfile({ coverageRegions: updatedPorts })
+      showToast('تم حذف منطقة التغطية وتحديث قاعدة البيانات')
+    } catch (err) {
+      setPorts(previous)
+      showToast(err?.message || 'تعذر حذف منطقة التغطية من قاعدة البيانات')
+    }
   }
+
+  const containerTrucksCount = fleetTrucks.filter((t) =>
+    ['CONTAINER_CARRIER', 'HEAVY_TRUCK', 'CONTAINER'].includes((t.truckType || '').toUpperCase())
+  ).length
+  const reeferTrucksCount = fleetTrucks.filter((t) =>
+    ['REEFER', 'REFRIGERATED', 'FROZEN'].includes((t.truckType || '').toUpperCase())
+  ).length
+  const flatbedTrucksCount = fleetTrucks.filter((t) =>
+    ['FLATBED', 'LOWBED'].includes((t.truckType || '').toUpperCase())
+  ).length
 
   // Tab 3: Notification Preferences
   const [notifications, setNotifications] = useState({
@@ -848,19 +939,19 @@ export default function SettingsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-2">
                 <div className="p-5 rounded-2xl bg-[#FFFDFB] border border-[#FB8731]/30 text-right">
-                  <span className="text-2xl font-black text-[#FB8731]">18</span>
+                  <span className="text-2xl font-black text-[#FB8731] font-mono">{containerTrucksCount}</span>
                   <div className="text-xs font-black text-[#011222] mt-1">تريلات ستائر وحاويات</div>
                   <p className="text-[11px] text-[#64748B] mt-0.5">مخصصة لنقل الحاويات 20 و 40 قدم</p>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-[#F0FDF4] border border-[#009F65]/30 text-right">
-                  <span className="text-2xl font-black text-[#009F65]">8</span>
+                  <span className="text-2xl font-black text-[#009F65] font-mono">{reeferTrucksCount}</span>
                   <div className="text-xs font-black text-[#011222] mt-1">شاحنات مبردة ومجمدة</div>
                   <p className="text-[11px] text-[#64748B] mt-0.5">شحن الأغذية والأدوية بنظام حراري دقيق</p>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-[#F0F9FF] border border-[#0284C7]/30 text-right">
-                  <span className="text-2xl font-black text-[#0284C7]">12</span>
+                  <span className="text-2xl font-black text-[#0284C7] font-mono">{flatbedTrucksCount}</span>
                   <div className="text-xs font-black text-[#011222] mt-1">سطحات لنقل البضائع الثقيلة</div>
                   <p className="text-[11px] text-[#64748B] mt-0.5">نقل المعدات الصناعية والحديد والمشاريع</p>
                 </div>
@@ -1116,7 +1207,9 @@ export default function SettingsPage() {
             <section className="bg-white rounded-[25px] shadow-xs border border-gray-100 p-8 space-y-6">
               <div className="flex items-center justify-between pb-5 border-b border-gray-100">
                 <span className="text-xs font-bold text-gray-500 bg-gray-100 px-3 py-1 rounded-xl">
-                  آخر تحديث منذ 45 يوماً
+                  {currentUser?.updatedAt
+                    ? `آخر تحديث: ${new Date(currentUser.updatedAt).toLocaleDateString('ar-SA')}`
+                    : 'حساب محمي ومشفّر'}
                 </span>
                 <div className="text-right">
                   <h2 className="text-lg font-black text-[#011222]">تغيير كلمة المرور</h2>
@@ -1260,7 +1353,9 @@ export default function SettingsPage() {
                           </span>
                         ) : (
                           <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
-                            قبل ساعتين
+                            {session.lastActive
+                              ? new Date(session.lastActive).toLocaleString('ar-SA')
+                              : 'جلسة سابقة'}
                           </span>
                         )}
 

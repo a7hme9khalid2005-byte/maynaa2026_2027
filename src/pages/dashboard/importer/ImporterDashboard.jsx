@@ -23,6 +23,8 @@ export default function ImporterDashboard() {
   const [dbUser, setDbUser] = useState(null)
   const [liveShipmentsCount, setLiveShipmentsCount] = useState(null)
   const [liveRfqCount, setLiveRfqCount] = useState(null)
+  const [shipmentsList, setShipmentsList] = useState([])
+  const [transfersList, setTransfersList] = useState([])
 
   useEffect(() => {
     // 1. قراءة بيانات المستخدم الحية من قاعدة البيانات
@@ -35,11 +37,14 @@ export default function ImporterDashboard() {
       })
       .catch(() => {})
 
-    // 2. قراءة الشحنات النشطة من قاعدة البيانات
+    // 2. قراءة الشحنات من قاعدة البيانات
     api.get('/shipments')
       .then((res) => {
         if (Array.isArray(res?.data)) {
-          setLiveShipmentsCount(res.data.filter((s) => s.status !== 'DELIVERED').length)
+          setShipmentsList(res.data)
+          setLiveShipmentsCount(
+            res.data.filter((s) => s.status !== 'DELIVERED' && s.status !== 'CANCELLED').length
+          )
         }
       })
       .catch(() => {})
@@ -52,7 +57,76 @@ export default function ImporterDashboard() {
         }
       })
       .catch(() => {})
+
+    // 4. قراءة التحويلات والفواتير لحساب إجمالي الإنفاق والواردات السابقة ديناميكياً
+    api.get('/finance/my-transfers')
+      .then((res) => {
+        if (Array.isArray(res?.data)) {
+          setTransfersList(res.data)
+        }
+      })
+      .catch(() => {})
   }, [setUser])
+
+  const confirmedTransfers = transfersList.filter(
+    (t) => t.status === 'CONFIRMED_BY_PROVIDER' || t.status === 'APPROVED_BY_ADMIN_PENDING_PROVIDER'
+  )
+  const transferredInvoiceIds = new Set(
+    confirmedTransfers.map((t) => t.invoiceId || t.invoice?.id).filter(Boolean)
+  )
+  const transferSpend = confirmedTransfers.reduce(
+    (sum, t) => sum + (Number(t.transferAmount) || 0),
+    0
+  )
+  const additionalPaidInvoiceSpend = shipmentsList.reduce((sum, s) => {
+    const inv = s.invoice
+    if (!inv || transferredInvoiceIds.has(inv.id)) return sum
+    if (inv.paymentStatus === 'PAID_TO_PROVIDER' || inv.paymentStatus === 'ESCROW_HOLD') {
+      return sum + (Number(inv.totalAmount) || 0)
+    }
+    return sum
+  }, 0)
+  const totalSpending = transferSpend + additionalPaidInvoiceSpend
+
+  const now = new Date()
+  const monthlySpending =
+    confirmedTransfers
+      .filter((t) => {
+        const dt = new Date(t.transferDate || t.createdAt)
+        return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear()
+      })
+      .reduce((sum, t) => sum + (Number(t.transferAmount) || 0), 0) +
+    shipmentsList
+      .filter((s) => {
+        const inv = s.invoice
+        if (!inv || transferredInvoiceIds.has(inv.id)) return false
+        if (inv.paymentStatus !== 'PAID_TO_PROVIDER' && inv.paymentStatus !== 'ESCROW_HOLD') return false
+        const dt = new Date(inv.createdAt || s.createdAt)
+        return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear()
+      })
+      .reduce((sum, s) => sum + (Number(s.invoice?.totalAmount) || 0), 0)
+
+  const deliveredShipments = shipmentsList.filter((s) => s.status === 'DELIVERED')
+  const pastImportsAmount = deliveredShipments.reduce((sum, s) => {
+    const invAmount = Number(s.invoice?.totalAmount ?? 0)
+    if (invAmount > 0) return sum + invAmount
+    const matchingTransfer = confirmedTransfers.find((t) => t.invoice?.shipmentId === s.id)
+    return sum + (Number(matchingTransfer?.transferAmount) || 0)
+  }, 0)
+
+  const avgDeliveryDays =
+    deliveredShipments.length > 0
+      ? Math.max(
+          1,
+          Math.round(
+            deliveredShipments.reduce((sum, s) => {
+              const start = new Date(s.createdAt).getTime()
+              const end = new Date(s.updatedAt || s.createdAt).getTime()
+              return sum + Math.max(1, (end - start) / (1000 * 60 * 60 * 24))
+            }, 0) / deliveredShipments.length
+          )
+        )
+      : null
 
   const currentUser = dbUser || authUser || authService.getCurrentUser()
   const displayName = currentUser?.fullName || currentUser?.name || 'المستورد'
@@ -139,9 +213,15 @@ export default function ImporterDashboard() {
               </button>
 
               <div className="bg-[#05111D] border border-white/10 rounded-[28px] px-8 py-6 text-white flex flex-col items-center justify-center shrink-0 shadow-2xl min-w-[220px]">
-                <span className="text-white/70 text-xs font-bold">الرصيد والتوفير</span>
-                <span className="text-3xl font-black text-white my-1">$0</span>
-                <span className="text-white/60 text-xs font-medium">جاهز للبدء مع ميناء</span>
+                <span className="text-white/70 text-xs font-bold">الإنفاق المعتمد</span>
+                <span className="text-3xl font-black text-white my-1 font-mono" dir="ltr">
+                  {`$${totalSpending.toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
+                </span>
+                <span className="text-white/60 text-xs font-medium">
+                  {confirmedTransfers.length > 0
+                    ? `${confirmedTransfers.length} حوالات معتمدة`
+                    : 'جاهز للبدء مع ميناء'}
+                </span>
               </div>
             </div>
           </div>
@@ -158,9 +238,15 @@ export default function ImporterDashboard() {
             </div>
 
             <div className="relative z-10">
-              <div className="text-3xl font-black text-[#011222] tracking-tight">$0</div>
+              <div className="text-3xl font-black text-[#011222] tracking-tight font-mono" dir="ltr">
+                {`$${totalSpending.toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
+              </div>
               <div className="text-sm font-bold text-[#475569] mt-1">إجمالي الإنفاق</div>
-              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">لا يوجد إنفاق مسجل بعد</div>
+              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">
+                {totalSpending > 0
+                  ? `من واقع ${confirmedTransfers.length || shipmentsList.length} عمليات معتمدة`
+                  : 'لا يوجد إنفاق مسجل بعد'}
+              </div>
             </div>
 
             <svg
@@ -182,9 +268,15 @@ export default function ImporterDashboard() {
             </div>
 
             <div className="relative z-10">
-              <div className="text-3xl font-black text-[#011222] tracking-tight">-</div>
+              <div className="text-3xl font-black text-[#011222] tracking-tight">
+                {avgDeliveryDays !== null ? `${avgDeliveryDays} يوم` : '-'}
+              </div>
               <div className="text-sm font-bold text-[#475569] mt-1">متوسط التسليم</div>
-              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">عند بدء أول شحنة</div>
+              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">
+                {deliveredShipments.length > 0
+                  ? `بناءً على ${deliveredShipments.length} شحنات مسلمة`
+                  : 'عند بدء أول شحنة'}
+              </div>
             </div>
 
             <svg
@@ -267,20 +359,53 @@ export default function ImporterDashboard() {
               </div>
             </div>
 
-            <div className="h-[240px] flex flex-col items-center justify-center text-center p-6 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
-              <div className="w-12 h-12 rounded-2xl bg-[#FFF4EB] flex items-center justify-center text-[#FB8731] mb-3">
-                <Sparkles className="w-6 h-6" />
+            {totalSpending > 0 ? (
+              <div className="h-[240px] flex flex-col justify-between p-6 bg-sky-50/40 rounded-2xl border border-sky-200/70 text-right">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#0284C7] bg-white px-3 py-1 rounded-full border border-sky-200">
+                    إنفاق الشهر الحالي
+                  </span>
+                  <span className="text-2xl font-black text-[#011222] font-mono" dir="ltr">
+                    {`$${monthlySpending.toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-3 my-auto">
+                  <div className="bg-white rounded-xl p-4 border border-emerald-100 text-center">
+                    <div className="text-xl font-black text-[#009F65] font-mono" dir="ltr">
+                      {`$${totalSpending.toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
+                    </div>
+                    <div className="text-xs font-bold text-gray-500 mt-1">إجمالي الإنفاق المعتمد</div>
+                  </div>
+                  <div className="bg-white rounded-xl p-4 border border-orange-100 text-center">
+                    <div className="text-xl font-black text-[#FB8731] font-mono">
+                      {transfersList.length}
+                    </div>
+                    <div className="text-xs font-bold text-gray-500 mt-1">إجمالي إشعارات التحويل</div>
+                  </div>
+                </div>
+                <Link
+                  to="/importer/payments"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#011222] text-white text-xs font-bold rounded-xl hover:bg-[#02203d] transition-colors"
+                >
+                  <span>مراجعة الفواتير والتحويلات</span>
+                </Link>
               </div>
-              <p className="text-sm font-bold text-[#011222]">لا توجد حركات إنفاق مسجلة حتى الآن</p>
-              <p className="text-xs text-gray-500 mt-1 max-w-sm">ستظهر إحصائياتك ومخطط الإنفاق الشهري فور ترسية أول طلب تسعير وتأكيد الشحنة.</p>
-              <Link
-                to="/importer/rfq"
-                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-[#FB8731] text-white text-xs font-bold rounded-xl hover:bg-[#e07220] transition-colors shadow-sm"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>طلب تسعير جديد</span>
-              </Link>
-            </div>
+            ) : (
+              <div className="h-[240px] flex flex-col items-center justify-center text-center p-6 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+                <div className="w-12 h-12 rounded-2xl bg-[#FFF4EB] flex items-center justify-center text-[#FB8731] mb-3">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <p className="text-sm font-bold text-[#011222]">لا توجد حركات إنفاق مسجلة حتى الآن</p>
+                <p className="text-xs text-gray-500 mt-1 max-w-sm">ستظهر إحصائياتك ومخطط الإنفاق الشهري فور ترسية أول طلب تسعير وتأكيد الشحنة.</p>
+                <Link
+                  to="/importer/rfq"
+                  className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-[#FB8731] text-white text-xs font-bold rounded-xl hover:bg-[#e07220] transition-colors shadow-sm"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>طلب تسعير جديد</span>
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* Left Card: ملخص الشحنات */}
@@ -291,14 +416,14 @@ export default function ImporterDashboard() {
 
             <div className="grid grid-cols-2 gap-4 flex-1">
               <div className="bg-[#FFF3EA] rounded-2xl p-6 flex flex-col items-center justify-center text-center">
-                <span className="text-3xl lg:text-4xl font-black text-[#FB8731] leading-tight">
+                <span className="text-3xl lg:text-4xl font-black text-[#FB8731] leading-tight font-mono">
                   {liveShipmentsCount !== null ? liveShipmentsCount : '0'}
                 </span>
                 <span className="text-sm font-bold text-[#475569] mt-1">في الطريق</span>
               </div>
 
               <div className="bg-[#EBF5FE] rounded-2xl p-6 flex flex-col items-center justify-center text-center">
-                <span className="text-3xl lg:text-4xl font-black text-[#0284C7] leading-tight">
+                <span className="text-3xl lg:text-4xl font-black text-[#0284C7] leading-tight font-mono">
                   {liveRfqCount !== null ? liveRfqCount : '0'}
                 </span>
                 <span className="text-sm font-bold text-[#475569] mt-1">طلبات مفتوحة</span>
@@ -310,8 +435,12 @@ export default function ImporterDashboard() {
               </div>
 
               <div className="bg-[#E6F9F0] rounded-2xl p-6 flex flex-col items-center justify-center text-center">
-                <span className="text-3xl lg:text-4xl font-black text-[#009F65] leading-tight">$0</span>
-                <span className="text-sm font-bold text-[#475569] mt-1">واردات سابقة</span>
+                <span className="text-3xl lg:text-4xl font-black text-[#009F65] leading-tight font-mono" dir="ltr">
+                  {`$${pastImportsAmount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
+                </span>
+                <span className="text-sm font-bold text-[#475569] mt-1">
+                  واردات سابقة ({deliveredShipments.length})
+                </span>
               </div>
             </div>
           </div>

@@ -39,6 +39,15 @@ class RFQController {
             return (0, response_util_js_1.sendError)(res, err.message);
         }
     }
+    static async getProviderQuotes(req, res) {
+        try {
+            const quotes = await rfq_service_js_1.RFQService.getProviderQuotes(req.user.id);
+            return (0, response_util_js_1.sendSuccess)(res, quotes, 'تم استرجاع عروض الأسعار المقدمة بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.sendError)(res, err.message);
+        }
+    }
     static async submitQuote(req, res) {
         try {
             const { rfqId, price, transitDays, notes } = req.body;

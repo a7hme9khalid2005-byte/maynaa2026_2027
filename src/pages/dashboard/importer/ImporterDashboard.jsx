@@ -25,6 +25,10 @@ export default function ImporterDashboard() {
   const [liveRfqCount, setLiveRfqCount] = useState(null)
   const [shipmentsList, setShipmentsList] = useState([])
   const [transfersList, setTransfersList] = useState([])
+  const [currentPeriod] = useState(() => {
+    const d = new Date()
+    return { month: d.getMonth(), year: d.getFullYear() }
+  })
 
   useEffect(() => {
     // 1. قراءة بيانات المستخدم الحية من قاعدة البيانات
@@ -88,12 +92,11 @@ export default function ImporterDashboard() {
   }, 0)
   const totalSpending = transferSpend + additionalPaidInvoiceSpend
 
-  const now = new Date()
   const monthlySpending =
     confirmedTransfers
       .filter((t) => {
         const dt = new Date(t.transferDate || t.createdAt)
-        return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear()
+        return dt.getMonth() === currentPeriod.month && dt.getFullYear() === currentPeriod.year
       })
       .reduce((sum, t) => sum + (Number(t.transferAmount) || 0), 0) +
     shipmentsList
@@ -102,7 +105,7 @@ export default function ImporterDashboard() {
         if (!inv || transferredInvoiceIds.has(inv.id)) return false
         if (inv.paymentStatus !== 'PAID_TO_PROVIDER' && inv.paymentStatus !== 'ESCROW_HOLD') return false
         const dt = new Date(inv.createdAt || s.createdAt)
-        return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear()
+        return dt.getMonth() === currentPeriod.month && dt.getFullYear() === currentPeriod.year
       })
       .reduce((sum, s) => sum + (Number(s.invoice?.totalAmount) || 0), 0)
 

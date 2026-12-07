@@ -62,86 +62,6 @@ export default function SettingsPage() {
     establishedYear: '2026'
   }))
 
-  // قراءة بيانات مزود الخدمة والأسطول المباشرة من قاعدة البيانات فور فتح الصفحة
-  useEffect(() => {
-    authService.getProfile()
-      .then((res) => {
-        const u = res?.data
-        if (u) {
-          if (setUser) setUser(u)
-          const cp = u.companyProfile || {}
-          setFormData((prev) => ({
-            ...prev,
-            managerName: u.fullName || prev.managerName,
-            companyName: u.companyName || cp.companyNameAr || prev.companyName,
-            email: u.email || prev.email,
-            phone: u.phone || prev.phone,
-            licenseNumber: u.crNumber || cp.crNumber || prev.licenseNumber,
-            headquarters: cp.headquarters || prev.headquarters,
-            taxNumber: cp.vatNumber || prev.taxNumber,
-            bankName: cp.bankName || prev.bankName,
-            ibanNumber: cp.ibanNumber || prev.ibanNumber
-          }))
-
-          if (cp.offeredServices) {
-            try {
-              const savedSvcs =
-                typeof cp.offeredServices === 'string'
-                  ? JSON.parse(cp.offeredServices)
-                  : cp.offeredServices
-              if (Array.isArray(savedSvcs)) {
-                const enabledMap = new Map(savedSvcs.map((s) => [s.id, Boolean(s.enabled)]))
-                setServices((prev) =>
-                  prev.map((srv) =>
-                    enabledMap.has(srv.id) ? { ...srv, enabled: enabledMap.get(srv.id) } : srv
-                  )
-                )
-              }
-            } catch {
-              // ignore json parse error
-            }
-          }
-
-          if (cp.coverageRegions) {
-            try {
-              const savedPorts =
-                typeof cp.coverageRegions === 'string'
-                  ? JSON.parse(cp.coverageRegions)
-                  : cp.coverageRegions
-              if (Array.isArray(savedPorts)) {
-                setPorts(savedPorts)
-              }
-            } catch {
-              // ignore json parse error
-            }
-          }
-
-          if (cp.notificationPrefs) {
-            try {
-              const savedPrefs =
-                typeof cp.notificationPrefs === 'string'
-                  ? JSON.parse(cp.notificationPrefs)
-                  : cp.notificationPrefs
-              if (savedPrefs && typeof savedPrefs === 'object') {
-                setNotifications((prev) => ({ ...prev, ...savedPrefs }))
-              }
-            } catch {
-              // ignore json parse error
-            }
-          }
-        }
-      })
-      .catch(() => {})
-
-    api.get('/fleet/trucks')
-      .then((res) => {
-        if (Array.isArray(res?.data)) {
-          setFleetTrucks(res.data)
-        }
-      })
-      .catch(() => {})
-  }, [setUser])
-
   // قراءة ومزامنة الجلسات والأجهزة النشطة الحقيقية من MongoDB والموقع الفعلي
   useEffect(() => {
     let isMounted = true
@@ -408,6 +328,86 @@ export default function SettingsPage() {
     emergencyDelays: true,
     weeklyReport: false
   })
+
+  // قراءة بيانات مزود الخدمة والأسطول المباشرة من قاعدة البيانات فور فتح الصفحة
+  useEffect(() => {
+    authService.getProfile()
+      .then((res) => {
+        const u = res?.data
+        if (u) {
+          if (setUser) setUser(u)
+          const cp = u.companyProfile || {}
+          setFormData((prev) => ({
+            ...prev,
+            managerName: u.fullName || prev.managerName,
+            companyName: u.companyName || cp.companyNameAr || prev.companyName,
+            email: u.email || prev.email,
+            phone: u.phone || prev.phone,
+            licenseNumber: u.crNumber || cp.crNumber || prev.licenseNumber,
+            headquarters: cp.headquarters || prev.headquarters,
+            taxNumber: cp.vatNumber || prev.taxNumber,
+            bankName: cp.bankName || prev.bankName,
+            ibanNumber: cp.ibanNumber || prev.ibanNumber
+          }))
+
+          if (cp.offeredServices) {
+            try {
+              const savedSvcs =
+                typeof cp.offeredServices === 'string'
+                  ? JSON.parse(cp.offeredServices)
+                  : cp.offeredServices
+              if (Array.isArray(savedSvcs)) {
+                const enabledMap = new Map(savedSvcs.map((s) => [s.id, Boolean(s.enabled)]))
+                setServices((prev) =>
+                  prev.map((srv) =>
+                    enabledMap.has(srv.id) ? { ...srv, enabled: enabledMap.get(srv.id) } : srv
+                  )
+                )
+              }
+            } catch {
+              // ignore json parse error
+            }
+          }
+
+          if (cp.coverageRegions) {
+            try {
+              const savedPorts =
+                typeof cp.coverageRegions === 'string'
+                  ? JSON.parse(cp.coverageRegions)
+                  : cp.coverageRegions
+              if (Array.isArray(savedPorts)) {
+                setPorts(savedPorts)
+              }
+            } catch {
+              // ignore json parse error
+            }
+          }
+
+          if (cp.notificationPrefs) {
+            try {
+              const savedPrefs =
+                typeof cp.notificationPrefs === 'string'
+                  ? JSON.parse(cp.notificationPrefs)
+                  : cp.notificationPrefs
+              if (savedPrefs && typeof savedPrefs === 'object') {
+                setNotifications((prev) => ({ ...prev, ...savedPrefs }))
+              }
+            } catch {
+              // ignore json parse error
+            }
+          }
+        }
+      })
+      .catch(() => {})
+
+    api.get('/fleet/trucks')
+      .then((res) => {
+        if (Array.isArray(res?.data)) {
+          setFleetTrucks(res.data)
+        }
+      })
+      .catch(() => {})
+  }, [setUser])
 
   const handleSaveNotifications = async (e) => {
     e.preventDefault()

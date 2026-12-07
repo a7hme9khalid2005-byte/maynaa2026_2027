@@ -205,6 +205,14 @@ export default function ImporterPaymentsPage() {
   const commissionAmount = parseFloat((basePrice * effectiveCommissionRate).toFixed(2))
   const totalAmount = parseFloat((basePrice + commissionAmount).toFixed(2))
   const currencySymbol = getCurrencySymbol(transferData.currency)
+  const formatAmount = (val, sym) => {
+    const num = Number(val || 0)
+    const formatted = num.toLocaleString('en-US', {
+      minimumFractionDigits: num % 1 !== 0 ? 2 : 0,
+      maximumFractionDigits: 2,
+    })
+    return sym === '$' ? `$${formatted}` : `${formatted} ${sym}`
+  }
 
   const filteredTransactions = transactions.filter((tx) =>
     tx.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -544,225 +552,251 @@ export default function ImporterPaymentsPage() {
 
       {/* Modal: رفع إشعار تحويل بنكي خارجي لمزود الخدمة (يصل للأدمن أولاً) */}
       {showDirectTransferModal && (
-        <div className="fixed inset-0 z-50 bg-[#011222]/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 text-right shadow-2xl border border-gray-100 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#FFF7ED] text-[#FB8731] flex items-center justify-center">
+        <div className="fixed inset-0 z-50 bg-[#011222]/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full text-right shadow-2xl border border-gray-100 flex flex-col max-h-[90vh] overflow-hidden">
+            {/* Fixed Modal Header */}
+            <div className="flex items-center justify-between p-5 pb-3 border-b border-gray-100 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#FFF7ED] text-[#FB8731] flex items-center justify-center shrink-0">
                   <Building2 className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-base font-black text-[#011222]">رفع إشعار تحويل بنكي خارجي</h3>
                   <p className="text-[11px] text-gray-400 font-medium">التحويل يتم خارج المنصة بنكياً ويُدقق من الإدارة أولاً</p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setShowDirectTransferModal(false)}
-                className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* بطاقة الحساب البنكي لمزود الخدمة المستلم */}
-            <div className="bg-[#011222] text-white rounded-2xl p-4 space-y-2.5 mb-4 text-xs">
-              <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                <span className="text-gray-400">المستفيد (مزود الخدمة):</span>
-                <span className="font-bold text-white">{providerBankDetails.providerName}</span>
-              </div>
-              <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                <span className="text-gray-400">البنك المستلم:</span>
-                <span className="font-bold text-white">{providerBankDetails.bankName}</span>
-              </div>
-              <div className="bg-white/10 rounded-xl p-3 border border-white/15 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-gray-300 block">رقم الآيبان الرسمي للمزود (IBAN):</span>
-                  <span className="font-mono text-xs sm:text-sm font-bold text-white tracking-wider block mt-0.5">
-                    {providerBankDetails.iban || 'سيظهر عند اختيار الشحنة'}
-                  </span>
+            {/* Scrollable Modal Body */}
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+              {/* بطاقة الحساب البنكي لمزود الخدمة المستلم */}
+              <div className="bg-[#011222] text-white rounded-2xl p-4 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                  <span className="text-gray-400 shrink-0">المستفيد:</span>
+                  <span className="font-bold text-white truncate">{providerBankDetails.providerName}</span>
                 </div>
-                {providerBankDetails.iban && providerBankDetails.iban !== '-' && (
-                  <button
-                    type="button"
-                    onClick={copyIban}
-                    className="bg-[#FB8731] hover:bg-[#e67520] text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer shrink-0"
-                  >
-                    {copiedIban ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedIban ? 'تم النسخ' : 'نسخ الآيبان'}</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmitTransferToAdmin} className="space-y-3.5 text-xs font-bold">
-              {/* اختيار العملة المدعومة */}
-              <div>
-                <label className="block text-gray-700 mb-1.5">عملة التحويل المالي</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'USD', name: 'دولار أمريكي', sym: '$' },
-                    { id: 'DINAR', name: 'دينار', sym: 'د.أ' },
-                    { id: 'EUR', name: 'يورو', sym: '€' },
-                  ].map((cur) => (
-                    <button
-                      key={cur.id}
-                      type="button"
-                      onClick={() => setTransferData({ ...transferData, currency: cur.id })}
-                      className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
-                        transferData.currency === cur.id
-                          ? 'border-[#FB8731] bg-[#FFF8F1] text-[#FB8731] font-black'
-                          : 'border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100'
-                      }`}
-                    >
-                      <span className="block text-xs">{cur.name}</span>
-                      <span className="font-mono text-[11px]">{cur.sym}</span>
-                    </button>
-                  ))}
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                  <span className="text-gray-400 shrink-0">البنك المستلم:</span>
+                  <span className="font-bold text-white truncate">{providerBankDetails.bankName}</span>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-gray-700 mb-1">رقم الشحنة أو الفاتورة</label>
-                  {shipmentsList.length > 0 ? (
-                    <select
-                      value={transferData.shipmentNumber}
-                      onChange={(e) => handleShipmentChange(e.target.value)}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right font-mono focus:outline-none focus:border-[#FB8731]"
-                    >
-                      {shipmentsList.map((s) => (
-                        <option key={s.id} value={s.trackingNumber || s.id}>
-                          {s.trackingNumber || s.id} ({s.originName || 'المصدر'} ← {s.destName || 'الوجهة'})
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      placeholder="اختياري — مثال: SHN-2026-001"
-                      value={transferData.shipmentNumber}
-                      onChange={(e) => handleShipmentChange(e.target.value)}
-                      className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right font-mono focus:outline-none focus:border-[#FB8731]"
-                    />
-                  )}
-                </div>
-                <div>
-                  <label className="block text-gray-700 mb-1">قيمة الشحن الأساسية ({currencySymbol})</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    value={transferData.subtotal}
-                    onChange={(e) => setTransferData({ ...transferData, subtotal: e.target.value })}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right font-mono focus:outline-none focus:border-[#FB8731]"
-                  />
-                </div>
-              </div>
-
-              {/* حاسبة العمولة والإجمالي الواجب تحويله */}
-              <div className="bg-gray-50 rounded-2xl p-3 border border-gray-200 space-y-1.5 text-[11px]">
-                <div className="flex items-center justify-between text-gray-600">
-                  <span>سعر الشحنة الأساسي:</span>
-                  <span className="font-mono font-bold text-[#011222]">{basePrice.toLocaleString()} {currencySymbol}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1">
-                    <span>عمولة المنصة:</span>
-                    {trialInfo.isActive ? (
-                      <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                        (مجاناً - أول 3 أيام 0%)
+                <div className="bg-white/10 rounded-xl p-3 border border-white/15 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-gray-300 block">رقم الآيبان الرسمي (IBAN):</span>
+                    {providerBankDetails.iban && providerBankDetails.iban !== '-' ? (
+                      <span
+                        dir="ltr"
+                        className="font-mono text-xs sm:text-sm font-bold text-white tracking-wider block mt-0.5 break-all text-left"
+                      >
+                        {providerBankDetails.iban}
                       </span>
                     ) : (
-                      <span className="text-gray-500 text-[10px]">(2.5%)</span>
+                      <span className="text-xs font-bold text-white/90 block mt-0.5 tracking-normal">
+                        سيظهر عند اختيار الشحنة
+                      </span>
                     )}
-                  </span>
-                  <span className="font-mono font-bold text-emerald-600">
-                    {trialInfo.isActive ? '0.00' : commissionAmount.toLocaleString()} {currencySymbol}
-                  </span>
-                </div>
-                <div className="border-t border-gray-200 pt-1.5 flex items-center justify-between text-xs font-black text-[#011222]">
-                  <span>المبلغ المطلوب تحويله بنكياً:</span>
-                  <span className="font-mono text-[#FB8731] text-sm">
-                    {totalAmount.toLocaleString()} {currencySymbol}
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-gray-700 mb-1">اسم بنكك الذي حولت منه</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="مثال: مصرف الإنماء"
-                    value={transferData.senderBank}
-                    onChange={(e) => setTransferData({ ...transferData, senderBank: e.target.value })}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right focus:outline-none focus:border-[#FB8731]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 mb-1">رقم الحوالة البنكية (من الإيصال)</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="مثال: TXN-984210"
-                    value={transferData.referenceNumber}
-                    onChange={(e) => setTransferData({ ...transferData, referenceNumber: e.target.value })}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right font-mono focus:outline-none focus:border-[#FB8731]"
-                  />
+                  </div>
+                  {providerBankDetails.iban && providerBankDetails.iban !== '-' && (
+                    <button
+                      type="button"
+                      onClick={copyIban}
+                      className="bg-[#FB8731] hover:bg-[#e67520] text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                    >
+                      {copiedIban ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedIban ? 'تم النسخ' : 'نسخ الآيبان'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
-              {/* رفع ملف إشعار التحويل الخارجي */}
-              <div>
-                <label className="block text-gray-700 mb-1">صورة إشعار أو وصل التحويل البنكي (JPG, PNG, PDF)</label>
-                <div className="border-2 border-dashed border-gray-300 hover:border-[#FB8731] rounded-2xl p-4 text-center cursor-pointer transition-colors bg-gray-50/50">
-                  <input
-                    type="file"
-                    accept="image/*,application/pdf"
-                    className="hidden"
-                    id="receipt-file-input"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0]
-                      if (file) {
-                        setSelectedReceiptFile(file)
-                        setTransferData({ ...transferData, fileName: file.name })
-                      }
-                    }}
-                  />
-                  <label htmlFor="receipt-file-input" className="cursor-pointer block">
-                    <UploadCloud className="w-7 h-7 mx-auto text-[#FB8731] mb-1.5" />
-                    <span className="text-xs font-bold text-gray-700 block">
-                      {transferData.fileName ? transferData.fileName : 'انقر لرفع صورة إشعار الحوالة البنكية'}
+              {shipmentsList.length === 0 && (
+                <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-[11px] text-blue-900 font-bold leading-relaxed">
+                  ملاحظة: لا توجد شحنات مسندة لحسابك حالياً. يلزم وجود شحنة قائمة أو ترسية طلب تسعير (RFQ) لربط التحويل بحساب مزود الخدمة، أو يمكنك مراجعة بيانات حساب المنصة المعتمد أعلاه.
+                </div>
+              )}
+
+              <form id="direct-transfer-form" onSubmit={handleSubmitTransferToAdmin} className="space-y-3.5 text-xs font-bold">
+                {/* اختيار العملة المدعومة */}
+                <div>
+                  <label className="block text-gray-700 mb-1.5">عملة التحويل المالي</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'USD', name: 'دولار أمريكي', sym: '$' },
+                      { id: 'DINAR', name: 'دينار أردني', sym: 'د.أ' },
+                      { id: 'EUR', name: 'يورو', sym: '€' },
+                    ].map((cur) => (
+                      <button
+                        key={cur.id}
+                        type="button"
+                        onClick={() => setTransferData({ ...transferData, currency: cur.id })}
+                        className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
+                          transferData.currency === cur.id
+                            ? 'border-[#FB8731] bg-[#FFF8F1] text-[#FB8731] font-black'
+                            : 'border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100'
+                        }`}
+                      >
+                        <span className="block text-xs">{cur.name}</span>
+                        <span className="font-mono text-[11px]">{cur.sym}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-gray-700 mb-1">رقم الشحنة أو الفاتورة</label>
+                    {shipmentsList.length > 0 ? (
+                      <select
+                        value={transferData.shipmentNumber}
+                        onChange={(e) => handleShipmentChange(e.target.value)}
+                        className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right font-mono focus:outline-none focus:border-[#FB8731]"
+                      >
+                        {shipmentsList.map((s) => (
+                          <option key={s.id} value={s.trackingNumber || s.id}>
+                            {s.trackingNumber || s.id} ({s.originName || 'المصدر'} ← {s.destName || 'الوجهة'})
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        placeholder="مثال: SHN-2026-001"
+                        value={transferData.shipmentNumber}
+                        onChange={(e) => handleShipmentChange(e.target.value)}
+                        className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right font-mono focus:outline-none focus:border-[#FB8731]"
+                      />
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 mb-1">قيمة الشحن الأساسية ({currencySymbol})</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      dir="ltr"
+                      required
+                      value={transferData.subtotal}
+                      onChange={(e) => setTransferData({ ...transferData, subtotal: e.target.value })}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-left font-mono focus:outline-none focus:border-[#FB8731]"
+                    />
+                  </div>
+                </div>
+
+                {/* حاسبة العمولة والإجمالي الواجب تحويله */}
+                <div className="bg-gray-50 rounded-2xl p-3 border border-gray-200 space-y-1.5 text-[11px]">
+                  <div className="flex items-center justify-between text-gray-600">
+                    <span>سعر الشحنة الأساسي:</span>
+                    <span dir="ltr" className="font-mono font-bold text-[#011222]">
+                      {formatAmount(basePrice, currencySymbol)}
                     </span>
-                    <span className="text-[10px] text-gray-400 block mt-0.5">الحد الأقصى 10 ميجابايت</span>
-                  </label>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1">
+                      <span>عمولة المنصة:</span>
+                      {trialInfo.isActive ? (
+                        <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded text-[10px] font-bold">
+                          (مجاناً - أول 3 أيام 0%)
+                        </span>
+                      ) : (
+                        <span className="text-gray-500 text-[10px]">(2.5%)</span>
+                      )}
+                    </span>
+                    <span dir="ltr" className="font-mono font-bold text-emerald-600">
+                      {trialInfo.isActive ? formatAmount(0, currencySymbol) : formatAmount(commissionAmount, currencySymbol)}
+                    </span>
+                  </div>
+                  <div className="border-t border-gray-200 pt-1.5 flex items-center justify-between text-xs font-black text-[#011222]">
+                    <span>المبلغ المطلوب تحويله بنكياً:</span>
+                    <span dir="ltr" className="font-mono text-[#FB8731] text-sm">
+                      {formatAmount(totalAmount, currencySymbol)}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              {/* تنبيه تسلسل الاعتماد للأدمن أولاً */}
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-800 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>سيصل إشعار التحويل إلى إدارة المنصة أولاً للتدقيق والاعتماد قبل إحالته للمزود.</span>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-gray-700 mb-1">اسم بنكك الذي حولت منه</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="مثال: مصرف الإنماء"
+                      value={transferData.senderBank}
+                      onChange={(e) => setTransferData({ ...transferData, senderBank: e.target.value })}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right focus:outline-none focus:border-[#FB8731]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 mb-1">رقم الحوالة البنكية (من الإيصال)</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="مثال: TXN-984210"
+                      value={transferData.referenceNumber}
+                      onChange={(e) => setTransferData({ ...transferData, referenceNumber: e.target.value })}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right font-mono focus:outline-none focus:border-[#FB8731]"
+                    />
+                  </div>
+                </div>
 
-              <div className="flex items-center gap-3 pt-2">
-                <button
-                  type="submit"
-                  className="flex-1 bg-[#FB8731] hover:bg-[#e67520] text-white py-3 rounded-xl font-bold transition-colors shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>إرسال الإشعار لتدقيق الإدارة</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowDirectTransferModal(false)}
-                  className="px-5 py-3 rounded-xl border border-gray-200 text-gray-600 font-bold hover:bg-gray-50 cursor-pointer"
-                >
-                  إلغاء
-                </button>
-              </div>
-            </form>
+                {/* رفع ملف إشعار التحويل الخارجي */}
+                <div>
+                  <label className="block text-gray-700 mb-1">صورة إشعار أو وصل التحويل البنكي (JPG, PNG, PDF)</label>
+                  <div className="border-2 border-dashed border-gray-300 hover:border-[#FB8731] rounded-2xl p-4 text-center cursor-pointer transition-colors bg-gray-50/50">
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      className="hidden"
+                      id="receipt-file-input"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0]
+                        if (file) {
+                          setSelectedReceiptFile(file)
+                          setTransferData({ ...transferData, fileName: file.name })
+                        }
+                      }}
+                    />
+                    <label htmlFor="receipt-file-input" className="cursor-pointer block">
+                      <UploadCloud className="w-7 h-7 mx-auto text-[#FB8731] mb-1.5" />
+                      <span className="text-xs font-bold text-gray-700 block">
+                        {transferData.fileName ? transferData.fileName : 'انقر لرفع صورة إشعار الحوالة البنكية'}
+                      </span>
+                      <span className="text-[10px] text-gray-400 block mt-0.5">الحد الأقصى 10 ميجابايت</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* تنبيه تسلسل الاعتماد للأدمن أولاً */}
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-800 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>سيصل إشعار التحويل إلى إدارة المنصة أولاً للتدقيق والاعتماد قبل إحالته للمزود.</span>
+                </div>
+              </form>
+            </div>
+
+            {/* Sticky Bottom Action Footer */}
+            <div className="p-5 pt-3 border-t border-gray-100 bg-white shrink-0 flex items-center gap-3 text-xs font-bold">
+              <button
+                type="submit"
+                form="direct-transfer-form"
+                disabled={submittingTransfer}
+                className="flex-1 bg-[#FB8731] hover:bg-[#e67520] text-white py-3 rounded-xl font-bold transition-colors shadow-xs cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{submittingTransfer ? 'جاري الإرسال...' : 'إرسال الإشعار لتدقيق الإدارة'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDirectTransferModal(false)}
+                className="px-5 py-3 rounded-xl border border-gray-200 text-gray-600 font-bold hover:bg-gray-50 cursor-pointer shrink-0"
+              >
+                إلغاء
+              </button>
+            </div>
           </div>
         </div>
       )}

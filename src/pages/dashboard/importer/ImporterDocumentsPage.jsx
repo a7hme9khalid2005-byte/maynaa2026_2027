@@ -363,16 +363,16 @@ export default function ImporterDocumentsPage() {
         </section>
 
         {/* Filter Tabs (Right) & Upload Button (Left, below 'مستندات معتمدة') */}
-        <section className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <section className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 min-w-0">
           {/* Right: Filter Tabs Pill */}
-          <div className="bg-white border border-gray-200/80 rounded-2xl p-1 flex items-center shadow-xs">
+          <div className="bg-white border border-gray-200/80 rounded-2xl p-1 flex flex-wrap items-center gap-1 shadow-xs">
             {['الكل', 'معتمدة', 'قيد المراجعة', 'تتطلب تعديل'].map((tab) => {
               const isActive = activeTab === tab
               return (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-5 py-2 rounded-xl text-xs font-bold transition-all ${
+                  className={`px-3 sm:px-5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                     isActive
                       ? 'bg-[#0284C7] text-white shadow-xs'
                       : 'text-gray-500 hover:text-[#011222]'
@@ -387,7 +387,7 @@ export default function ImporterDocumentsPage() {
           {/* Left: Upload Button - positioned directly below 'مستندات معتمدة' */}
           <button
             onClick={() => setShowUploadModal(true)}
-            className="w-full sm:w-auto bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold text-xs py-3 px-7 rounded-2xl shadow-xs flex items-center justify-center gap-2 transition-colors"
+            className="w-full sm:w-auto bg-[#0284C7] hover:bg-[#0369A1] text-white font-bold text-xs py-3 px-7 rounded-2xl shadow-xs flex items-center justify-center gap-2 transition-colors shrink-0"
           >
             <span>رفع مستند جديد</span>
             <Upload className="w-4 h-4 stroke-[2.5]" />
@@ -395,18 +395,18 @@ export default function ImporterDocumentsPage() {
         </section>
 
         {/* Main Documents Table Card matching screenshot */}
-        <section className="bg-white rounded-[24px] p-6 border border-gray-100 shadow-xs">
+        <section className="bg-white rounded-[24px] p-4 sm:p-6 border border-gray-100 shadow-xs min-w-0 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
+            <table className="w-full min-w-[680px] text-right text-xs">
               <thead>
                 <tr className="border-b border-gray-100 text-gray-400 font-bold">
-                  <th className="pb-4 pr-3 text-right">المستند</th>
-                  <th className="pb-4 text-center">النوع</th>
-                  <th className="pb-4 text-right">الشحنة</th>
-                  <th className="pb-4 text-right">تاريخ الرفع</th>
-                  <th className="pb-4 text-right">الحجم</th>
-                  <th className="pb-4 text-center">الحالة</th>
-                  <th className="pb-4 text-left pl-3">إجراءات</th>
+                  <th className="pb-4 px-3 text-right whitespace-nowrap">المستند</th>
+                  <th className="pb-4 px-3 text-center whitespace-nowrap">النوع</th>
+                  <th className="pb-4 px-3 text-right whitespace-nowrap">الشحنة</th>
+                  <th className="pb-4 px-3 text-right whitespace-nowrap">تاريخ الرفع</th>
+                  <th className="pb-4 px-3 text-right whitespace-nowrap">الحجم</th>
+                  <th className="pb-4 px-3 text-center whitespace-nowrap">الحالة</th>
+                  <th className="pb-4 px-3 text-left whitespace-nowrap">إجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50/80 font-medium">

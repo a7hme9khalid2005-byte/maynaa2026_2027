@@ -40,11 +40,7 @@ export default function AdminFleetPage() {
   }
 
   // قراءة شاحنات الأسطول والتنبيهات الحية من قاعدة بيانات MongoDB الحية
-  const fetchFleetData = useCallback((resetSpinner = true) => {
-    if (resetSpinner) {
-      setIsLoading(true)
-      setLoadError('')
-    }
+  const fetchFleetData = useCallback(() => {
     return Promise.all([
       api.get('/fleet/trucks'),
       api.get('/fleet/alerts')
@@ -151,8 +147,14 @@ export default function AdminFleetPage() {
       })
   }, [])
 
+  const handleRetryFleet = () => {
+    setIsLoading(true)
+    setLoadError('')
+    fetchFleetData()
+  }
+
   useEffect(() => {
-    fetchFleetData(false)
+    fetchFleetData()
   }, [fetchFleetData])
 
   // Emergency Alerts Management State
@@ -305,7 +307,7 @@ export default function AdminFleetPage() {
                 <span>{loadError}</span>
                 <button
                   type="button"
-                  onClick={() => fetchFleetData(true)}
+                  onClick={handleRetryFleet}
                   className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -526,7 +528,7 @@ export default function AdminFleetPage() {
                               <p className="font-bold text-xs text-rose-600">{loadError}</p>
                               <button
                                 type="button"
-                                onClick={() => fetchFleetData(true)}
+                                onClick={handleRetryFleet}
                                 className="inline-flex items-center gap-1.5 bg-[#011222] hover:bg-[#02203d] text-white px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                               >
                                 <RefreshCw className="w-3.5 h-3.5 text-[#FB8731]" />

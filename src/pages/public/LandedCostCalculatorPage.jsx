@@ -238,26 +238,26 @@ export default function LandedCostCalculatorPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* Right Form: Input Parameters */}
-          <div className="lg:col-span-7 bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-100 space-y-6">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#FFF4EB] border border-[#FB8731]/30 flex items-center justify-center text-[#FB8731]">
+          <div className="lg:col-span-7 min-w-0 bg-white rounded-3xl p-5 sm:p-6 md:p-8 shadow-sm border border-gray-100 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-[#FFF4EB] border border-[#FB8731]/30 flex items-center justify-center text-[#FB8731] shrink-0">
                   <Calculator className="w-5 h-5" />
                 </div>
-                <div>
-                  <h2 className="text-lg font-black text-[#011222]">بيانات الشحنة والتكاليف</h2>
+                <div className="min-w-0">
+                  <h2 className="text-base sm:text-lg font-black text-[#011222]">بيانات الشحنة والتكاليف</h2>
                   <p className="text-xs text-gray-500">أدخل الأرقام لاحتساب التكلفة الفعلية الواصلة للمستودع</p>
                 </div>
               </div>
 
               {/* Currency Selector */}
-              <div className="flex items-center gap-1.5 bg-[#F0F3F8] p-1 rounded-xl">
+              <div className="flex flex-wrap items-center gap-1.5 bg-[#F0F3F8] p-1 rounded-xl shrink-0">
                 {['USD', 'SAR', 'AED', 'EUR'].map((curr) => (
                   <button
                     key={curr}
                     type="button"
                     onClick={() => setCurrency(curr)}
-                    className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer shrink-0 ${
                       currency === curr ? 'bg-[#011222] text-white' : 'text-gray-600 hover:text-black'
                     }`}
                   >

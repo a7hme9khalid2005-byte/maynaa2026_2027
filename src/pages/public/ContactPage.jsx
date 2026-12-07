@@ -90,12 +90,12 @@ export default function ContactPage() {
       </section>
 
       {/* Floating White Contact Container matching XD */}
-      <section className="relative z-20 -mt-16 md:-mt-20 pb-24 px-6">
-        <div className="max-w-[1300px] mx-auto bg-white rounded-3xl p-8 md:p-12 shadow-xl border border-gray-100">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      <section className="relative z-10 mt-6 sm:-mt-16 md:-mt-20 pb-24 px-4 sm:px-6">
+        <div className="max-w-[1300px] mx-auto bg-white rounded-3xl p-5 sm:p-8 md:p-12 shadow-xl border border-gray-100">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-stretch lg:items-center">
             
             {/* Left Column (in RTL): 3 Info Cards Stacked */}
-            <div className="lg:col-span-5 space-y-4">
+            <div className="lg:col-span-5 min-w-0 w-full space-y-4">
               {/* Card 1: Phone */}
               <div className="bg-[#F8FAFC] border border-gray-100 rounded-2xl p-5 flex items-center gap-4 shadow-2xs hover:shadow-sm transition-shadow">
                 <div className="w-14 h-14 rounded-2xl bg-[#FB8731] flex items-center justify-center text-white shrink-0 shadow-sm">
@@ -137,7 +137,7 @@ export default function ContactPage() {
             </div>
 
             {/* Right Column (in RTL): Message Form */}
-            <div className="lg:col-span-7 bg-[#FFFFFF] border border-gray-200/80 rounded-2xl p-7 md:p-9 shadow-2xs">
+            <div className="lg:col-span-7 min-w-0 w-full bg-[#FFFFFF] border border-gray-200/80 rounded-2xl p-4 sm:p-7 md:p-9 shadow-2xs">
               <div className="text-right mb-6">
                 <h2 className="text-2xl font-bold text-[#011222]">أرسل لنا رسالة</h2>
                 <p className="text-xs text-[#64748B] mt-1">سنقوم بالرد عليك في اقرب وقت ممكن</p>

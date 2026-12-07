@@ -26,7 +26,7 @@ class CalculatorController {
             return (0, response_util_js_1.sendSuccess)(res, result, 'تم حساب تكلفة الاستيراد الواصلة بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async getHistory(req, res) {
@@ -38,7 +38,7 @@ class CalculatorController {
             return (0, response_util_js_1.sendSuccess)(res, history, 'تم جلب سجل الحسابات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async deleteCalculation(req, res) {
@@ -49,7 +49,7 @@ class CalculatorController {
             return (0, response_util_js_1.sendSuccess)(res, null, 'تم حذف الحسبة بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async getAllCalculations(req, res) {
@@ -61,7 +61,7 @@ class CalculatorController {
             return (0, response_util_js_1.sendSuccess)(res, calculations, 'تم جلب جميع العمليات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
 }

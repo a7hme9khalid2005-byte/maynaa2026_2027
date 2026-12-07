@@ -5,6 +5,7 @@ import { useNotifications } from '../../../context/NotificationContext'
 import { useAuth } from '../../../context/AuthContext'
 import authService from '../../../services/authService'
 import financeService from '../../../services/financeService'
+import api from '../../../services/api'
 import {
   Wallet,
   Search,
@@ -36,6 +37,13 @@ export default function ImporterPaymentsPage() {
   const [copiedIban, setCopiedIban] = useState(false)
   const [selectedReceiptFile, setSelectedReceiptFile] = useState(null)
   const [submittingTransfer, setSubmittingTransfer] = useState(false)
+  const [shipmentsList, setShipmentsList] = useState([])
+  const [providerBankDetails, setProviderBankDetails] = useState({
+    providerName: 'يُحدد حسب الشحنة المختارة',
+    bankName: 'يُحدد تلقائياً عند اختيار الشحنة',
+    iban: '',
+    crNumber: '',
+  })
 
   // حالة الفترة التجريبية (3 أيام مجانية) للمستخدم الحالي
   const [trialInfo, setTrialInfo] = useState({
@@ -43,6 +51,17 @@ export default function ImporterPaymentsPage() {
     daysRemaining: 0,
     commissionRate: 0.025,
   })
+
+  // بيانات نموذج التحويل البنكي الخارجي
+  const [transferData, setTransferData] = useState(() => ({
+    shipmentNumber: '',
+    currency: 'USD', // USD, DINAR, EUR
+    subtotal: '1000',
+    senderBank: '',
+    senderName: currentUser?.fullName || currentUser?.companyName || '',
+    referenceNumber: '',
+    fileName: '',
+  }))
 
   useEffect(() => {
     // الاتصال بالباك إند للتحقق من حالة الـ 3 أيام المجانية للمستخدم
@@ -102,30 +121,73 @@ export default function ImporterPaymentsPage() {
         }
       })
       .catch(() => {})
+
+    api.get('/shipments')
+      .then((res) => {
+        const list = Array.isArray(res?.data) ? res.data : []
+        setShipmentsList(list)
+        if (list.length > 0) {
+          const first = list[0]
+          setTransferData((prev) => ({
+            ...prev,
+            shipmentNumber: prev.shipmentNumber || first.trackingNumber || first.id,
+          }))
+          financeService.getProviderBankDetails(first.id)
+            .then((bankRes) => {
+              if (bankRes?.data) {
+                setProviderBankDetails({
+                  providerName: bankRes.data.companyName || 'مزود الخدمة المعتمد',
+                  bankName: bankRes.data.bankName || '-',
+                  iban: bankRes.data.ibanNumber || '-',
+                  crNumber: bankRes.data.crNumber || '',
+                })
+              }
+            })
+            .catch(() => {})
+        } else {
+          financeService.getPlatformBankAccounts()
+            .then((accRes) => {
+              const firstAcc = Array.isArray(accRes?.data) ? accRes.data[0] : null
+              if (firstAcc) {
+                setProviderBankDetails({
+                  providerName: firstAcc.accountName || 'حساب منصة MEYNAA المعتمد',
+                  bankName: firstAcc.bankName || '-',
+                  iban: firstAcc.ibanNumber || '-',
+                  crNumber: '',
+                })
+              }
+            })
+            .catch(() => {})
+        }
+      })
+      .catch(() => {})
   }, [])
 
-  // بيانات نموذج التحويل البنكي الخارجي
-  const [transferData, setTransferData] = useState(() => ({
-    shipmentNumber: '',
-    currency: 'USD', // USD, DINAR, EUR
-    subtotal: '1000',
-    senderBank: '',
-    senderName: currentUser?.fullName || currentUser?.companyName || '',
-    referenceNumber: '',
-    fileName: '',
-  }))
-
-  const providerBankDetails = {
-    providerName: 'شركة الفرسان للخدمات اللوجستية المحدودة',
-    bankName: 'مصرف الراجحي',
-    iban: 'SA4480000123456789012345',
-    crNumber: '1010894521',
-  }
-
   const copyIban = () => {
+    if (!providerBankDetails.iban || providerBankDetails.iban === '-') return
     navigator.clipboard.writeText(providerBankDetails.iban)
     setCopiedIban(true)
     setTimeout(() => setCopiedIban(false), 2500)
+  }
+
+  const handleShipmentChange = (val) => {
+    setTransferData((prev) => ({ ...prev, shipmentNumber: val }))
+    const trimmed = val.trim()
+    if (!trimmed) return
+    const matched = shipmentsList.find((s) => s.trackingNumber === trimmed || s.id === trimmed)
+    const targetRef = matched ? matched.id : trimmed
+    financeService.getProviderBankDetails(targetRef)
+      .then((bankRes) => {
+        if (bankRes?.data) {
+          setProviderBankDetails({
+            providerName: bankRes.data.companyName || 'مزود الخدمة المعتمد',
+            bankName: bankRes.data.bankName || '-',
+            iban: bankRes.data.ibanNumber || '-',
+            crNumber: bankRes.data.crNumber || '',
+          })
+        }
+      })
+      .catch(() => {})
   }
 
   // حساب العمولة والإجمالي بناء على العملة والفترة التجريبية
@@ -154,6 +216,11 @@ export default function ImporterPaymentsPage() {
   const handleSubmitTransferToAdmin = async (e) => {
     e.preventDefault()
     if (submittingTransfer) return
+    if (!selectedReceiptFile) {
+      setToastMessage('يرجى إرفاق صورة أو ملف إشعار التحويل البنكي أولاً')
+      setTimeout(() => setToastMessage(null), 4000)
+      return
+    }
     setSubmittingTransfer(true)
     const refNum = transferData.referenceNumber
       ? transferData.referenceNumber.trim()
@@ -511,17 +578,19 @@ export default function ImporterPaymentsPage() {
                 <div>
                   <span className="text-[10px] text-gray-300 block">رقم الآيبان الرسمي للمزود (IBAN):</span>
                   <span className="font-mono text-xs sm:text-sm font-bold text-white tracking-wider block mt-0.5">
-                    {providerBankDetails.iban}
+                    {providerBankDetails.iban || 'سيظهر عند اختيار الشحنة'}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={copyIban}
-                  className="bg-[#FB8731] hover:bg-[#e67520] text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer shrink-0"
-                >
-                  {copiedIban ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedIban ? 'تم النسخ' : 'نسخ الآيبان'}</span>
-                </button>
+                {providerBankDetails.iban && providerBankDetails.iban !== '-' && (
+                  <button
+                    type="button"
+                    onClick={copyIban}
+                    className="bg-[#FB8731] hover:bg-[#e67520] text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                  >
+                    {copiedIban ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedIban ? 'تم النسخ' : 'نسخ الآيبان'}</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -554,14 +623,28 @@ export default function ImporterPaymentsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-gray-700 mb-1">رقم الشحنة أو الفاتورة (اختياري)</label>
-                  <input
-                    type="text"
-                    placeholder="اختياري — مثال: SHN-2026-001"
-                    value={transferData.shipmentNumber}
-                    onChange={(e) => setTransferData({ ...transferData, shipmentNumber: e.target.value })}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right font-mono focus:outline-none focus:border-[#FB8731]"
-                  />
+                  <label className="block text-gray-700 mb-1">رقم الشحنة أو الفاتورة</label>
+                  {shipmentsList.length > 0 ? (
+                    <select
+                      value={transferData.shipmentNumber}
+                      onChange={(e) => handleShipmentChange(e.target.value)}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right font-mono focus:outline-none focus:border-[#FB8731]"
+                    >
+                      {shipmentsList.map((s) => (
+                        <option key={s.id} value={s.trackingNumber || s.id}>
+                          {s.trackingNumber || s.id} ({s.originName || 'المصدر'} ← {s.destName || 'الوجهة'})
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      placeholder="اختياري — مثال: SHN-2026-001"
+                      value={transferData.shipmentNumber}
+                      onChange={(e) => handleShipmentChange(e.target.value)}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right font-mono focus:outline-none focus:border-[#FB8731]"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block text-gray-700 mb-1">قيمة الشحن الأساسية ({currencySymbol})</label>

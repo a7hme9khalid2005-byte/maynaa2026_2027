@@ -503,7 +503,7 @@ export default function AdminSupportPage() {
           {/* Section 1: Middle Grid - Technical Support Tickets Table + Bulk Notifications */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Right Column (in RTL - 8 cols): نظام تذاكر الدعم الفني */}
-            <div className="lg:col-span-8 space-y-3">
+            <div className="lg:col-span-8 min-w-0 space-y-3">
               {/* Header Dark Pill */}
               <div className="flex justify-start">
                 <div className="bg-[#011222] text-white px-7 py-2 rounded-2xl text-xs font-black shadow-md shadow-[#011222]/15">
@@ -512,7 +512,8 @@ export default function AdminSupportPage() {
               </div>
 
               {/* Tickets Table Card */}
-              <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 overflow-x-auto">
+              <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 overflow-hidden">
+                <div className="overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead>
                     <tr className="bg-gray-50/70 text-gray-500 font-bold border-b border-gray-100">
@@ -525,7 +526,7 @@ export default function AdminSupportPage() {
                         />
                       </th>
                       <th className="py-3 px-3 text-right">#</th>
-                      <th className="py-3 px-3 text-right">رقم التذاكر</th>
+                      <th className="py-3 px-3 text-right">موضوع التذكرة</th>
                       <th className="py-3 px-3 text-center">الأولوية</th>
                       <th className="py-3 px-3 text-center">الحالة</th>
                       <th className="py-3 px-3 text-center">تاريخ الإنشاء</th>
@@ -610,6 +611,7 @@ export default function AdminSupportPage() {
                     })}
                   </tbody>
                 </table>
+                </div>
               </div>
             </div>
 
@@ -725,7 +727,7 @@ export default function AdminSupportPage() {
             </div>
 
             {/* Unified Inbox Container Card */}
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 min-w-0 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead>

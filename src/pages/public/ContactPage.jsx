@@ -1,10 +1,30 @@
 import Navbar from '../../components/common/Navbar'
 import Footer from '../../components/common/Footer'
+import api from '../../services/api'
 import { Phone, Mail, MapPin, Headphones, ShieldCheck, Clock } from 'lucide-react'
 import { useState } from 'react'
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+  const [formData, setFormData] = useState({ fullName: '', email: '', message: '' })
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (submitting) return
+    setErrorMessage('')
+    setSubmitting(true)
+    try {
+      await api.post('/admin/support/public', formData)
+      setSubmitted(true)
+      setFormData({ fullName: '', email: '', message: '' })
+    } catch (err) {
+      setErrorMessage(err?.message || 'تعذر إرسال الرسالة حالياً، يرجى المحاولة لاحقاً')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
     <div className="min-h-screen font-almarai bg-[#F0F3F8]" dir="rtl">
@@ -23,7 +43,7 @@ export default function ContactPage() {
           <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-transparent pointer-events-none" />
 
           {/* Left-aligned Content Container in RTL */}
-          <div className="relative z-10 max-w-[1500px] mx-auto px-8 md:px-16 w-full flex items-center justify-start py-12">
+          <div className="relative z-10 max-w-[1500px] mx-auto px-8 md:px-16 w-full flex items-center justify-start pt-10 pb-24 md:py-16">
             <div className="max-w-xl text-right text-white space-y-4">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-white tracking-tight drop-shadow-md">
                 تواصل معنا
@@ -83,7 +103,7 @@ export default function ContactPage() {
                 </div>
                 <div className="text-right">
                   <div className="text-lg font-black text-[#011222] tracking-tight" dir="ltr">
-                    +566 50 123 4567
+                    +966 50 123 4567
                   </div>
                   <div className="text-xs text-[#64748B] font-medium mt-0.5">اتصل بنا</div>
                 </div>
@@ -96,7 +116,7 @@ export default function ContactPage() {
                 </div>
                 <div className="text-right">
                   <div className="text-base font-bold text-[#011222] tracking-tight" dir="ltr">
-                    info@mina.com
+                    info@meynaa.com
                   </div>
                   <div className="text-xs text-[#64748B] font-medium mt-0.5">راسلنا عبر البريد الإلكتروني</div>
                 </div>
@@ -109,7 +129,7 @@ export default function ContactPage() {
                 </div>
                 <div className="text-right">
                   <div className="text-base font-bold text-[#011222]">
-                    دبي_الإمارات العربية المتحدة
+                    دبي - الإمارات العربية المتحدة
                   </div>
                   <div className="text-xs text-[#64748B] font-medium mt-0.5">زورونا في مكتبنا</div>
                 </div>
@@ -130,16 +150,20 @@ export default function ContactPage() {
                 </div>
               ) : (
                 <form
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    setSubmitted(true)
-                  }}
+                  onSubmit={handleSubmit}
                   className="space-y-4"
                 >
+                  {errorMessage && (
+                    <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl text-xs font-bold">
+                      {errorMessage}
+                    </div>
+                  )}
                   <div>
                     <input
                       type="text"
                       required
+                      value={formData.fullName}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, fullName: e.target.value }))}
                       placeholder="الاسم الكامل"
                       className="w-full bg-[#F8FAFC] border border-gray-200 rounded-xl px-4 py-3.5 text-sm text-[#011222] placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"
                     />
@@ -149,6 +173,8 @@ export default function ContactPage() {
                     <input
                       type="email"
                       required
+                      value={formData.email}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, email: e.target.value }))}
                       placeholder="البريد الإلكتروني"
                       className="w-full bg-[#F8FAFC] border border-gray-200 rounded-xl px-4 py-3.5 text-sm text-[#011222] placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"
                     />
@@ -158,6 +184,8 @@ export default function ContactPage() {
                     <textarea
                       rows={4}
                       required
+                      value={formData.message}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, message: e.target.value }))}
                       placeholder="الرسالة"
                       className="w-full bg-[#F8FAFC] border border-gray-200 rounded-xl p-4 text-sm text-[#011222] placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#FB8731] resize-none text-right"
                     />
@@ -165,9 +193,10 @@ export default function ContactPage() {
 
                   <button
                     type="submit"
-                    className="w-full bg-[#FB8731] hover:bg-[#E06F1B] text-white py-3.5 rounded-xl font-bold text-base shadow-md shadow-orange-500/20 transition-all mt-2 cursor-pointer"
+                    disabled={submitting}
+                    className="w-full bg-[#FB8731] hover:bg-[#E06F1B] text-white py-3.5 rounded-xl font-bold text-base shadow-md shadow-orange-500/20 transition-all mt-2 cursor-pointer disabled:opacity-60"
                   >
-                    أرسل رسالة
+                    {submitting ? 'جاري الإرسال...' : 'أرسل رسالة'}
                   </button>
                 </form>
               )}

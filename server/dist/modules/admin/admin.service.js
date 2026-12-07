@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AdminService = void 0;
 const prisma_js_1 = require("../../config/prisma.js");
+const prisma_util_js_1 = require("../../utils/prisma.util.js");
 class AdminService {
     // 1. إحصائيات لوحة التحكم العامة (KPIs)
     static async getDashboardKPIs() {
@@ -148,8 +149,9 @@ class AdminService {
     }
     // 5. تعديل حالة المستخدم (ACTIVE, BLOCKED, SUSPENDED)
     static async updateUserStatus(userId, status) {
+        const validId = (0, prisma_util_js_1.assertValidObjectId)(userId, 'معرّف المستخدم غير صالح');
         return prisma_js_1.prisma.user.update({
-            where: { id: userId },
+            where: { id: validId },
             data: { status: status },
             select: {
                 id: true,
@@ -168,8 +170,9 @@ class AdminService {
     }
     // 6. حذف مستخدم من قاعدة البيانات
     static async deleteUser(userId) {
+        const validId = (0, prisma_util_js_1.assertValidObjectId)(userId, 'معرّف المستخدم غير صالح');
         return prisma_js_1.prisma.user.delete({
-            where: { id: userId },
+            where: { id: validId },
         });
     }
     // 7. تذاكر الدعم والرسائل الموحدة
@@ -184,8 +187,9 @@ class AdminService {
         });
     }
     static async updateSupportTicket(id, data) {
+        const validId = (0, prisma_util_js_1.assertValidObjectId)(id, 'معرّف التذكرة غير صالح');
         return prisma_js_1.prisma.supportTicket.update({
-            where: { id },
+            where: { id: validId },
             data,
         });
     }

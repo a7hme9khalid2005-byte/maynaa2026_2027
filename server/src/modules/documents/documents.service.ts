@@ -1,5 +1,5 @@
 import { prisma } from '../../config/prisma.js'
-import { isAdminRole, isValidObjectId } from '../../utils/prisma.util.js'
+import { isAdminRole, isValidObjectId, assertValidObjectId } from '../../utils/prisma.util.js'
 
 export class DocumentsService {
   static async uploadDocument(params: {
@@ -92,8 +92,9 @@ export class DocumentsService {
   }
 
   static async deleteDocument(docId: string, user: { id: string; role: string }) {
+    const validDocId = assertValidObjectId(docId, 'معرّف المستند غير صالح')
     const doc = await prisma.document.findUnique({
-      where: { id: docId },
+      where: { id: validDocId },
       include: { shipment: true },
     })
 

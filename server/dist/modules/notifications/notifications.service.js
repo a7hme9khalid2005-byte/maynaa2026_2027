@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.NotificationsService = void 0;
 const prisma_js_1 = require("../../config/prisma.js");
+const prisma_util_js_1 = require("../../utils/prisma.util.js");
 class NotificationsService {
     static async getNotifications(user) {
         const whereClause = {
@@ -21,7 +22,8 @@ class NotificationsService {
         });
     }
     static async markAsRead(id, user) {
-        const notification = await prisma_js_1.prisma.notification.findUnique({ where: { id } });
+        const validId = (0, prisma_util_js_1.assertValidObjectId)(id, 'معرّف الإشعار غير صالح');
+        const notification = await prisma_js_1.prisma.notification.findUnique({ where: { id: validId } });
         if (!notification) {
             const err = new Error('الإشعار غير موجود');
             err.status = 404;

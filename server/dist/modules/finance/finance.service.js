@@ -42,8 +42,9 @@ class FinanceService {
     }
     // 2. استرجاع بيانات الحساب البنكي لمزود الخدمة الخاص بالشحنة (التحويل البنكي الخارجي)
     static async getProviderBankDetails(shipmentId, user) {
-        const shipment = await prisma_js_1.prisma.shipment.findUnique({
-            where: { id: shipmentId },
+        const trimmed = (shipmentId || '').trim();
+        const shipment = await prisma_js_1.prisma.shipment.findFirst({
+            where: (0, prisma_util_js_1.isValidObjectId)(trimmed) ? { id: trimmed } : { trackingNumber: trimmed },
             include: {
                 provider: {
                     select: {
@@ -264,8 +265,9 @@ class FinanceService {
     }
     // 5. تدقيق وموافقة الأدمن على الإشعار وتمريره لمزود الخدمة
     static async approveTransferByAdmin(transferId, adminId, notes) {
+        const validTransferId = (0, prisma_util_js_1.assertValidObjectId)(transferId, 'معاملة التحويل غير صالحة');
         const transfer = await prisma_js_1.prisma.bankTransferTransaction.findUnique({
-            where: { id: transferId },
+            where: { id: validTransferId },
             include: { invoice: true },
         });
         if (!transfer) {
@@ -323,8 +325,9 @@ class FinanceService {
     }
     // 6. رفض الأدمن للإشعار مع كتابة السبب
     static async rejectTransferByAdmin(transferId, adminId, reason) {
+        const validTransferId = (0, prisma_util_js_1.assertValidObjectId)(transferId, 'معاملة التحويل غير صالحة');
         const transfer = await prisma_js_1.prisma.bankTransferTransaction.findUnique({
-            where: { id: transferId },
+            where: { id: validTransferId },
         });
         if (!transfer) {
             throw new Error('معاملة التحويل غير موجودة');
@@ -369,8 +372,9 @@ class FinanceService {
     }
     // 8. تأكيد واعتماد مزود الخدمة لوصول الحوالة إلى حسابه البنكي الفعلي ⬅️ تفعيل الشحنة
     static async confirmTransferByProvider(transferId, providerId) {
+        const validTransferId = (0, prisma_util_js_1.assertValidObjectId)(transferId, 'معاملة التحويل غير صالحة');
         const transfer = await prisma_js_1.prisma.bankTransferTransaction.findUnique({
-            where: { id: transferId },
+            where: { id: validTransferId },
             include: {
                 invoice: {
                     include: {
@@ -454,8 +458,9 @@ class FinanceService {
     }
     // 9. رفض مزود الخدمة للإشعار لعدم وصول الحوالة لحسابه
     static async rejectTransferByProvider(transferId, providerId, reason) {
+        const validTransferId = (0, prisma_util_js_1.assertValidObjectId)(transferId, 'معاملة التحويل غير صالحة');
         const transfer = await prisma_js_1.prisma.bankTransferTransaction.findUnique({
-            where: { id: transferId },
+            where: { id: validTransferId },
         });
         if (!transfer) {
             throw new Error('معاملة التحويل غير موجودة');

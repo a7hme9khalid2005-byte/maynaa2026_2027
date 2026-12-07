@@ -90,7 +90,7 @@ export class AdminController {
       const updated = await AdminService.updateUserStatus(id, status)
       return sendSuccess(res, updated, 'تم تحديث حالة المستخدم بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -100,7 +100,7 @@ export class AdminController {
       await AdminService.deleteUser(id)
       return sendSuccess(res, null, 'تم حذف المستخدم من قاعدة البيانات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -121,7 +121,7 @@ export class AdminController {
       const updated = await AdminService.updateSupportTicket(id, { status, reply, agentName })
       return sendSuccess(res, updated, 'تم تحديث تذكرة الدعم الفني بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -130,7 +130,32 @@ export class AdminController {
       const created = await AdminService.createSupportTicket(req.body)
       return sendSuccess(res, created, 'تم إنشاء تذكرة دعم أو رسالة جديدة بنجاح', 201)
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
+    }
+  }
+
+  static async createPublicContactTicket(req: Request, res: Response) {
+    try {
+      const fullName = String(req.body?.fullName || req.body?.clientName || '').trim()
+      const email = String(req.body?.email || '').trim()
+      const subject = String(req.body?.subject || 'استفسار عبر نموذج اتصل بنا').trim()
+      const message = String(req.body?.message || req.body?.content || '').trim()
+
+      if (fullName.length < 2 || !email.includes('@') || message.length < 3) {
+        return sendError(res, 'يرجى تعبئة الاسم والبريد الإلكتروني ونص الرسالة بشكل صحيح', 400)
+      }
+
+      const created = await AdminService.createSupportTicket({
+        subject: subject.slice(0, 140),
+        clientName: `${fullName.slice(0, 80)} (${email.slice(0, 120)})`,
+        content: message.slice(0, 2000),
+        type: 'chat',
+        priority: 'NORMAL',
+        status: 'NEW',
+      })
+      return sendSuccess(res, created, 'تم استلام رسالتك بنجاح وسيتواصل معك فريقنا قريباً', 201)
+    } catch (err: any) {
+      return sendError(res, err.message || 'تعذر إرسال الرسالة حالياً', err.status || 400)
     }
   }
 

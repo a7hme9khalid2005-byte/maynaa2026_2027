@@ -34,7 +34,7 @@ import {
 
 // Policy default texts matching screenshot exactly
 const policyDocuments = {
-  terms: `مرحباً بك في منصة Meynaa.
+  terms: `مرحباً بك في منصة MEYNAA Logistics.
 باستخدامك للمنصة فإنك توافق على الشروط والأحكام الموضحة أدناه، والتي تنظم العلاقة بينك وبين المنصة وتضمن حقوق المستوردين ومزودي الخدمات اللوجستية وفق الأنظمة المعتمدة.`,
   privacy: `سياسة الخصوصية
 ماذا نجمع؟

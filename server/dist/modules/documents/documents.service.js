@@ -78,8 +78,9 @@ class DocumentsService {
         });
     }
     static async deleteDocument(docId, user) {
+        const validDocId = (0, prisma_util_js_1.assertValidObjectId)(docId, 'معرّف المستند غير صالح');
         const doc = await prisma_js_1.prisma.document.findUnique({
-            where: { id: docId },
+            where: { id: validDocId },
             include: { shipment: true },
         });
         if (!doc) {

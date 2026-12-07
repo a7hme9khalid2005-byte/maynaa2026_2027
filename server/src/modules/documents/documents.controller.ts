@@ -10,18 +10,21 @@ export class DocumentsController {
       const { shipmentId, docType, status } = req.body
       if (!req.user) return sendError(res, 'يجب تسجيل الدخول', 401)
 
-      let fileUrl = '/uploads/sample-doc.pdf'
+      let fileUrl = ''
       let fileName = 'مستند_رسمي.pdf'
       let fileSize = 0
 
       if (req.file) {
-        fileUrl = `/uploads/${req.file.filename}`
+        fileUrl = `/api/v1/uploads/${req.file.filename}`
         fileName = req.file.originalname
         fileSize = req.file.size
       } else if (req.body.fileName) {
         fileName = String(req.body.fileName).slice(0, 180)
         const requestedUrl = String(req.body.fileUrl || '')
-        fileUrl = requestedUrl.startsWith('/uploads/') ? requestedUrl : '/uploads/sample-doc.pdf'
+        fileUrl = requestedUrl.startsWith('/api/v1/uploads/') || requestedUrl.startsWith('/uploads/') ? requestedUrl : ''
+      }
+      if (!fileUrl) {
+        return sendError(res, 'يرجى إرفاق ملف المستند أولاً', 400)
       }
 
       const safeStatus = isAdminRole(req.user.role) && status ? String(status) : 'PENDING_REVIEW'

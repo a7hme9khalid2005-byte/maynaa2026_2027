@@ -138,7 +138,7 @@ export default function Dashboard() {
 
               <div className="bg-[#05111D] border border-white/10 rounded-[28px] px-7 py-6 text-white flex flex-col items-center justify-center shrink-0 shadow-2xl min-w-[220px]">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-3xl font-black text-white">5.0</span>
+                  <span className="text-3xl font-black text-white">{currentUser?.rating ?? '0.0'}</span>
                   <Star className="w-6 h-6 fill-[#FBBF24] text-[#FBBF24]" />
                 </div>
                 <span className="text-white/70 text-xs font-bold mt-1.5">حساب موثق وجاهز</span>

@@ -8,6 +8,18 @@ export function isValidObjectId(value: unknown): value is string {
 }
 
 /**
+ * Validates that a value is a 24-character MongoDB ObjectId or throws a 400 error.
+ */
+export function assertValidObjectId(value: unknown, message = 'المعرّف المرسل غير صالح'): string {
+  if (!isValidObjectId(value)) {
+    const err: any = new Error(message)
+    err.status = 400
+    throw err
+  }
+  return value.trim()
+}
+
+/**
  * Returns true if the user role has platform-wide administrative privileges.
  */
 export function isAdminRole(role?: string | null): boolean {

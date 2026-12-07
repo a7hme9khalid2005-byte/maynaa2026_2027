@@ -49,10 +49,10 @@ class FinanceController {
     static async submitTransferToAdmin(req, res) {
         try {
             const { invoiceId, currency, subtotalAmount, senderBankName, senderAccountName, transferRefNumber, transferAmount, transferDate, } = req.body;
-            let receiptFileUrl = '/uploads/sample-receipt.png';
-            if (req.file) {
-                receiptFileUrl = `/uploads/${req.file.filename}`;
+            if (!req.file) {
+                return (0, response_util_js_1.sendError)(res, 'يرجى إرفاق صورة أو ملف إشعار التحويل البنكي', 400);
             }
+            const receiptFileUrl = `/api/v1/uploads/${req.file.filename}`;
             if (!req.user) {
                 return (0, response_util_js_1.sendError)(res, 'يجب تسجيل الدخول', 401);
             }

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import Sidebar from '../../../components/dashboard/Sidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
+import ProtectedImage from '../../../components/common/ProtectedImage'
 import { useNotifications } from '../../../context/NotificationContext'
 import financeService from '../../../services/financeService'
 import {
@@ -32,6 +33,7 @@ export default function PaymentsPage() {
     .filter((t) => t.status === 'CONFIRMED_BY_PROVIDER')
     .reduce((acc, t) => acc + Number(t.amountNum || 0), 0)
   const totalVolume = incomingTransfers.reduce((acc, t) => acc + Number(t.amountNum || 0), 0)
+  const totalPlatformCommission = incomingTransfers.reduce((acc, t) => acc + Number(t.commissionAmount || 0), 0)
 
   const showToast = (msg) => {
     setToastMessage(msg)
@@ -42,21 +44,25 @@ export default function PaymentsPage() {
   useEffect(() => {
     financeService.getProviderPendingTransfers()
       .then((res) => {
-        if (res?.data && res.data.length > 0) {
+        if (Array.isArray(res?.data)) {
           const liveTransfers = res.data.map(item => ({
-            id: item.id.substring(0, 10).toUpperCase(),
-            importerName: item.payer?.fullName || 'مؤسسة الأفق للاستيراد',
-            shipmentNumber: item.invoice?.shipmentId ? `SHN-${item.invoice.shipmentId.substring(0, 6)}` : 'SHN-2026-884',
-            route: 'الدمام ⬅️ الرياض',
+            id: item.transferRefNumber || item.id.substring(0, 10).toUpperCase(),
+            dbId: item.id,
+            importerName: item.payer?.fullName || 'مستورد مسجل',
+            shipmentNumber: item.invoice?.shipment?.trackingNumber || (item.invoice?.shipmentId ? `SHN-${item.invoice.shipmentId.substring(0, 6)}` : 'غير مرتبط'),
+            route: item.invoice?.shipment
+              ? `${item.invoice.shipment.originName || 'المصدر'} ⬅️ ${item.invoice.shipment.destName || 'الوجهة'}`
+              : 'غير محدد',
             currency: item.currency || 'USD',
             currencySymbol: item.currency === 'DINAR' ? 'د.أ' : item.currency === 'EUR' ? '€' : '$',
-            amount: item.currency === 'USD' ? `$${item.transferAmount.toLocaleString()}` : `${item.transferAmount.toLocaleString()} ${item.currency === 'DINAR' ? 'د.أ' : '€'}`,
-            amountNum: item.transferAmount,
-            senderBank: item.senderBankName || 'مصرف الإنماء',
+            amount: item.currency === 'USD' ? `$${(item.transferAmount || 0).toLocaleString()}` : `${(item.transferAmount || 0).toLocaleString()} ${item.currency === 'DINAR' ? 'د.أ' : '€'}`,
+            amountNum: item.transferAmount || 0,
+            commissionAmount: item.commissionAmount || 0,
+            senderBank: item.senderBankName || '-',
             transferDate: new Date(item.createdAt).toLocaleString('ar-SA'),
-            receiptUrl: item.receiptFileUrl || '/images/auth-ship-bg.png',
+            receiptUrl: item.receiptFileUrl || '',
             adminAudited: true,
-            status: 'APPROVED_BY_ADMIN_PENDING_PROVIDER',
+            status: item.status || 'APPROVED_BY_ADMIN_PENDING_PROVIDER',
           }))
           setIncomingTransfers(liveTransfers)
         }
@@ -66,10 +72,12 @@ export default function PaymentsPage() {
 
   // تأكيد المزود لاستلام الحوالة في حسابه البنكي
   const handleConfirmTransfer = async (transferId) => {
+    const target = incomingTransfers.find((t) => t.id === transferId || t.dbId === transferId)
+    const apiId = target?.dbId || transferId
     try {
-      await financeService.confirmTransferByProvider(transferId)
+      await financeService.confirmTransferByProvider(apiId)
       setIncomingTransfers((prev) =>
-        prev.map((t) => (t.id === transferId ? { ...t, status: 'CONFIRMED_BY_PROVIDER' } : t))
+        prev.map((t) => (t.id === transferId || t.dbId === transferId ? { ...t, status: 'CONFIRMED_BY_PROVIDER' } : t))
       )
       showToast(`تم تأكيد استلام الحوالة (${transferId}) في الحساب البنكي بنجاح وتفعيل الشحنة للتحميل!`)
     } catch (err) {
@@ -81,8 +89,9 @@ export default function PaymentsPage() {
   const handleRejectTransfer = async () => {
     if (!rejectModalData) return
     const reason = rejectReason || 'الحوالة لم تظهر في حسابنا البنكي'
+    const apiId = rejectModalData.dbId || rejectModalData.id
     try {
-      await financeService.rejectTransferByProvider(rejectModalData.id, reason)
+      await financeService.rejectTransferByProvider(apiId, reason)
       setIncomingTransfers((prev) =>
         prev.map((t) =>
           t.id === rejectModalData.id
@@ -219,7 +228,7 @@ export default function PaymentsPage() {
             </div>
             <div className="pt-2">
               <div className="text-3xl font-black text-[#EA580C] tracking-tight">
-                $0
+                ${totalPlatformCommission.toLocaleString()}
               </div>
               <p className="text-xs text-[#64748B] mt-1">
                 وفق الحالة المعتمدة بالمنصة
@@ -464,9 +473,9 @@ export default function PaymentsPage() {
               </div>
             </div>
 
-            {/* صورة الإيصال التجريبية الأنيقة */}
+            {/* صورة الإيصال المعتمدة */}
             <div className="border-2 border-dashed border-gray-200 rounded-2xl p-4 text-center bg-gray-50/50 mb-6">
-              <img
+              <ProtectedImage
                 src={selectedReceipt.receiptUrl}
                 alt="إيصال السداد"
                 className="max-h-48 w-full object-cover rounded-xl shadow-xs"
@@ -483,7 +492,7 @@ export default function PaymentsPage() {
               >
                 إغلاق
               </button>
-              {selectedReceipt.status === 'SUBMITTED_TO_PROVIDER' && (
+              {selectedReceipt.status === 'APPROVED_BY_ADMIN_PENDING_PROVIDER' && (
                 <button
                   onClick={() => {
                     handleConfirmTransfer(selectedReceipt.id)

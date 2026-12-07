@@ -201,7 +201,7 @@ export default function AdminShipmentsPage() {
       try {
         const csvContent =
           'data:text/csv;charset=utf-8,' +
-          'رقم الشاحنة,اسم العميل,نوع النقل,مسار الرحلة,الحالة,تاريخ الإنشاء\n' +
+          'رقم الشحنة,اسم العميل,نوع النقل,مسار الرحلة,الحالة,تاريخ الإنشاء\n' +
           shipments
             .map(
               (s) =>
@@ -771,7 +771,7 @@ export default function AdminShipmentsPage() {
             </div>
 
             {/* LEFT COLUMN (in RTL): Shipments Table matching screenshot */}
-            <div className="lg:col-span-8 bg-white rounded-3xl p-5 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] overflow-hidden">
+            <div className="lg:col-span-8 min-w-0 bg-white rounded-3xl p-5 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead>
@@ -781,7 +781,7 @@ export default function AdminShipmentsPage() {
                       <th className="pb-3 text-center">الحالة</th>
                       <th className="pb-3 text-center">مسار الرحلة</th>
                       <th className="pb-3 text-center">نوع النقل</th>
-                      <th className="pb-3 pr-2 text-right">رقم الشاحنة</th>
+                      <th className="pb-3 pr-2 text-right">رقم الشحنة</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50 font-medium">
@@ -891,12 +891,12 @@ export default function AdminShipmentsPage() {
             </div>
           </section>
 
-          {/* 4. BOTTOM SECTION: السجل التتبع الخطي matching screenshot */}
-          <section className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-3">
+          {/* 4. BOTTOM SECTION: سجل التتبع الخطي */}
+          <section className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-3 min-w-0 overflow-hidden">
             {/* Header */}
             <div className="flex items-center justify-end gap-2 pb-2 border-b border-gray-100 text-right">
               <h3 className="text-xs sm:text-sm font-black text-[#011222]">
-                السجل التتبع الخطي
+                سجل التتبع الخطي
               </h3>
               <Clock className="w-4 h-4 text-[#011222]" />
             </div>

@@ -1,9 +1,18 @@
 import { Router } from 'express'
+import rateLimit from 'express-rate-limit'
 import { AdminController } from './admin.controller.js'
 import { authenticate } from '../../middlewares/auth.middleware.js'
 import { requireRole } from '../../middlewares/role.middleware.js'
 
 const router = Router()
+
+const publicContactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { success: false, message: 'تم إرسال عدة رسائل مؤخراً، يرجى المحاولة لاحقاً' },
+})
+
+router.post('/support/public', publicContactLimiter, AdminController.createPublicContactTicket)
 
 router.get('/kpis', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.getKPIs)
 router.get('/users', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.getUsers)

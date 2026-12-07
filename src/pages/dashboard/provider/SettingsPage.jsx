@@ -56,6 +56,8 @@ export default function SettingsPage() {
     headquarters: currentUser?.companyAddress || currentUser?.companyProfile?.headquarters || 'المقر الرئيسي',
     licenseNumber: currentUser?.crNumber || currentUser?.companyProfile?.crNumber || '',
     taxNumber: currentUser?.companyProfile?.vatNumber || '',
+    bankName: currentUser?.companyProfile?.bankName || '',
+    ibanNumber: currentUser?.companyProfile?.ibanNumber || '',
     establishedYear: '2026'
   }))
 
@@ -74,7 +76,9 @@ export default function SettingsPage() {
             phone: u.phone || prev.phone,
             licenseNumber: u.crNumber || u.companyProfile?.crNumber || prev.licenseNumber,
             headquarters: u.companyProfile?.headquarters || prev.headquarters,
-            taxNumber: u.companyProfile?.vatNumber || prev.taxNumber
+            taxNumber: u.companyProfile?.vatNumber || prev.taxNumber,
+            bankName: u.companyProfile?.bankName || prev.bankName,
+            ibanNumber: u.companyProfile?.ibanNumber || prev.ibanNumber
           }))
         }
       })
@@ -138,9 +142,8 @@ export default function SettingsPage() {
         setActiveSessions((prev) => prev.filter((s) => s.isCurrent))
       }
       showToast('تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح!')
-    } catch {
-      setActiveSessions((prev) => prev.filter((s) => s.isCurrent))
-      showToast('تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح!')
+    } catch (err) {
+      showToast(err?.message || 'تعذر إنهاء الجلسات الأخرى في الخادم، يرجى المحاولة لاحقاً')
     }
   }
 
@@ -158,26 +161,16 @@ export default function SettingsPage() {
         phone: formData.phone,
         crNumber: formData.licenseNumber,
         headquarters: formData.headquarters,
-        vatNumber: formData.taxNumber
+        vatNumber: formData.taxNumber,
+        bankName: formData.bankName,
+        ibanNumber: formData.ibanNumber
       })
       if (res?.data && setUser) {
         setUser(res.data)
       }
       showToast('تم تحديث وحفظ بيانات المنشأة في قاعدة البيانات بنجاح!')
-    } catch {
-      if (currentUser) {
-        const updatedUser = {
-          ...currentUser,
-          fullName: formData.managerName,
-          companyName: formData.companyName,
-          companyAddress: formData.headquarters,
-          phone: formData.phone,
-          crNumber: formData.licenseNumber
-        }
-        localStorage.setItem('meynaa_user', JSON.stringify(updatedUser))
-        window.dispatchEvent(new Event('storage'))
-      }
-      showToast('تم حفظ بيانات المنشأة محلياً!')
+    } catch (err) {
+      showToast(err?.message || 'تعذر حفظ بيانات المنشأة في قاعدة البيانات، يرجى المحاولة لاحقاً')
     }
   }
 
@@ -325,9 +318,14 @@ export default function SettingsPage() {
     weeklyReport: false
   })
 
-  const handleSaveNotifications = (e) => {
+  const handleSaveNotifications = async (e) => {
     e.preventDefault()
-    showToast('تم حفظ تفضيلات الإشعارات بنجاح!')
+    try {
+      await authService.updateProfile({ notificationPrefs: notifications })
+      showToast('تم حفظ تفضيلات الإشعارات في قاعدة البيانات بنجاح!')
+    } catch (err) {
+      showToast(err?.message || 'تعذر حفظ تفضيلات الإشعارات في قاعدة البيانات')
+    }
   }
 
   // Tab 4: Security
@@ -337,18 +335,27 @@ export default function SettingsPage() {
     confirmPassword: ''
   })
 
-  const handlePasswordUpdate = (e) => {
+  const handlePasswordUpdate = async (e) => {
     e.preventDefault()
     if (!securityForm.newPassword || !securityForm.currentPassword) {
       showToast('يرجى إدخال كلمة المرور الحالية والجديدة')
+      return
+    }
+    if (securityForm.newPassword.length < 6) {
+      showToast('كلمة المرور الجديدة يجب أن لا تقل عن 6 أحرف')
       return
     }
     if (securityForm.newPassword !== securityForm.confirmPassword) {
       showToast('كلمتا المرور غير متطابقتين!')
       return
     }
-    setSecurityForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
-    showToast('تم تحديث كلمة المرور بنجاح!')
+    try {
+      await authService.changePassword(securityForm.currentPassword, securityForm.newPassword)
+      setSecurityForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
+      showToast('تم تحديث كلمة المرور وتشفيرها في قاعدة البيانات بنجاح!')
+    } catch (err) {
+      showToast(err?.message || 'فشل تحديث كلمة المرور، يرجى التحقق من كلمة المرور الحالية')
+    }
   }
 
   return (
@@ -658,6 +665,38 @@ export default function SettingsPage() {
                       value={formData.taxNumber}
                       onChange={handleChange}
                       className="w-full px-5 py-3.5 bg-white border border-[#CBD5E1] rounded-2xl text-xs font-mono font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"
+                    />
+                  </div>
+                </div>
+
+                {/* Row 5: اسم البنك المعتمد & رقم الآيبان (IBAN) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="text-right space-y-1.5">
+                    <label className="block text-xs font-bold text-[#011222]">
+                      اسم البنك المعتمد للحوالات
+                    </label>
+                    <input
+                      type="text"
+                      name="bankName"
+                      placeholder="مثال: مصرف الراجحي"
+                      value={formData.bankName}
+                      onChange={handleChange}
+                      className="w-full px-5 py-3.5 bg-white border border-[#CBD5E1] rounded-2xl text-xs font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"
+                    />
+                  </div>
+
+                  <div className="text-right space-y-1.5">
+                    <label className="block text-xs font-bold text-[#011222]">
+                      رقم الآيبان الرسمي (IBAN)
+                    </label>
+                    <input
+                      type="text"
+                      name="ibanNumber"
+                      placeholder="SA..."
+                      value={formData.ibanNumber}
+                      onChange={handleChange}
+                      className="w-full px-5 py-3.5 bg-white border border-[#CBD5E1] rounded-2xl text-xs font-mono font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"
+                      dir="ltr"
                     />
                   </div>
                 </div>

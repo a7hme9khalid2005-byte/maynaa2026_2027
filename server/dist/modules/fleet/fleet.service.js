@@ -45,7 +45,8 @@ class FleetService {
     }
     // 2. تحديث الإحداثيات اللحظية للشاحنة بعد التحقق من الملكية
     static async updateTelemetry(params, user) {
-        const existing = await prisma_js_1.prisma.truck.findUnique({ where: { id: params.truckId } });
+        const validTruckId = (0, prisma_util_js_1.assertValidObjectId)(params.truckId, 'معرّف الشاحنة غير صالح');
+        const existing = await prisma_js_1.prisma.truck.findUnique({ where: { id: validTruckId } });
         if (!existing) {
             const err = new Error('الشاحنة غير موجودة');
             err.status = 404;
@@ -106,8 +107,9 @@ class FleetService {
     }
     // 4. إغلاق أو معالجة التنبيه
     static async resolveAlert(alertId) {
+        const validAlertId = (0, prisma_util_js_1.assertValidObjectId)(alertId, 'معرّف التنبيه غير صالح');
         return prisma_js_1.prisma.fleetAlert.update({
-            where: { id: alertId },
+            where: { id: validAlertId },
             data: {
                 isResolved: true,
                 resolvedAt: new Date(),

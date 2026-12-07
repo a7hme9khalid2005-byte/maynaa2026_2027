@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import AdminSidebar from '../../../components/dashboard/AdminSidebar'
 import AdminHeader from '../../../components/dashboard/AdminHeader'
+import ProtectedImage from '../../../components/common/ProtectedImage'
 import api from '../../../services/api'
 import financeService from '../../../services/financeService'
 import {
@@ -183,7 +184,7 @@ export default function AdminFinancePage() {
             totalAmount: item.transferAmount || 0,
             bankRefNumber: item.transferRefNumber,
             senderBank: item.senderBankName,
-            receiptUrl: item.receiptFileUrl || '/images/auth-ship-bg.png',
+            receiptUrl: item.receiptFileUrl || '',
             date: new Date(item.createdAt).toLocaleString('ar-SA'),
             status: item.status
           }))
@@ -546,7 +547,7 @@ export default function AdminFinancePage() {
 
             {/* صورة الإيصال */}
             <div className="border border-gray-200 rounded-2xl overflow-hidden bg-gray-900 mb-5 relative group">
-              <img
+              <ProtectedImage
                 src={selectedReceiptPreview.receiptUrl}
                 alt="إيصال التحويل"
                 className="w-full h-56 object-cover object-center group-hover:scale-105 transition-transform duration-300"
@@ -877,7 +878,7 @@ export default function AdminFinancePage() {
             {(() => {
               const totalTransfersCount = auditTransfers.length
               const approvedCount = auditTransfers.filter((t) =>
-                ['ADMIN_APPROVED', 'PROVIDER_CONFIRMED'].includes(t.status)
+                ['APPROVED_BY_ADMIN_PENDING_PROVIDER', 'CONFIRMED_BY_PROVIDER'].includes(t.status)
               ).length
               const pendingCount = auditTransfers.filter(
                 (t) => t.status === 'SUBMITTED_TO_ADMIN'
@@ -885,7 +886,7 @@ export default function AdminFinancePage() {
               const trialCount = auditTransfers.filter((t) => Number(t.commissionRate || 0) === 0).length
               const standardCount = totalTransfersCount - trialCount
               const approvedPct =
-                totalTransfersCount > 0 ? ((approvedCount / totalTransfersCount) * 100).toFixed(1) : '100.0'
+                totalTransfersCount > 0 ? ((approvedCount / totalTransfersCount) * 100).toFixed(1) : '0.0'
               const pendingPct =
                 totalTransfersCount > 0 ? ((pendingCount / totalTransfersCount) * 100).toFixed(1) : '0.0'
               const trialPct =
@@ -931,7 +932,9 @@ export default function AdminFinancePage() {
                     {/* Dynamic Percentage Breakdown */}
                     <div className="space-y-2 text-xs flex-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-gray-700 font-mono">100.0%</span>
+                        <span className="text-[11px] font-bold text-gray-700 font-mono">
+                          {totalTransfersCount > 0 ? '100.0%' : '0.0%'}
+                        </span>
                         <div className="flex items-center gap-1.5">
                           <span className="text-[11px] font-bold text-gray-700">تحويلات بنكية خارجية</span>
                           <span className="w-2 h-2 rounded-full bg-[#009F65]"></span>
@@ -1132,7 +1135,7 @@ export default function AdminFinancePage() {
           {/* Two Tables Row: الفواتير الضريبية المعتمدة + طلبات التحويل وسحب الأرباح matching screenshot */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Right Table (in RTL - 6 cols): الفواتير الضريبية المعتمدة */}
-            <div className="lg:col-span-6 bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <div className="lg:col-span-6 min-w-0 bg-white rounded-2xl p-5 shadow-sm border border-gray-100 overflow-hidden">
               {/* Header with Export buttons */}
               <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
                 <div className="flex items-center gap-2">
@@ -1226,7 +1229,7 @@ export default function AdminFinancePage() {
             </div>
 
             {/* Left Table (in RTL - 6 cols): طلبات التحويل و سحب الأرباح */}
-            <div className="lg:col-span-6 bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <div className="lg:col-span-6 min-w-0 bg-white rounded-2xl p-5 shadow-sm border border-gray-100 overflow-hidden">
               <div className="pb-3 border-b border-gray-100 mb-4 text-right">
                 <h3 className="text-xs font-black text-[#011222]">طلبات التحويل و سحب الأرباح</h3>
               </div>
@@ -1286,7 +1289,7 @@ export default function AdminFinancePage() {
           </div>
 
           {/* Bottom Full-Width Table: إحصائيات بوابات الدفع و المعاملات المالية matching screenshot */}
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 min-w-0 overflow-hidden">
             <div className="pb-3 border-b border-gray-100 mb-4 text-right">
               <h3 className="text-xs font-black text-[#011222]">
                 إحصائيات بوابات الدفع و المعاملات المالية

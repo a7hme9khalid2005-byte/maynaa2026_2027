@@ -59,10 +59,10 @@ export class FinanceController {
         transferDate,
       } = req.body
 
-      let receiptFileUrl = '/uploads/sample-receipt.png'
-      if (req.file) {
-        receiptFileUrl = `/uploads/${req.file.filename}`
+      if (!req.file) {
+        return sendError(res, 'يرجى إرفاق صورة أو ملف إشعار التحويل البنكي', 400)
       }
+      const receiptFileUrl = `/api/v1/uploads/${req.file.filename}`
 
       if (!req.user) {
         return sendError(res, 'يجب تسجيل الدخول', 401)

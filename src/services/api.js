@@ -94,6 +94,31 @@ class ApiClient {
   delete(endpoint, headers = {}) {
     return this.request(endpoint, { method: 'DELETE', headers })
   }
+
+  resolveProtectedFileUrl(filePath) {
+    if (!filePath || typeof filePath !== 'string') return ''
+    if (filePath.startsWith('/uploads/')) {
+      return `${this.baseUrl}${filePath}`
+    }
+    return filePath
+  }
+
+  async fetchProtectedBlob(filePath) {
+    const resolvedUrl = this.resolveProtectedFileUrl(filePath)
+    if (!resolvedUrl) {
+      throw new Error('مسار الملف غير متوفر')
+    }
+    const headers = {}
+    const token = this.getToken()
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+    const response = await fetch(resolvedUrl, { headers })
+    if (!response.ok) {
+      throw new Error(`تعذر تحميل الملف (${response.status})`)
+    }
+    return response.blob()
+  }
 }
 
 export const api = new ApiClient(BASE_URL)

@@ -214,7 +214,7 @@ class AuthController {
             const userId = req.user?.id;
             if (!userId)
                 return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
-            const { fullName, managerName, phone, companyName, crNumber, vatNumber, businessSector, headquarters, jobTitle, annualImport, savedAddresses, notificationPrefs, } = req.body;
+            const { fullName, managerName, phone, companyName, crNumber, vatNumber, businessSector, headquarters, jobTitle, annualImport, bankName, ibanNumber, savedAddresses, notificationPrefs, } = req.body;
             const nameToUpdate = managerName || fullName;
             const savedAddressesStr = savedAddresses !== undefined
                 ? typeof savedAddresses === 'string'
@@ -241,6 +241,10 @@ class AuthController {
                 profileData.jobTitle = jobTitle;
             if (annualImport !== undefined)
                 profileData.annualImport = annualImport;
+            if (bankName !== undefined)
+                profileData.bankName = bankName;
+            if (ibanNumber !== undefined)
+                profileData.ibanNumber = ibanNumber;
             if (savedAddressesStr !== undefined)
                 profileData.savedAddresses = savedAddressesStr;
             if (notificationPrefsStr !== undefined)

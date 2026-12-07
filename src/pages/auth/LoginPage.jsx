@@ -30,48 +30,15 @@ export default function LoginPage() {
     const val = username.trim().toLowerCase()
     const pwd = password.trim()
 
-    // مزود الخدمة - Provider checks (ahmed1)
-    const isProvider =
-      val === 'ahmed1' ||
-      val === 'ahmed1@meynaa.com' ||
-      val === 'provider' ||
-      val === 'provider@meynaa.com' ||
-      val === 'khalid' ||
-      val === 'khalid@meynaa.com'
-
-    // المستورد - Importer checks (ahmed2 & a7hme9khalid2005@gmail.com)
-    const isImporter =
-      val === 'ahmed2' ||
-      val === 'ahmed2@meynaa.com' ||
-      val === 'a7hme9khalid2005@gmail.com' ||
-      val === 'a7hme9khalid2005' ||
-      val === 'importer' ||
-      val === 'importer@meynaa.com' ||
-      val === 'sara' ||
-      val === 'sara@meynaa.com'
-
-    // الادمن - Admin checks (ahmed)
-    const isAdmin =
-      val === 'ahmed' ||
-      val === 'admin' ||
-      val === 'admin@meynaa.com' ||
-      val === 'ahmed@meynaa.com'
-
-    const emailToSend = val.includes('@')
-      ? val
-      : val === 'ahmed1'
-      ? 'ahmed1@meynaa.com'
-      : val === 'ahmed2'
-      ? 'ahmed2@meynaa.com'
-      : val === 'ahmed'
-      ? 'ahmed@meynaa.com'
-      : isImporter
-      ? 'importer@meynaa.com'
-      : isProvider
-      ? 'provider@meynaa.com'
-      : isAdmin
-      ? 'admin@meynaa.com'
-      : `${val}@meynaa.com`
+    // إرسال البريد الإلكتروني أو اسم المستخدم أو الهاتف مباشرة للخادم مع دعم اختصارات الأدوار المعروفة
+    const emailToSend =
+      val === 'ahmed1' ? 'ahmed1@meynaa.com' :
+      val === 'ahmed2' ? 'ahmed2@meynaa.com' :
+      val === 'ahmed' ? 'ahmed@meynaa.com' :
+      val === 'provider' ? 'provider@meynaa.com' :
+      val === 'importer' ? 'importer@meynaa.com' :
+      val === 'admin' ? 'admin@meynaa.com' :
+      val
 
     try {
       // الاتصال بقاعدة البيانات الحقيقية عبر الباك إند للتحقق الصارم من كلمة المرور

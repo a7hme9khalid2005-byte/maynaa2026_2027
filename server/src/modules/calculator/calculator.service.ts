@@ -1,4 +1,5 @@
 import { prisma } from '../../config/prisma.js'
+import { assertValidObjectId } from '../../utils/prisma.util.js'
 
 export interface CalculationInput {
   itemDescription?: string
@@ -90,7 +91,8 @@ export class CalculatorService {
   }
 
   static async deleteCalculation(id: string, userId?: string) {
-    const whereClause: any = { id }
+    const validId = assertValidObjectId(id, 'معرّف الحسبة غير صالح')
+    const whereClause: any = { id: validId }
     if (userId) {
       whereClause.userId = userId
     }

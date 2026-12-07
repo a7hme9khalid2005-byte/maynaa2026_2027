@@ -1,6 +1,6 @@
 import { prisma } from '../../config/prisma.js'
 import { generateZatcaQR } from '../../utils/zatca.util.js'
-import { isValidObjectId } from '../../utils/prisma.util.js'
+import { isValidObjectId, assertValidObjectId } from '../../utils/prisma.util.js'
 import { ENV } from '../../config/env.js'
 
 export class FinanceService {
@@ -46,8 +46,9 @@ export class FinanceService {
 
   // 2. استرجاع بيانات الحساب البنكي لمزود الخدمة الخاص بالشحنة (التحويل البنكي الخارجي)
   static async getProviderBankDetails(shipmentId: string, user: { id: string; role: string }) {
-    const shipment = await prisma.shipment.findUnique({
-      where: { id: shipmentId },
+    const trimmed = (shipmentId || '').trim()
+    const shipment = await prisma.shipment.findFirst({
+      where: isValidObjectId(trimmed) ? { id: trimmed } : { trackingNumber: trimmed },
       include: {
         provider: {
           select: {
@@ -299,8 +300,9 @@ export class FinanceService {
 
   // 5. تدقيق وموافقة الأدمن على الإشعار وتمريره لمزود الخدمة
   static async approveTransferByAdmin(transferId: string, adminId: string, notes?: string) {
+    const validTransferId = assertValidObjectId(transferId, 'معاملة التحويل غير صالحة')
     const transfer = await prisma.bankTransferTransaction.findUnique({
-      where: { id: transferId },
+      where: { id: validTransferId },
       include: { invoice: true },
     })
 
@@ -364,8 +366,9 @@ export class FinanceService {
 
   // 6. رفض الأدمن للإشعار مع كتابة السبب
   static async rejectTransferByAdmin(transferId: string, adminId: string, reason: string) {
+    const validTransferId = assertValidObjectId(transferId, 'معاملة التحويل غير صالحة')
     const transfer = await prisma.bankTransferTransaction.findUnique({
-      where: { id: transferId },
+      where: { id: validTransferId },
     })
 
     if (!transfer) {
@@ -416,8 +419,9 @@ export class FinanceService {
 
   // 8. تأكيد واعتماد مزود الخدمة لوصول الحوالة إلى حسابه البنكي الفعلي ⬅️ تفعيل الشحنة
   static async confirmTransferByProvider(transferId: string, providerId: string) {
+    const validTransferId = assertValidObjectId(transferId, 'معاملة التحويل غير صالحة')
     const transfer = await prisma.bankTransferTransaction.findUnique({
-      where: { id: transferId },
+      where: { id: validTransferId },
       include: {
         invoice: {
           include: {
@@ -515,8 +519,9 @@ export class FinanceService {
     providerId: string,
     reason: string
   ) {
+    const validTransferId = assertValidObjectId(transferId, 'معاملة التحويل غير صالحة')
     const transfer = await prisma.bankTransferTransaction.findUnique({
-      where: { id: transferId },
+      where: { id: validTransferId },
     })
 
     if (!transfer) {

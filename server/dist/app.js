@@ -50,6 +50,7 @@ app.use(express_1.default.urlencoded({ extended: true, limit: '10mb' }));
 // 5. مجلد الملفات والمرفقات المحمية بالمصادقة (إيصالات البنوك والمستندات)
 const uploadsPath = path_1.default.resolve(process.cwd(), env_js_1.ENV.UPLOAD_DIR);
 app.use('/uploads', auth_middleware_js_1.authenticate, express_1.default.static(uploadsPath));
+app.use('/api/v1/uploads', auth_middleware_js_1.authenticate, express_1.default.static(uploadsPath));
 // 6. فحص صحة الخادم (Health Check)
 app.get('/api/health', (_req, res) => {
     res.json({

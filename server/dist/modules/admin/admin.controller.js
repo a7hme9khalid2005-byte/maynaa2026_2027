@@ -83,7 +83,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, updated, 'تم تحديث حالة المستخدم بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async deleteUser(req, res) {
@@ -93,7 +93,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, null, 'تم حذف المستخدم من قاعدة البيانات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async getSupportTickets(req, res) {
@@ -114,7 +114,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, updated, 'تم تحديث تذكرة الدعم الفني بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
     static async createSupportTicket(req, res) {
@@ -123,7 +123,30 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, created, 'تم إنشاء تذكرة دعم أو رسالة جديدة بنجاح', 201);
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+        }
+    }
+    static async createPublicContactTicket(req, res) {
+        try {
+            const fullName = String(req.body?.fullName || req.body?.clientName || '').trim();
+            const email = String(req.body?.email || '').trim();
+            const subject = String(req.body?.subject || 'استفسار عبر نموذج اتصل بنا').trim();
+            const message = String(req.body?.message || req.body?.content || '').trim();
+            if (fullName.length < 2 || !email.includes('@') || message.length < 3) {
+                return (0, response_util_js_1.sendError)(res, 'يرجى تعبئة الاسم والبريد الإلكتروني ونص الرسالة بشكل صحيح', 400);
+            }
+            const created = await admin_service_js_1.AdminService.createSupportTicket({
+                subject: subject.slice(0, 140),
+                clientName: `${fullName.slice(0, 80)} (${email.slice(0, 120)})`,
+                content: message.slice(0, 2000),
+                type: 'chat',
+                priority: 'NORMAL',
+                status: 'NEW',
+            });
+            return (0, response_util_js_1.sendSuccess)(res, created, 'تم استلام رسالتك بنجاح وسيتواصل معك فريقنا قريباً', 201);
+        }
+        catch (err) {
+            return (0, response_util_js_1.sendError)(res, err.message || 'تعذر إرسال الرسالة حالياً', err.status || 400);
         }
     }
     static async getActivityLogs(req, res) {

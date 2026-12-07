@@ -210,9 +210,8 @@ export default function ImporterSettingsPage() {
         setActiveSessions((prev) => prev.filter((s) => s.isCurrent))
       }
       showToast('تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح!')
-    } catch {
-      setActiveSessions((prev) => prev.filter((s) => s.isCurrent))
-      showToast('تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح!')
+    } catch (err) {
+      showToast(err?.message || 'تعذر إنهاء الجلسات الأخرى في الخادم، يرجى المحاولة لاحقاً')
     }
   }
 
@@ -226,8 +225,7 @@ export default function ImporterSettingsPage() {
     setSaved(true)
 
     try {
-      // حفظ التحديثات في قاعدة بيانات Supabase مباشرة عبر الـ API
-      await authService.updateProfile({
+      const res = await authService.updateProfile({
         managerName: formData.managerName,
         fullName: formData.managerName,
         companyName: formData.companyName,
@@ -237,28 +235,19 @@ export default function ImporterSettingsPage() {
         jobTitle: formData.jobTitle,
         annualImport: formData.annualImport,
       })
-      showToast('تم حفظ وتحديث بيانات المنشأة في قاعدة البيانات بنجاح!')
-    } catch {
-      // حفظ محلي احتياطي
-      if (currentUser) {
-        const updatedUser = {
-          ...currentUser,
-          fullName: formData.managerName,
-          companyName: formData.companyName,
-          companyAddress: formData.headquarters,
-          phone: formData.phone,
-          businessType: formData.businessSector
-        }
-        localStorage.setItem('meynaa_user', JSON.stringify(updatedUser))
-        window.dispatchEvent(new Event('storage'))
+      if (res?.data && setUser) {
+        setUser(res.data)
       }
-      showToast('تم حفظ بيانات المنشأة بنجاح!')
+      showToast('تم حفظ وتحديث بيانات المنشأة في قاعدة البيانات بنجاح!')
+    } catch (err) {
+      showToast(err?.message || 'تعذر حفظ بيانات المنشأة في الخادم، يرجى المحاولة لاحقاً')
     } finally {
       setTimeout(() => setSaved(false), 3000)
     }
   }
 
   const handleSetDefaultAddress = async (id) => {
+    const previous = addresses
     const updated = addresses.map((addr) => ({
       ...addr,
       isDefault: addr.id === id
@@ -267,19 +256,22 @@ export default function ImporterSettingsPage() {
     try {
       await authService.updateProfile({ savedAddresses: updated })
       showToast('تم تعيين العنوان كافتراضي وحفظه في قاعدة البيانات')
-    } catch {
-      showToast('تم تعيين العنوان كافتراضي بنجاح')
+    } catch (err) {
+      setAddresses(previous)
+      showToast(err?.message || 'تعذر حفظ العنوان الافتراضي في قاعدة البيانات')
     }
   }
 
   const handleDeleteAddress = async (id) => {
+    const previous = addresses
     const updated = addresses.filter((addr) => addr.id !== id)
     setAddresses(updated)
     try {
       await authService.updateProfile({ savedAddresses: updated })
       showToast('تم حذف العنوان وتحديث قاعدة البيانات بنجاح')
-    } catch {
-      showToast('تم حذف العنوان بنجاح')
+    } catch (err) {
+      setAddresses(previous)
+      showToast(err?.message || 'تعذر حذف العنوان في قاعدة البيانات')
     }
   }
 
@@ -296,22 +288,22 @@ export default function ImporterSettingsPage() {
         isDefault: addresses.length === 0
       }
     ]
-    setAddresses(updated)
-    setShowAddressModal(false)
-    setNewAddr({
-      name: '',
-      type: 'مستودع تفريغ',
-      city: 'الرياض',
-      address: '',
-      recipient: '',
-      phone: ''
-    })
 
     try {
       await authService.updateProfile({ savedAddresses: updated })
+      setAddresses(updated)
+      setShowAddressModal(false)
+      setNewAddr({
+        name: '',
+        type: 'مستودع تفريغ',
+        city: 'الرياض',
+        address: '',
+        recipient: '',
+        phone: ''
+      })
       showToast('تمت إضافة العنوان الجديد وحفظه في قاعدة البيانات بنجاح!')
-    } catch {
-      showToast('تمت إضافة العنوان الجديد بنجاح!')
+    } catch (err) {
+      showToast(err?.message || 'تعذر إضافة العنوان في قاعدة البيانات، يرجى المحاولة لاحقاً')
     }
   }
 
@@ -319,8 +311,8 @@ export default function ImporterSettingsPage() {
     try {
       await authService.updateProfile({ notificationPrefs: notifications })
       showToast('تم حفظ تفضيلات الإشعارات في قاعدة البيانات بنجاح!')
-    } catch {
-      showToast('تم حفظ تفضيلات الإشعارات بنجاح!')
+    } catch (err) {
+      showToast(err?.message || 'تعذر حفظ تفضيلات الإشعارات في قاعدة البيانات')
     }
   }
 

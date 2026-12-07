@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import api from '../../services/api'
 import {
   X,
   Phone,
@@ -18,6 +19,8 @@ export default function ContactUsModal({ isOpen, onClose }) {
     message: '',
   })
   const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
   // Close on ESC key
   useEffect(() => {
@@ -38,12 +41,19 @@ export default function ContactUsModal({ isOpen, onClose }) {
 
   if (!isOpen) return null
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    setSubmitted(true)
-    setTimeout(() => {
-      // reset after a while if desired
-    }, 3000)
+    if (submitting) return
+    setErrorMessage('')
+    setSubmitting(true)
+    try {
+      await api.post('/admin/support/public', formData)
+      setSubmitted(true)
+    } catch (err) {
+      setErrorMessage(err?.message || 'تعذر إرسال الرسالة حالياً، يرجى المحاولة لاحقاً')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleChange = (field, value) => {
@@ -119,6 +129,11 @@ export default function ContactUsModal({ isOpen, onClose }) {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-3.5">
+                  {errorMessage && (
+                    <div className="bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 rounded-xl text-xs font-bold">
+                      {errorMessage}
+                    </div>
+                  )}
                   {/* Full Name */}
                   <div>
                     <label className="block text-xs font-bold text-[#011222] mb-1.5 text-right">

@@ -27,14 +27,20 @@ export default function Footer() {
               منصة اللوجستيات الرقمية الأولى في المنطقة العربية. نربطك بأفضل مزودي خدمات الشحن البحري والجوي والبري.
             </p>
             <div className="flex gap-2.5">
-              {[X, Link2, Globe, Share2].map((Icon, i) => (
-                <a
+              {[
+                { Icon: X, label: 'حساب X (تويتر)', to: '/contact' },
+                { Icon: Link2, label: 'تواصل معنا', to: '/contact' },
+                { Icon: Globe, label: 'الموقع الرسمي', to: '/' },
+                { Icon: Share2, label: 'مركز المساعدة', to: '/help' },
+              ].map((social, i) => (
+                <Link
                   key={i}
-                  href="#"
+                  to={social.to}
+                  aria-label={social.label}
                   className="w-9 h-9 bg-white/5 hover:bg-[#FB8731] border border-white/10 rounded-xl flex items-center justify-center transition-colors"
                 >
-                  <Icon className="w-4 h-4 text-white" />
-                </a>
+                  <social.Icon className="w-4 h-4 text-white" />
+                </Link>
               ))}
             </div>
           </div>
@@ -129,18 +135,18 @@ export default function Footer() {
             <div className="space-y-4">
               <div className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-[#FB8731] mt-1 shrink-0" />
-                <p className="text-white/70 text-sm">دبي_الإمارات العربية المتحدة</p>
+                <p className="text-white/70 text-sm">دبي - الإمارات العربية المتحدة</p>
               </div>
               <div className="flex items-center gap-3">
                 <Phone className="w-4 h-4 text-[#FB8731] shrink-0" />
-                <a href="tel:+566501234567" className="text-white/70 text-sm hover:text-white transition-colors" dir="ltr">
-                  +566 50 123 4567
+                <a href="tel:+966501234567" className="text-white/70 text-sm hover:text-white transition-colors" dir="ltr">
+                  +966 50 123 4567
                 </a>
               </div>
               <div className="flex items-center gap-3">
                 <Mail className="w-4 h-4 text-[#FB8731] shrink-0" />
-                <a href="mailto:info@mina.com" className="text-white/70 text-sm hover:text-white transition-colors">
-                  info@mina.com
+                <a href="mailto:info@meynaa.com" className="text-white/70 text-sm hover:text-white transition-colors">
+                  info@meynaa.com
                 </a>
               </div>
             </div>

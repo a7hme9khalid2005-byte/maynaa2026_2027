@@ -77,7 +77,7 @@ export default function AdminFleetPage() {
             driver: t.driver?.fullName || 'سائق معتمد',
             driverPhone: t.driver?.phone || '',
             city: t.currentCity || 'الرياض',
-            route: t.currentCity ? `الموقع الحالي: ${t.currentCity}` : 'على المسار',
+            route: t.currentCity || 'على المسار',
             status: statusText,
             statusBg,
             statusColor,
@@ -99,25 +99,37 @@ export default function AdminFleetPage() {
       }
 
       if (Array.isArray(alertsRes?.data)) {
-        const mappedAlerts = alertsRes.data.map((al) => ({
-          id: al.id,
-          truckIdRef: al.truck?.fleetCode || 'TRK-104',
-          type: al.alertType?.toLowerCase().includes('temp') ? 'temp' : 'route',
-          typeTitle: al.title || 'تنبيه طوارئ',
-          shipment: `شاحنة رقم: ${al.truck?.fleetCode || 'TRK-104'}`,
-          truckNumber: al.truck?.fleetCode || 'TRK-104',
-          location: al.truck?.currentCity || 'الرياض - جدة',
-          time: 'منذ قليل',
-          severity: al.severity?.toLowerCase() === 'critical' ? 'critical' : 'warning',
-          severityLabel: al.severity || 'حرج',
-          status: al.isResolved ? 'resolved' : 'active',
-          bg: al.isResolved ? '#F0FDF4' : '#FFF1F2',
-          border: al.isResolved ? '#BBF7D0' : '#FDA4AF',
-          textColor: al.isResolved ? '#16A34A' : '#DC2626',
-          driver: al.truck?.driver?.fullName || 'محمد وليد',
-          driverPhone: al.truck?.driver?.phone || '+966 50 847 2291',
-          description: al.description || 'تنبيه طارئ من نظام المراقبة والتتبع'
-        }))
+        const mappedAlerts = alertsRes.data.map((al) => {
+          const diffMins = al.createdAt
+            ? Math.max(1, Math.round((Date.now() - new Date(al.createdAt).getTime()) / 60000))
+            : null
+          const formattedTime = !diffMins
+            ? 'الآن'
+            : diffMins < 60
+              ? `منذ ${diffMins} دقيقة`
+              : diffMins < 1440
+                ? `منذ ${Math.round(diffMins / 60)} ساعة`
+                : new Date(al.createdAt).toLocaleDateString('ar-SA')
+          return {
+            id: al.id,
+            truckIdRef: al.truck?.fleetCode || '-',
+            type: al.alertType?.toLowerCase().includes('temp') ? 'temp' : 'route',
+            typeTitle: al.title || 'تنبيه طوارئ',
+            shipment: `شاحنة رقم: ${al.truck?.fleetCode || '-'}`,
+            truckNumber: al.truck?.fleetCode || '-',
+            location: al.truck?.currentCity || 'غير محدد',
+            time: formattedTime,
+            severity: al.severity?.toLowerCase() === 'critical' ? 'critical' : 'warning',
+            severityLabel: al.severity || 'حرج',
+            status: al.isResolved ? 'resolved' : 'active',
+            bg: al.isResolved ? '#F0FDF4' : '#FFF1F2',
+            border: al.isResolved ? '#BBF7D0' : '#FDA4AF',
+            textColor: al.isResolved ? '#16A34A' : '#DC2626',
+            driver: al.truck?.driver?.fullName || 'غير مسجل',
+            driverPhone: al.truck?.driver?.phone || '',
+            description: al.description || 'تنبيه طارئ من نظام المراقبة والتتبع'
+          }
+        })
         setAlerts(mappedAlerts)
       }
     }).finally(() => setIsLoading(false))
@@ -431,7 +443,7 @@ export default function AdminFleetPage() {
           </section>
 
           {/* 3. BOTTOM SECTION: LIVE FLEET TABLE (FULL WIDTH) */}
-          <section className="bg-white rounded-3xl p-5 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-4">
+          <section className="bg-white rounded-3xl p-5 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-4 min-w-0 overflow-hidden">
             
             {/* Table Header */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-gray-100 text-right">

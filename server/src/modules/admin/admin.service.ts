@@ -1,4 +1,5 @@
 import { prisma } from '../../config/prisma.js'
+import { assertValidObjectId } from '../../utils/prisma.util.js'
 
 export class AdminService {
   // 1. إحصائيات لوحة التحكم العامة (KPIs)
@@ -171,8 +172,9 @@ export class AdminService {
 
   // 5. تعديل حالة المستخدم (ACTIVE, BLOCKED, SUSPENDED)
   static async updateUserStatus(userId: string, status: string) {
+    const validId = assertValidObjectId(userId, 'معرّف المستخدم غير صالح')
     return prisma.user.update({
-      where: { id: userId },
+      where: { id: validId },
       data: { status: status as any },
       select: {
         id: true,
@@ -192,8 +194,9 @@ export class AdminService {
 
   // 6. حذف مستخدم من قاعدة البيانات
   static async deleteUser(userId: string) {
+    const validId = assertValidObjectId(userId, 'معرّف المستخدم غير صالح')
     return prisma.user.delete({
-      where: { id: userId },
+      where: { id: validId },
     })
   }
 
@@ -210,8 +213,9 @@ export class AdminService {
   }
 
   static async updateSupportTicket(id: string, data: { status?: string; reply?: string; agentName?: string }) {
+    const validId = assertValidObjectId(id, 'معرّف التذكرة غير صالح')
     return prisma.supportTicket.update({
-      where: { id },
+      where: { id: validId },
       data,
     })
   }

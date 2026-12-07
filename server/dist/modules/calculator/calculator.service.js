@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CalculatorService = void 0;
 const prisma_js_1 = require("../../config/prisma.js");
+const prisma_util_js_1 = require("../../utils/prisma.util.js");
 class CalculatorService {
     static async calculate(data, userId) {
         const goodsValue = Number(data.goodsValue) || 0;
@@ -70,7 +71,8 @@ class CalculatorService {
         });
     }
     static async deleteCalculation(id, userId) {
-        const whereClause = { id };
+        const validId = (0, prisma_util_js_1.assertValidObjectId)(id, 'معرّف الحسبة غير صالح');
+        const whereClause = { id: validId };
         if (userId) {
             whereClause.userId = userId;
         }

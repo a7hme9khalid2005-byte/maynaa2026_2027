@@ -1,13 +1,29 @@
+import api from '../services/api'
+
 /**
  * Document Downloader Utility
- * Generates an official shipping document file and triggers browser download
+ * Downloads the real uploaded file when available or falls back to summary TXT.
  */
 export async function downloadShippingDocument(doc, { simulateError = false } = {}) {
-  // Simulate 600ms network delay for realistic experience
-  await new Promise((resolve) => setTimeout(resolve, 600))
-
   if (simulateError) {
     throw new Error('فشل الاتصال بخادم المستندات الجمركية (خطأ في الشبكة)')
+  }
+
+  const cleanName = (doc.name || 'document').replace(/[\\/:*?"<>|]/g, '_')
+
+  if (doc.fileUrl && (doc.fileUrl.startsWith('/uploads/') || doc.fileUrl.startsWith('/api/v1/uploads/'))) {
+    const blob = await api.fetchProtectedBlob(doc.fileUrl)
+    const extMatch = doc.fileUrl.match(/(\.[a-zA-Z0-9]+)$/)
+    const ext = extMatch ? extMatch[1] : ''
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = cleanName.endsWith(ext) ? cleanName : `${cleanName}${ext}`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    return { success: true, fileName: a.download }
   }
 
   const content = `======================================================================
@@ -31,7 +47,6 @@ MEYNAA LOGISTICS - DOCUMENTATION PORTAL
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
-  const cleanName = (doc.name || 'document').replace(/[\\/:*?"<>|]/g, '_')
   a.href = url
   a.download = `${cleanName}_${doc.id}.txt`
   document.body.appendChild(a)

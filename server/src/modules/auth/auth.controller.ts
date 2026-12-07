@@ -263,6 +263,8 @@ export class AuthController {
         headquarters,
         jobTitle,
         annualImport,
+        bankName,
+        ibanNumber,
         savedAddresses,
         notificationPrefs,
       } = req.body
@@ -291,6 +293,8 @@ export class AuthController {
       if (headquarters !== undefined) profileData.headquarters = headquarters
       if (jobTitle !== undefined) profileData.jobTitle = jobTitle
       if (annualImport !== undefined) profileData.annualImport = annualImport
+      if (bankName !== undefined) profileData.bankName = bankName
+      if (ibanNumber !== undefined) profileData.ibanNumber = ibanNumber
       if (savedAddressesStr !== undefined) profileData.savedAddresses = savedAddressesStr
       if (notificationPrefsStr !== undefined) profileData.notificationPrefs = notificationPrefsStr
 

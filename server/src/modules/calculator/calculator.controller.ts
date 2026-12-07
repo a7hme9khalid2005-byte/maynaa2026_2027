@@ -42,7 +42,7 @@ export class CalculatorController {
 
       return sendSuccess(res, result, 'تم حساب تكلفة الاستيراد الواصلة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -54,7 +54,7 @@ export class CalculatorController {
       const history = await CalculatorService.getUserCalculations(req.user.id)
       return sendSuccess(res, history, 'تم جلب سجل الحسابات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -65,7 +65,7 @@ export class CalculatorController {
       await CalculatorService.deleteCalculation(id, req.user?.role === 'SUPER_ADMIN' ? undefined : userId)
       return sendSuccess(res, null, 'تم حذف الحسبة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -77,7 +77,7 @@ export class CalculatorController {
       const calculations = await CalculatorService.getAllCalculations()
       return sendSuccess(res, calculations, 'تم جلب جميع العمليات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 }

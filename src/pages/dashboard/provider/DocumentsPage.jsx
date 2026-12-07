@@ -195,10 +195,10 @@ export default function DocumentsPage() {
   })
 
   return (
-    <div className="flex min-h-screen bg-[#F0F3F8] font-almarai" dir="rtl">
+    <div className="flex min-h-screen bg-[#F0F3F8] font-almarai overflow-x-hidden" dir="rtl">
       <Sidebar activePath="/dashboard/documents" />
 
-      <div className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] flex flex-col justify-between min-w-0">
+      <div className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] flex flex-col justify-between min-w-0 overflow-x-hidden">
         <div>
           {/* Header */}
           <DashboardHeader
@@ -207,7 +207,7 @@ export default function DocumentsPage() {
             icon={<FileText className="w-6 h-6" />}
           />
 
-          <main className="p-8 space-y-6">
+          <main className="p-4 sm:p-8 space-y-6 min-w-0">
             {/* Toast Alert */}
             {toastMessage && (
               <div className="bg-[#011222] text-white px-6 py-4 rounded-2xl flex items-center justify-between text-xs font-bold shadow-xl border border-white/10 animate-fade-in">

@@ -1,4 +1,5 @@
 import { prisma } from '../../config/prisma.js'
+import { assertValidObjectId } from '../../utils/prisma.util.js'
 
 export class NotificationsService {
   static async getNotifications(user: { id: string; role: string }) {
@@ -22,7 +23,8 @@ export class NotificationsService {
   }
 
   static async markAsRead(id: string, user: { id: string; role: string }) {
-    const notification = await prisma.notification.findUnique({ where: { id } })
+    const validId = assertValidObjectId(id, 'معرّف الإشعار غير صالح')
+    const notification = await prisma.notification.findUnique({ where: { id: validId } })
     if (!notification) {
       const err: any = new Error('الإشعار غير موجود')
       err.status = 404

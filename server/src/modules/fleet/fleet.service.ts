@@ -1,5 +1,5 @@
 import { prisma } from '../../config/prisma.js'
-import { isAdminRole } from '../../utils/prisma.util.js'
+import { isAdminRole, assertValidObjectId } from '../../utils/prisma.util.js'
 
 export class FleetService {
   // 1. استرجاع قائمة الشاحنات مع الإحداثيات المباشرة للخريطة
@@ -56,7 +56,8 @@ export class FleetService {
     },
     user: { id: string; role: string }
   ) {
-    const existing = await prisma.truck.findUnique({ where: { id: params.truckId } })
+    const validTruckId = assertValidObjectId(params.truckId, 'معرّف الشاحنة غير صالح')
+    const existing = await prisma.truck.findUnique({ where: { id: validTruckId } })
     if (!existing) {
       const err: any = new Error('الشاحنة غير موجودة')
       err.status = 404
@@ -125,8 +126,9 @@ export class FleetService {
 
   // 4. إغلاق أو معالجة التنبيه
   static async resolveAlert(alertId: string) {
+    const validAlertId = assertValidObjectId(alertId, 'معرّف التنبيه غير صالح')
     return prisma.fleetAlert.update({
-      where: { id: alertId },
+      where: { id: validAlertId },
       data: {
         isResolved: true,
         resolvedAt: new Date(),

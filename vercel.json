@@ -21,6 +21,10 @@
       "destination": "/api/verify-otp"
     },
     {
+      "source": "/uploads/(.*)",
+      "destination": "https://meynaa-backend.onrender.com/uploads/$1"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "https://meynaa-backend.onrender.com/api/$1"
     },

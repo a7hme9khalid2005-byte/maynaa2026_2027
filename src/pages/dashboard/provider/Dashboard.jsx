@@ -64,7 +64,7 @@ export default function Dashboard() {
     <div className="flex min-h-screen bg-[#F0F3F8] relative overflow-hidden font-almarai" dir="rtl">
       {/* Decorative Orange Disc at Top-Left Corner (Rectangle 23 in XD) */}
       <div
-        className="absolute -top-14 -left-14 w-32 h-32 rounded-full bg-[#FB8731] pointer-events-none z-20"
+        className="hidden sm:block absolute -top-14 -left-14 w-32 h-32 rounded-full bg-[#FB8731] pointer-events-none z-0"
         aria-hidden="true"
       ></div>
 
@@ -102,8 +102,11 @@ export default function Dashboard() {
             />
           </svg>
 
+          {/* Mobile scrim to preserve white/orange text contrast over SVG arch */}
+          <div className="absolute inset-0 bg-[#011222]/55 sm:hidden pointer-events-none z-[1]" />
+
           {/* Banner Inner Content */}
-          <div className="relative z-10 w-full h-full p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 pt-14 sm:pt-12 pr-6 sm:pr-10">
+          <div className="relative z-10 w-full h-full p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 pt-14 sm:pt-12 pr-12 sm:pr-10">
             {/* Right Side: Title & Notice Info (RTL start) */}
             <div className="flex-1 text-right space-y-3.5">
               <div>

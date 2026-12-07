@@ -52,7 +52,7 @@ export default function Sidebar({ activePath }) {
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label="فتح القائمة الجانبية"
-        className="lg:hidden fixed top-4 right-4 z-30 p-2.5 rounded-xl bg-[#011222]/90 text-white border border-white/15 shadow-lg backdrop-blur-sm hover:bg-[#0E2841] transition-colors cursor-pointer"
+        className="lg:hidden fixed top-4 right-4 z-40 p-2.5 rounded-xl bg-[#011222] text-white border border-white/20 shadow-lg hover:bg-[#0E2841] transition-colors cursor-pointer"
       >
         <Menu className="w-5 h-5" />
       </button>
@@ -68,8 +68,10 @@ export default function Sidebar({ activePath }) {
         onClick={(e) => {
           if (e.target.closest('a')) setIsOpen(false)
         }}
-        className={`w-[280px] lg:w-[270px] xl:w-[320px] shrink-0 h-screen bg-[#011222] flex flex-col fixed right-0 top-0 bottom-0 z-50 lg:z-40 shadow-2xl border-l border-white/5 select-none overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] transition-transform duration-300 ${
-          isOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
+        className={`w-[280px] lg:w-[270px] xl:w-[320px] shrink-0 h-screen bg-[#011222] flex flex-col fixed right-0 top-0 bottom-0 z-50 lg:z-40 shadow-2xl border-l border-white/5 select-none overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] transition-all duration-300 ${
+          isOpen
+            ? 'translate-x-0 visible pointer-events-auto'
+            : 'translate-x-full invisible pointer-events-none lg:translate-x-0 lg:visible lg:pointer-events-auto'
         }`}
       >
       {/* Top Header & Logo matching XD */}

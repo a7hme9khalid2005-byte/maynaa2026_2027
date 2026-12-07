@@ -232,10 +232,10 @@ export default function AdminHeader({
   }
 
   return (
-    <header className="flex items-center justify-between gap-4 sm:gap-6 bg-white pr-16 pl-4 sm:pr-16 lg:px-8 py-3.5 border-b border-gray-100 font-almarai sticky top-0 z-30" dir="rtl">
+    <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-6 bg-white pr-14 pl-4 sm:pr-14 lg:px-8 py-3.5 border-b border-gray-100 font-almarai sticky top-0 z-30" dir="rtl">
       
       {/* 1. Right Side in RTL: Interactive Search Bar with Live Command Dropdown */}
-      <div ref={searchWrapperRef} className="relative w-full max-w-md">
+      <div ref={searchWrapperRef} className="relative flex-1 min-w-[160px] max-w-md">
         <div className="relative">
           <input
             type="text"
@@ -413,16 +413,16 @@ export default function AdminHeader({
       {children}
 
       {/* 2. Left Side in RTL: User Profile & Notifications matching media_1794247160709_c92d6393.png */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4 shrink-0">
         {/* Profile Avatar & Info matching media_1794247160709_c92d6393.png */}
-        <div className="flex items-center gap-3 text-right">
-          <div>
-            <h4 className="text-sm font-black text-[#011222] leading-tight">
+        <div className="flex items-center gap-2.5 text-right min-w-0">
+          <div className="hidden sm:block min-w-0">
+            <h4 className="text-sm font-black text-[#011222] leading-tight whitespace-nowrap">
               أحمد المدير العام
             </h4>
             <p className="text-[11px] text-gray-400 font-bold">مدير المنصة</p>
           </div>
-          <div className="w-10 h-10 rounded-full bg-slate-50 border-2 border-slate-300 flex items-center justify-center overflow-hidden text-slate-700">
+          <div className="w-10 h-10 shrink-0 rounded-full bg-slate-50 border-2 border-slate-300 flex items-center justify-center overflow-hidden text-slate-700">
             <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path
                 strokeLinecap="round"

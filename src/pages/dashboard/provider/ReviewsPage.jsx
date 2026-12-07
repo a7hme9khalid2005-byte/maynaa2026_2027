@@ -56,27 +56,27 @@ export default function ReviewsPage() {
       {/* Main Content Area */}
       <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top White Header Bar - Rectangle 176 in XD */}
-        <header className="bg-white rounded-2xl px-8 py-5 shadow-xs border border-gray-100 flex items-center justify-between">
+        <header className="bg-white rounded-2xl px-6 sm:px-8 py-5 shadow-xs border border-gray-100 flex flex-wrap items-center justify-between gap-4 pr-14 lg:pr-8">
           {/* Right: Title & Subtitle + Orange Star Icon Box */}
           <div className="flex items-center gap-4 text-right">
             <div className="w-10 h-10 rounded-xl bg-[#FB8731] flex items-center justify-center text-white shrink-0 shadow-md shadow-orange-500/20">
               <Star className="w-5 h-5 fill-current" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-[#011222] tracking-tight">التقييمات</h1>
+              <h1 className="text-xl sm:text-2xl font-black text-[#011222] tracking-tight">التقييمات</h1>
               <p className="text-xs text-[#64748B] font-medium mt-0.5">آراء العملاء ومستوى رضاهم</p>
             </div>
           </div>
 
           {/* Left: Search input + Notification bell */}
-          <div className="flex items-center gap-3">
-            <div className="relative">
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <div className="relative flex-1 sm:flex-initial">
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="....ابحث"
-                className="w-52 pl-4 pr-9 py-2 bg-white border border-[#CBD5E1] rounded-xl text-xs placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"
+                className="w-full sm:w-52 pl-4 pr-9 py-2 bg-white border border-[#CBD5E1] rounded-xl text-xs placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"
               />
               <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2" />
             </div>

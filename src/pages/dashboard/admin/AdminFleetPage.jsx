@@ -27,7 +27,15 @@ export default function AdminFleetPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [alerts, setAlerts] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [toastMessage, setToastMessage] = useState('')
   const mapSectionRef = useRef(null)
+
+  const showToast = (msg) => {
+    setToastMessage(msg)
+    setTimeout(() => {
+      setToastMessage('')
+    }, 3500)
+  }
 
   // قراءة شاحنات الأسطول والتنبيهات الحية من قاعدة بيانات MongoDB الحية
   useEffect(() => {
@@ -123,43 +131,72 @@ export default function AdminFleetPage() {
   const activeAlerts = alerts.filter((a) => a.status === 'active')
   const resolvedAlerts = alerts.filter((a) => a.status === 'resolved')
 
-  const toggleResolveAlert = (id) => {
+  const toggleResolveAlert = async (id) => {
+    const target = alerts.find((a) => a.id === id)
+    if (!target || target.status === 'resolved') return
+
+    try {
+      await api.patch(`/fleet/alerts/${id}/resolve`)
+    } catch (err) {
+      showToast(err?.message || 'تعذر تحديث حالة التنبيه في قاعدة البيانات')
+      return
+    }
+
     setAlerts((prev) =>
       prev.map((a) =>
         a.id === id
           ? {
               ...a,
-              status: a.status === 'active' ? 'resolved' : 'active',
-              severity: a.status === 'active' ? 'resolved' : 'warning',
-              severityLabel: a.status === 'active' ? 'تم الحل' : 'تحذير نشط',
-              bg: a.status === 'active' ? '#F0FDF4' : '#FFFBEB',
-              border: a.status === 'active' ? '#BBF7D0' : '#FDE68A',
-              textColor: a.status === 'active' ? '#16A34A' : '#D97706'
+              status: 'resolved',
+              severity: 'resolved',
+              severityLabel: 'تم الحل',
+              bg: '#F0FDF4',
+              border: '#BBF7D0',
+              textColor: '#16A34A'
             }
           : a
       )
     )
-    // حفظ حل التنبيه تلقائياً في قاعدة البيانات
-    api.patch(`/fleet/alerts/${id}/resolve`).catch(() => {})
+    showToast('تم حل التنبيه وحفظه في قاعدة البيانات')
   }
 
-  const markAllAlertsResolved = () => {
-    setAlerts((prev) =>
-      prev.map((a) => ({
-        ...a,
-        status: 'resolved',
-        severity: 'resolved',
-        severityLabel: 'تم الحل',
-        bg: '#F0FDF4',
-        border: '#BBF7D0',
-        textColor: '#16A34A'
-      }))
+  const markAllAlertsResolved = async () => {
+    const activeIds = alerts.filter((a) => a.status === 'active').map((a) => a.id)
+    if (activeIds.length === 0) return
+
+    const results = await Promise.allSettled(
+      activeIds.map((id) => api.patch(`/fleet/alerts/${id}/resolve`).then(() => id))
     )
-    alerts.forEach((a) => {
-      if (a.status === 'active') {
-        api.patch(`/fleet/alerts/${a.id}/resolve`).catch(() => {})
-      }
-    })
+    const succeededIds = new Set(
+      results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+    )
+
+    if (succeededIds.size === 0) {
+      showToast('تعذر حل التنبيهات في قاعدة البيانات، يرجى المحاولة لاحقاً')
+      return
+    }
+
+    setAlerts((prev) =>
+      prev.map((a) =>
+        succeededIds.has(a.id)
+          ? {
+              ...a,
+              status: 'resolved',
+              severity: 'resolved',
+              severityLabel: 'تم الحل',
+              bg: '#F0FDF4',
+              border: '#BBF7D0',
+              textColor: '#16A34A'
+            }
+          : a
+      )
+    )
+
+    if (succeededIds.size < activeIds.length) {
+      showToast(`تم حل ${succeededIds.size} من أصل ${activeIds.length} تنبيهات`)
+    } else {
+      showToast('تم حل جميع التنبيهات النشطة بنجاح')
+    }
   }
 
   // Scroll to map and trigger focus on target truck
@@ -208,6 +245,12 @@ export default function AdminFleetPage() {
 
   return (
     <div className="flex min-h-screen bg-[#F4F6FA] relative overflow-hidden font-almarai" dir="rtl">
+      {toastMessage && (
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 bg-[#011222] text-white px-6 py-3 rounded-xl shadow-2xl flex items-center gap-3 border border-[#FB8731]/40 animate-fade-in">
+          <CheckCircle2 className="w-5 h-5 text-[#009F65]" />
+          <span className="font-semibold text-sm">{toastMessage}</span>
+        </div>
+      )}
       {/* Right Fixed Admin Sidebar */}
       <AdminSidebar activePath="/admin/fleet" />
 

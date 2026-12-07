@@ -1,9 +1,5 @@
 import { prisma } from '../../config/prisma.js'
-
-function isAdminRole(role: string) {
-  const normalized = (role || '').toUpperCase()
-  return normalized === 'SUPER_ADMIN' || normalized === 'ADMIN'
-}
+import { isAdminRole, isValidObjectId } from '../../utils/prisma.util.js'
 
 export class DocumentsService {
   static async uploadDocument(params: {
@@ -15,8 +11,13 @@ export class DocumentsService {
     fileSize?: number
     status?: string
   }) {
+    let resolvedShipmentId: string | null = null
     if (params.shipmentId) {
-      const shipment = await prisma.shipment.findUnique({ where: { id: params.shipmentId } })
+      const shipment = await prisma.shipment.findFirst({
+        where: isValidObjectId(params.shipmentId)
+          ? { id: params.shipmentId }
+          : { trackingNumber: params.shipmentId },
+      })
       if (!shipment) {
         const err: any = new Error('الشحنة غير موجودة')
         err.status = 404
@@ -31,17 +32,18 @@ export class DocumentsService {
         err.status = 403
         throw err
       }
+      resolvedShipmentId = shipment.id
     }
 
     return prisma.document.create({
       data: {
-        shipmentId: params.shipmentId || null,
+        shipmentId: resolvedShipmentId,
         userId: params.user.id,
         docType: params.docType || 'COMMERCIAL_INVOICE',
         fileName: params.fileName,
         fileUrl: params.fileUrl,
         fileSize: params.fileSize,
-        status: params.status || 'APPROVED',
+        status: params.status || 'PENDING_REVIEW',
       },
     })
   }
@@ -68,7 +70,9 @@ export class DocumentsService {
   }
 
   static async getShipmentDocuments(shipmentId: string, user: { id: string; role: string }) {
-    const shipment = await prisma.shipment.findUnique({ where: { id: shipmentId } })
+    const shipment = await prisma.shipment.findFirst({
+      where: isValidObjectId(shipmentId) ? { id: shipmentId } : { trackingNumber: shipmentId },
+    })
     if (!shipment) {
       const err: any = new Error('الشحنة غير موجودة')
       err.status = 404
@@ -82,7 +86,7 @@ export class DocumentsService {
     }
 
     return prisma.document.findMany({
-      where: { shipmentId },
+      where: { shipmentId: shipment.id },
       orderBy: { createdAt: 'desc' },
     })
   }

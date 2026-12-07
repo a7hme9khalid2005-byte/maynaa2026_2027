@@ -2,10 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ShipmentsService = void 0;
 const prisma_js_1 = require("../../config/prisma.js");
-function isAdminRole(role) {
-    const normalized = (role || '').toUpperCase();
-    return normalized === 'SUPER_ADMIN' || normalized === 'ADMIN';
-}
+const prisma_util_js_1 = require("../../utils/prisma.util.js");
 class ShipmentsService {
     static async getShipments(user, filters) {
         const where = {};
@@ -52,7 +49,7 @@ class ShipmentsService {
             err.status = 404;
             throw err;
         }
-        if (!isAdminRole(user.role) && shipment.importerId !== user.id && shipment.providerId !== user.id) {
+        if (!(0, prisma_util_js_1.isAdminRole)(user.role) && shipment.importerId !== user.id && shipment.providerId !== user.id) {
             const err = new Error('غير مصرح لك بالوصول إلى بيانات هذه الشحنة');
             err.status = 403;
             throw err;
@@ -63,12 +60,13 @@ class ShipmentsService {
         if (!status || typeof status !== 'string') {
             throw new Error('يرجى تحديد حالة الشحنة المطلوبة');
         }
+        const orConditions = [{ trackingNumber: shipmentIdOrTracking }];
+        if ((0, prisma_util_js_1.isValidObjectId)(shipmentIdOrTracking)) {
+            orConditions.unshift({ id: shipmentIdOrTracking });
+        }
         const existing = await prisma_js_1.prisma.shipment.findFirst({
             where: {
-                OR: [
-                    { id: shipmentIdOrTracking },
-                    { trackingNumber: shipmentIdOrTracking },
-                ],
+                OR: orConditions,
             },
         });
         if (!existing) {
@@ -76,7 +74,7 @@ class ShipmentsService {
             err.status = 404;
             throw err;
         }
-        if (!isAdminRole(user.role) && existing.providerId !== user.id) {
+        if (!(0, prisma_util_js_1.isAdminRole)(user.role) && existing.providerId !== user.id) {
             const err = new Error('غير مصرح لك بتحديث حالة هذه الشحنة');
             err.status = 403;
             throw err;

@@ -1,9 +1,5 @@
 import { prisma } from '../../config/prisma.js'
-
-function isAdminRole(role: string) {
-  const normalized = (role || '').toUpperCase()
-  return normalized === 'SUPER_ADMIN' || normalized === 'ADMIN'
-}
+import { isAdminRole } from '../../utils/prisma.util.js'
 
 export class FleetService {
   // 1. استرجاع قائمة الشاحنات مع الإحداثيات المباشرة للخريطة
@@ -16,9 +12,12 @@ export class FleetService {
       truckType: filters?.truckType ? filters.truckType : undefined,
     }
 
-    if (!isAdminRole(user.role)) {
-      if (user.role === 'DRIVER') {
+    const role = (user.role || '').toUpperCase()
+    if (!isAdminRole(role)) {
+      if (role === 'DRIVER') {
         where.driverId = user.id
+      } else if (role === 'IMPORTER') {
+        where.shipments = { some: { importerId: user.id } }
       } else {
         where.providerId = user.id
       }
@@ -32,6 +31,11 @@ export class FleetService {
         },
         provider: {
           select: { id: true, fullName: true },
+        },
+        shipments: {
+          where: role === 'IMPORTER' ? { importerId: user.id } : undefined,
+          select: { id: true, trackingNumber: true },
+          take: 3,
         },
         alerts: {
           where: { isResolved: false },

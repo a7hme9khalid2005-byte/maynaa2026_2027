@@ -87,7 +87,7 @@ export default function PrivacyPolicyModal({ isOpen, onClose }) {
 
             <div className="text-right">
               <h3 className="text-xl sm:text-2xl font-black text-[#011222] tracking-tight">
-                سياسة Meyna Logistics
+                سياسة MEYNAA Logistics
               </h3>
               <p className="text-base sm:text-lg font-bold text-[#475569] mt-0.5">
                 - مبسطة وواضحة
@@ -213,7 +213,7 @@ export default function PrivacyPolicyModal({ isOpen, onClose }) {
           {/* Left Brand Badge */}
           <div className="flex items-center gap-2.5" dir="ltr">
             <span className="text-gray-500 font-bold text-xs sm:text-sm">
-              Meyna Logistics 2026
+              MEYNAA Logistics 2026
             </span>
             <div className="w-6 h-6 rounded-lg bg-[#FB8731] flex items-center justify-center text-white shadow-xs">
               <ShieldCheck className="w-3.5 h-3.5 stroke-[2.5]" />

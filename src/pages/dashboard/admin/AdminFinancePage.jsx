@@ -21,31 +21,6 @@ import {
   Sparkles
 } from 'lucide-react'
 
-// Monthly Bar Chart Data
-const monthlyChartData = {
-  '30days': [
-    { month: 'يناير', growth: 72, refund: 12 },
-    { month: 'فبراير', growth: 68, refund: 10 },
-    { month: 'مارس', growth: 78, refund: 14 },
-    { month: 'أبريل', growth: 82, refund: 11 },
-    { month: 'مايو', growth: 90, refund: 8 }
-  ],
-  '90days': [
-    { month: 'يناير', growth: 65, refund: 15 },
-    { month: 'فبراير', growth: 70, refund: 12 },
-    { month: 'مارس', growth: 80, refund: 13 },
-    { month: 'أبريل', growth: 85, refund: 9 },
-    { month: 'مايو', growth: 94, refund: 7 }
-  ],
-  fullYear: [
-    { month: 'يناير', growth: 60, refund: 18 },
-    { month: 'فبراير', growth: 65, refund: 14 },
-    { month: 'مارس', growth: 75, refund: 12 },
-    { month: 'أبريل', growth: 80, refund: 10 },
-    { month: 'مايو', growth: 98, refund: 6 }
-  ]
-}
-
 // Pure helper function for CSV generation
 function buildCsvContent(data) {
   const headers = [
@@ -176,6 +151,7 @@ export default function AdminFinancePage() {
   const [selectedReceiptPreview, setSelectedReceiptPreview] = useState(null)
   const [rejectModalData, setRejectModalData] = useState(null)
   const [rejectReason, setRejectReason] = useState('')
+  const [referenceTime] = useState(() => Date.now())
 
   const showToast = (msg) => {
     setToastMessage(msg)
@@ -192,7 +168,8 @@ export default function AdminFinancePage() {
         if (Array.isArray(res?.data)) {
           const liveList = res.data.map(item => ({
             id: item.id.substring(0, 10).toUpperCase(),
-            shipmentId: item.invoice?.shipmentId ? `SHN-${item.invoice.shipmentId.substring(0, 6)}` : 'SHN-2026-884',
+            dbId: item.id,
+            shipmentId: item.invoice?.shipmentId ? `SHN-${item.invoice.shipmentId.substring(0, 6)}` : 'غير مرتبط',
             importerName: item.payer?.fullName || 'مستورد المنصة',
             importerPhone: item.payer?.phone || '+966500000000',
             providerName: item.recipientName || item.recipientProvider?.fullName || 'مزود الخدمة',
@@ -304,13 +281,16 @@ export default function AdminFinancePage() {
 
   // موافقة الأدمن على الإشعار وتمريره لمزود الخدمة
   const handleApproveAuditTransfer = async (transferId) => {
+    const target = auditTransfers.find((t) => t.id === transferId || t.dbId === transferId)
+    const apiId = target?.dbId || transferId
     try {
-      await financeService.approveTransferByAdmin(transferId, 'معتمد إدارياً ومطابق للشروط')
-    } catch {
-      // استمرار التحديث محلياً بسلاسة
+      await financeService.approveTransferByAdmin(apiId, 'معتمد إدارياً ومطابق للشروط')
+    } catch (err) {
+      showToast(err?.message || 'تعذر اعتماد إشعار التحويل في قاعدة البيانات')
+      return
     }
     setAuditTransfers((prev) =>
-      prev.map((t) => (t.id === transferId ? { ...t, status: 'APPROVED_BY_ADMIN' } : t))
+      prev.map((t) => (t.id === transferId || t.dbId === transferId ? { ...t, status: 'APPROVED_BY_ADMIN_PENDING_PROVIDER' } : t))
     )
     showToast(`✅ تم تدقيق الإشعار (${transferId}) واعتماده إدارياً، وتمت إحالته لمزود الخدمة لمطابقته مع حسابه البنكي!`)
   }
@@ -319,10 +299,12 @@ export default function AdminFinancePage() {
   const handleRejectAuditTransfer = async () => {
     if (!rejectModalData) return
     const reason = rejectReason || 'الإشعار غير مطابق أو غير واضح'
+    const apiId = rejectModalData.dbId || rejectModalData.id
     try {
-      await financeService.rejectTransferByAdmin(rejectModalData.id, reason)
-    } catch {
-      // استمرار التحديث محلياً بسلاسة
+      await financeService.rejectTransferByAdmin(apiId, reason)
+    } catch (err) {
+      showToast(err?.message || 'تعذر رفض إشعار التحويل في قاعدة البيانات')
+      return
     }
     setAuditTransfers((prev) =>
       prev.map((t) =>
@@ -336,7 +318,38 @@ export default function AdminFinancePage() {
     setRejectReason('')
   }
 
-  const currentChart = monthlyChartData[chartPeriod] || monthlyChartData['30days']
+  // حساب بيانات الرسم البياني ديناميكياً من الفواتير والتحويلات الحقيقية
+  const currentChart = (() => {
+    const cutoffDays = chartPeriod === '30days' ? 30 : chartPeriod === '90days' ? 90 : 365
+    const cutoffMs = referenceTime - cutoffDays * 24 * 60 * 60 * 1000
+    const buckets = new Map()
+
+    invoices.forEach((inv) => {
+      const dt = new Date(inv.issueDate)
+      if (Number.isNaN(dt.getTime()) || dt.getTime() < cutoffMs) return
+      const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`
+      const label = dt.toLocaleDateString('ar-SA', { month: 'short' })
+      const entry = buckets.get(key) || { month: label, approved: 0, rejected: 0 }
+      if (inv.status === 'معتمدة') {
+        entry.approved += inv.rawTotal || 0
+      } else {
+        entry.rejected += inv.rawTotal || 0
+      }
+      buckets.set(key, entry)
+    })
+
+    const entries = Array.from(buckets.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([, v]) => v)
+
+    if (entries.length === 0) return []
+    const maxVal = Math.max(...entries.map((e) => Math.max(e.approved, e.rejected)), 1)
+    return entries.map((e) => ({
+      month: e.month,
+      growth: Math.round((e.approved / maxVal) * 100),
+      refund: Math.round((e.rejected / maxVal) * 100)
+    }))
+  })()
 
   // Handle Export Invoices PDF
   const handleExportInvoicesPDF = () => {
@@ -666,7 +679,7 @@ export default function AdminFinancePage() {
                 <h3 className="text-2xl lg:text-3xl font-black text-[#011222] tracking-tight font-mono">
                   ${totalCommissions.toLocaleString()}
                 </h3>
-                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">15%</p>
+                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">{invoices.length} فاتورة</p>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-white/90 border border-[#BAE6FD] text-[#0284C7] flex items-center justify-center shrink-0 shadow-xs">
                 <Coins className="w-6 h-6 stroke-[2]" />
@@ -680,7 +693,7 @@ export default function AdminFinancePage() {
                 <h3 className="text-2xl lg:text-3xl font-black text-[#011222] tracking-tight font-mono">
                   ${totalApprovedAmount.toLocaleString()}
                 </h3>
-                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">12%</p>
+                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">{invoices.filter((inv) => inv.status === 'معتمدة').length} معتمدة</p>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-white/90 border border-[#A7F3D0] text-[#009F65] flex items-center justify-center shrink-0 shadow-xs">
                 <CheckCircle2 className="w-6 h-6 stroke-[2]" />
@@ -694,7 +707,7 @@ export default function AdminFinancePage() {
                 <h3 className="text-2xl lg:text-3xl font-black text-[#011222] tracking-tight font-mono">
                   ${totalPendingAmount.toLocaleString()}
                 </h3>
-                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">8%</p>
+                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">{auditTransfers.filter((t) => t.status === 'SUBMITTED_TO_ADMIN').length} قيد التدقيق</p>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-white/90 border border-[#FED7AA] text-[#FB8731] flex items-center justify-center shrink-0 shadow-xs">
                 <Clock className="w-6 h-6 stroke-[2]" />
@@ -708,7 +721,7 @@ export default function AdminFinancePage() {
                 <h3 className="text-2xl lg:text-3xl font-black text-[#011222] tracking-tight font-mono">
                   ${(kpiSummary?.refunds || 0).toLocaleString()}
                 </h3>
-                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">0%</p>
+                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">{auditTransfers.filter((t) => t.status === 'REJECTED_BY_ADMIN').length} مرفوضة</p>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-white/90 border border-[#DDD6FE] text-[#7C3AED] flex items-center justify-center shrink-0 shadow-xs">
                 <RotateCcw className="w-6 h-6 stroke-[2]" />
@@ -830,27 +843,33 @@ export default function AdminFinancePage() {
                 </div>
 
                 {/* Bars Columns */}
-                <div className="h-40 flex items-end justify-between px-6 pt-3 relative z-10">
-                  {currentChart.map((item) => (
-                    <div key={item.month} className="flex flex-col items-center gap-1.5 group cursor-pointer">
-                      <div className="flex items-end gap-1.5 h-32">
-                        {/* Blue Main Growth Bar */}
-                        <div
-                          style={{ height: `${item.growth}%` }}
-                          className="w-4 sm:w-5 bg-[#0284C7] rounded-t-sm transition-all duration-300 group-hover:brightness-110 shadow-xs"
-                          title={`الإيرادات: ${item.growth}%`}
-                        ></div>
-                        {/* Orange Refund Bar */}
-                        <div
-                          style={{ height: `${item.refund}%` }}
-                          className="w-2 sm:w-2.5 bg-[#FB8731] rounded-t-xs transition-all duration-300 group-hover:brightness-110 shadow-xs"
-                          title={`المستردات: ${item.refund}%`}
-                        ></div>
+                {currentChart.length === 0 ? (
+                  <div className="h-40 flex items-center justify-center relative z-10 text-xs font-bold text-gray-400">
+                    لا توجد فواتير مسجلة في قاعدة البيانات لعرض الرسم البياني
+                  </div>
+                ) : (
+                  <div className="h-40 flex items-end justify-between px-6 pt-3 relative z-10">
+                    {currentChart.map((item) => (
+                      <div key={item.month} className="flex flex-col items-center gap-1.5 group cursor-pointer">
+                        <div className="flex items-end gap-1.5 h-32">
+                          {/* Blue Main Growth Bar */}
+                          <div
+                            style={{ height: `${item.growth}%` }}
+                            className="w-4 sm:w-5 bg-[#0284C7] rounded-t-sm transition-all duration-300 group-hover:brightness-110 shadow-xs"
+                            title={`الإيرادات: ${item.growth}%`}
+                          ></div>
+                          {/* Orange Refund Bar */}
+                          <div
+                            style={{ height: `${item.refund}%` }}
+                            className="w-2 sm:w-2.5 bg-[#FB8731] rounded-t-xs transition-all duration-300 group-hover:brightness-110 shadow-xs"
+                            title={`قيد المراجعة: ${item.refund}%`}
+                          ></div>
+                        </div>
+                        <span className="text-[11px] font-bold text-gray-500">{item.month}</span>
                       </div>
-                      <span className="text-[11px] font-bold text-gray-500">{item.month}</span>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 

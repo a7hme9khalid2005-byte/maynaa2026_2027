@@ -195,7 +195,7 @@ export default function TermsAndConditionsPage() {
               {/* Left Brand Badge */}
               <div className="flex items-center gap-2.5" dir="ltr">
                 <span className="text-gray-500 font-bold text-xs sm:text-sm">
-                  Meyna Logistics 2026
+                  MEYNAA Logistics 2026
                 </span>
                 <div className="w-6 h-6 rounded-lg bg-[#FB8731] flex items-center justify-center text-white shadow-xs">
                   <ShieldCheck className="w-3.5 h-3.5 stroke-[2.5]" />

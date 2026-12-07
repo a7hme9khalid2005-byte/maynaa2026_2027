@@ -30,31 +30,6 @@ import {
   Cell
 } from 'recharts'
 
-// Revenue Growth Data - Monthly (شهري)
-const revenueDataMonthly = [
-  { label: 'يناير', barVal: 390, lineVal: 450, total: '450K' },
-  { label: 'فبراير', barVal: 490, lineVal: 580, total: '580K' },
-  { label: 'مارس', barVal: 550, lineVal: 620, total: '620K' },
-  { label: 'ابريل', barVal: 600, lineVal: 680, total: '680K' },
-  { label: 'مايو', barVal: 680, lineVal: 730, total: '730K' },
-  { label: 'يونيو', barVal: 845, lineVal: 920, total: '920K' },
-]
-
-// Revenue Growth Data - Weekly (أسبوعي)
-const revenueDataWeekly = [
-  { label: 'الأسبوع 1', barVal: 185, lineVal: 210, total: '210K' },
-  { label: 'الأسبوع 2', barVal: 215, lineVal: 240, total: '240K' },
-  { label: 'الأسبوع 3', barVal: 195, lineVal: 230, total: '230K' },
-  { label: 'الأسبوع 4', barVal: 250, lineVal: 290, total: '290K' },
-]
-
-// Shipment Distribution by Type Data (الشحنات حسب نوع النقل)
-const shipmentTypeData = [
-  { name: 'بري', value: 38, count: '3,325', color: '#FB8731' },
-  { name: 'بحري', value: 32, count: '2,800', color: '#011222' },
-  { name: 'جوي', value: 30, count: '2,625', color: '#0284C7' },
-]
-
 export default function AdminDashboard() {
   const [searchTerm, setSearchTerm] = useState('')
   const [timeFilter, setTimeFilter] = useState('شهري')
@@ -84,8 +59,15 @@ export default function AdminDashboard() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const currentRevenueData = timeFilter === 'أسبوعي' ? revenueDataWeekly : revenueDataMonthly
-  const peakRevenueBadge = timeFilter === 'أسبوعي' ? '$250K' : '$845K'
+  const revenueTotalK = Math.round((kpiData?.totalRevenue ?? 0) / 1000)
+  const currentRevenueData =
+    Array.isArray(kpiData?.revenueChart) && kpiData.revenueChart.length > 0
+      ? kpiData.revenueChart
+      : revenueTotalK > 0
+        ? [{ label: timeFilter === 'أسبوعي' ? 'الأسبوع الحالي' : 'الشهر الحالي', barVal: revenueTotalK, lineVal: revenueTotalK }]
+        : []
+  const peakRevenueBadge = `$${revenueTotalK.toLocaleString()}K`
+  const slaRate = kpiData?.onTimeRate ?? 0
 
   const activeActivities = Array.isArray(kpiData?.recentActivities)
     ? kpiData.recentActivities.map((act, idx) => ({
@@ -106,7 +88,11 @@ export default function AdminDashboard() {
     { name: 'بري', value: Math.round(((kpiData.landShipments || 0) / sumTransports) * 100), count: (kpiData.landShipments || 0).toLocaleString(), color: '#FB8731' },
     { name: 'بحري', value: Math.round(((kpiData.seaShipments || 0) / sumTransports) * 100), count: (kpiData.seaShipments || 0).toLocaleString(), color: '#011222' },
     { name: 'جوي', value: Math.round(((kpiData.airShipments || 0) / sumTransports) * 100), count: (kpiData.airShipments || 0).toLocaleString(), color: '#0284C7' },
-  ] : shipmentTypeData
+  ] : [
+    { name: 'بري', value: 0, count: '0', color: '#FB8731' },
+    { name: 'بحري', value: 0, count: '0', color: '#011222' },
+    { name: 'جوي', value: 0, count: '0', color: '#0284C7' },
+  ]
 
   return (
     <div className="flex min-h-screen bg-[#F4F6FA] relative overflow-hidden font-almarai" dir="rtl">
@@ -150,17 +136,17 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-3 divide-x divide-x-reverse divide-[#DDD6FE]/80 pt-3 border-t border-[#DDD6FE]/80 text-center">
                 <div className="px-1">
                   <Users className="w-4 h-4 text-[#7C3AED] mx-auto mb-1" />
-                  <span className="text-sm font-black text-[#011222] block font-mono">{kpiData?.totalUsers ?? 570}</span>
+                  <span className="text-sm font-black text-[#011222] block font-mono">{(kpiData?.totalUsers ?? 0).toLocaleString()}</span>
                   <span className="text-[10px] text-gray-500 font-bold">مستخدم مسجل</span>
                 </div>
                 <div className="px-1">
                   <Handshake className="w-4 h-4 text-[#2563EB] mx-auto mb-1" />
-                  <span className="text-sm font-black text-[#011222] block font-mono">{kpiData?.totalProviders ?? 680}</span>
+                  <span className="text-sm font-black text-[#011222] block font-mono">{(kpiData?.totalProviders ?? 0).toLocaleString()}</span>
                   <span className="text-[10px] text-gray-500 font-bold">مزود خدمة</span>
                 </div>
                 <div className="px-1">
                   <Truck className="w-4 h-4 text-[#4338CA] mx-auto mb-1" />
-                  <span className="text-sm font-black text-[#011222] block font-mono">{kpiData?.activeTrucks ?? 320}</span>
+                  <span className="text-sm font-black text-[#011222] block font-mono">{(kpiData?.activeTrucks ?? 0).toLocaleString()}</span>
                   <span className="text-[10px] text-gray-500 font-bold">شاحنة</span>
                 </div>
               </div>
@@ -186,22 +172,22 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-4 divide-x divide-x-reverse divide-[#A7F3D0]/80 pt-3 border-t border-[#A7F3D0]/80 text-center">
                 <div className="px-0.5">
                   <Ship className="w-3.5 h-3.5 text-[#065F46] mx-auto mb-1" />
-                  <span className="text-xs font-black text-[#011222] block font-mono">{kpiData?.seaShipments ?? 2150}</span>
+                  <span className="text-xs font-black text-[#011222] block font-mono">{(kpiData?.seaShipments ?? 0).toLocaleString()}</span>
                   <span className="text-[9px] text-gray-500 font-bold">بحري</span>
                 </div>
                 <div className="px-0.5">
                   <Truck className="w-3.5 h-3.5 text-[#065F46] mx-auto mb-1" />
-                  <span className="text-xs font-black text-[#011222] block font-mono">{kpiData?.landShipments ?? 3200}</span>
+                  <span className="text-xs font-black text-[#011222] block font-mono">{(kpiData?.landShipments ?? 0).toLocaleString()}</span>
                   <span className="text-[9px] text-gray-500 font-bold">بري</span>
                 </div>
                 <div className="px-0.5">
                   <Plane className="w-3.5 h-3.5 text-[#0284C7] mx-auto mb-1" />
-                  <span className="text-xs font-black text-[#011222] block font-mono">{kpiData?.airShipments ?? 2900}</span>
+                  <span className="text-xs font-black text-[#011222] block font-mono">{(kpiData?.airShipments ?? 0).toLocaleString()}</span>
                   <span className="text-[9px] text-gray-500 font-bold">جوي</span>
                 </div>
                 <div className="px-0.5">
                   <FileCheck className="w-3.5 h-3.5 text-[#065F46] mx-auto mb-1" />
-                  <span className="text-xs font-black text-[#011222] block font-mono">{kpiData?.customsShipments ?? 500}</span>
+                  <span className="text-xs font-black text-[#011222] block font-mono">{(kpiData?.customsShipments ?? 0).toLocaleString()}</span>
                   <span className="text-[9px] text-gray-500 font-bold">التخليص الجمركي</span>
                 </div>
               </div>
@@ -227,11 +213,11 @@ export default function AdminDashboard() {
 
               <div className="mt-2 text-right">
                 <div className="text-2xl sm:text-3xl font-black text-[#011222] font-mono tracking-tight">
-                  {kpiData?.totalRevenue ? `$${kpiData.totalRevenue.toLocaleString()}` : '$845,200'}
+                  {`$${(kpiData?.totalRevenue ?? 0).toLocaleString()}`}
                 </div>
-                <div className="flex items-center gap-1 text-xs font-bold text-[#009F65] mt-1.5 font-mono">
+                <div className="flex items-center gap-1 text-xs font-bold text-[#009F65] mt-1.5">
                   <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>14%</span>
+                  <span>بيانات حية</span>
                 </div>
               </div>
             </div>
@@ -259,11 +245,11 @@ export default function AdminDashboard() {
 
               <div className="mt-2 text-right">
                 <div className="text-2xl sm:text-3xl font-black text-[#011222] font-mono tracking-tight">
-                  {kpiData?.totalTradingVolume ? `$${kpiData.totalTradingVolume.toLocaleString()}` : '$12,850,000'}
+                  {`$${(kpiData?.totalTradingVolume ?? 0).toLocaleString()}`}
                 </div>
-                <div className="flex items-center gap-1 text-xs font-bold text-[#009F65] mt-1.5 font-mono">
+                <div className="flex items-center gap-1 text-xs font-bold text-[#009F65] mt-1.5">
                   <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>12%</span>
+                  <span>محدّث من قاعدة البيانات</span>
                 </div>
               </div>
             </div>
@@ -293,7 +279,7 @@ export default function AdminDashboard() {
                     stroke="#E2E8F0"
                     strokeWidth="11"
                   />
-                  {/* 92% Progress Arc in Emerald Green */}
+                  {/* SLA Progress Arc in Emerald Green */}
                   <circle
                     cx="60"
                     cy="60"
@@ -302,7 +288,7 @@ export default function AdminDashboard() {
                     stroke="#009F65"
                     strokeWidth="11"
                     strokeDasharray={2 * Math.PI * 48}
-                    strokeDashoffset={2 * Math.PI * 48 * (1 - 0.92)}
+                    strokeDashoffset={2 * Math.PI * 48 * (1 - slaRate / 100)}
                     strokeLinecap="round"
                     className="transition-all duration-1000 ease-out"
                   />
@@ -311,7 +297,7 @@ export default function AdminDashboard() {
                 {/* Inside Value & Label */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-3xl font-black text-[#011222] font-mono leading-none">
-                    92%
+                    {slaRate}%
                   </span>
                   <span className="text-xs font-bold text-gray-500 mt-1">
                     On Time
@@ -321,12 +307,8 @@ export default function AdminDashboard() {
 
               {/* Bottom Comparison */}
               <div className="text-center pt-2 border-t border-gray-100">
-                <div className="flex items-center justify-center gap-1 text-xs font-bold text-[#009F65] font-mono">
-                  <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>5%</span>
-                </div>
                 <span className="text-[11px] text-gray-500 font-bold block mt-0.5">
-                  مقارنه بالشهر الماضي
+                  مؤشر الأداء التشغيلي المباشر
                 </span>
               </div>
             </div>
@@ -340,7 +322,7 @@ export default function AdminDashboard() {
               </div>
 
               {/* Real Interactive Leaflet Heatmap Map */}
-              <RealLogisticsMap />
+              <RealLogisticsMap kpiData={kpiData} />
             </div>
 
             {/* 3. Left Card (Col 3 in RTL): منحنى الإيرادات والنمو المالي (Bar + Line Combo Chart) */}
@@ -411,20 +393,27 @@ export default function AdminDashboard() {
                 </span>
               </div>
 
-              {/* Recharts Combo Chart dynamically reflecting Weekly / Monthly */}
+              {/* Recharts Combo Chart dynamically reflecting real revenues */}
               <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={currentRevenueData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#011222', fontWeight: 700 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: '#475569', fontWeight: 700 }} axisLine={false} tickLine={false} tickFormatter={(val) => `${val ? val + 'K' : 0}`} />
-                    <Tooltip
-                      contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 11, textAlign: 'right', direction: 'rtl' }}
-                      formatter={(val) => [`$${val},000`, 'الإيرادات']}
-                    />
-                    <Bar dataKey="barVal" fill="#FB8731" radius={[8, 8, 0, 0]} maxBarSize={32} />
-                    <Line type="monotone" dataKey="lineVal" stroke="#011222" strokeWidth={2.8} dot={{ r: 4.5, fill: '#011222' }} />
-                  </BarChart>
-                </ResponsiveContainer>
+                {currentRevenueData.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center text-gray-400 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+                    <TrendingUp className="w-6 h-6 mb-1.5 opacity-40" />
+                    <span className="text-xs font-bold">لا توجد إيرادات مسجلة في قاعدة البيانات بعد</span>
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={currentRevenueData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#011222', fontWeight: 700 }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 10, fill: '#475569', fontWeight: 700 }} axisLine={false} tickLine={false} tickFormatter={(val) => `${val ? val + 'K' : 0}`} />
+                      <Tooltip
+                        contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 11, textAlign: 'right', direction: 'rtl' }}
+                        formatter={(val) => [`$${val},000`, 'الإيرادات']}
+                      />
+                      <Bar dataKey="barVal" fill="#FB8731" radius={[8, 8, 0, 0]} maxBarSize={32} />
+                      <Line type="monotone" dataKey="lineVal" stroke="#011222" strokeWidth={2.8} dot={{ r: 4.5, fill: '#011222' }} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             </div>
           </section>
@@ -451,7 +440,7 @@ export default function AdminDashboard() {
                     عدد المستوردين المسجلين
                   </span>
                   <span className="text-xl font-black text-[#FB8731] font-mono">
-                    {kpiData?.totalImporters ?? 570}
+                    {(kpiData?.totalImporters ?? 0).toLocaleString()}
                   </span>
                 </div>
 
@@ -462,7 +451,7 @@ export default function AdminDashboard() {
                     عدد مزودي الخدمة والناقلين المعتمدين
                   </span>
                   <span className="text-xl font-black text-[#0284C7] font-mono">
-                    {kpiData?.totalProviders ?? 680}
+                    {(kpiData?.totalProviders ?? 0).toLocaleString()}
                   </span>
                 </div>
 
@@ -470,10 +459,10 @@ export default function AdminDashboard() {
                 <div className="bg-[#FAF5FF] border border-purple-200/60 rounded-2xl p-3 flex flex-col justify-between">
                   <Truck className="w-5 h-5 text-purple-600 mx-auto mb-1" />
                   <span className="text-[10px] text-gray-500 font-bold block mb-1">
-                    عدد مزودي الخدمة والناقلين المسجلين
+                    عدد الشاحنات المسجلة بالأسطول
                   </span>
                   <span className="text-xl font-black text-purple-600 font-mono">
-                    {kpiData?.activeTrucks ?? 320}
+                    {(kpiData?.activeTrucks ?? 0).toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -496,13 +485,13 @@ export default function AdminDashboard() {
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
-                        data={displayShipmentTypeData}
+                        data={sumTransports > 0 ? displayShipmentTypeData : [{ name: 'لا توجد شحنات', value: 1, color: '#E2E8F0' }]}
                         dataKey="value"
                         innerRadius={42}
                         outerRadius={60}
-                        paddingAngle={3}
+                        paddingAngle={sumTransports > 0 ? 3 : 0}
                       >
-                        {displayShipmentTypeData.map((entry) => (
+                        {(sumTransports > 0 ? displayShipmentTypeData : [{ name: 'لا توجد شحنات', value: 1, color: '#E2E8F0' }]).map((entry) => (
                           <Cell key={entry.name} fill={entry.color} />
                         ))}
                       </Pie>
@@ -512,7 +501,7 @@ export default function AdminDashboard() {
                   {/* Center of Donut */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
                     <span className="text-lg font-black text-[#011222] font-mono leading-none">
-                      {kpiData?.totalShipments ? kpiData.totalShipments.toLocaleString() : '8,750'}
+                      {(kpiData?.totalShipments ?? 0).toLocaleString()}
                     </span>
                     <span className="text-[9px] text-gray-400 font-bold mt-0.5">
                       إجمالي الشحنات
@@ -528,7 +517,7 @@ export default function AdminDashboard() {
                       <span className="text-[#011222]">بحري</span>
                     </div>
                     <span className="font-mono text-sm font-black text-[#011222]">
-                      {displayShipmentTypeData.find(d => d.name === 'بحري')?.value ?? 32}%
+                      {displayShipmentTypeData.find(d => d.name === 'بحري')?.value ?? 0}%
                     </span>
                   </div>
 
@@ -538,7 +527,7 @@ export default function AdminDashboard() {
                       <span className="text-[#FB8731]">بري</span>
                     </div>
                     <span className="font-mono text-sm font-black text-[#FB8731]">
-                      {displayShipmentTypeData.find(d => d.name === 'بري')?.value ?? 38}%
+                      {displayShipmentTypeData.find(d => d.name === 'بري')?.value ?? 0}%
                     </span>
                   </div>
 
@@ -548,7 +537,7 @@ export default function AdminDashboard() {
                       <span className="text-[#0284C7]">جوي</span>
                     </div>
                     <span className="font-mono text-sm font-black text-[#0284C7]">
-                      {displayShipmentTypeData.find(d => d.name === 'جوي')?.value ?? 30}%
+                      {displayShipmentTypeData.find(d => d.name === 'جوي')?.value ?? 0}%
                     </span>
                   </div>
                 </div>

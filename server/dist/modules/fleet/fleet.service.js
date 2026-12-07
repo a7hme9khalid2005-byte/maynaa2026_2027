@@ -2,10 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.FleetService = void 0;
 const prisma_js_1 = require("../../config/prisma.js");
-function isAdminRole(role) {
-    const normalized = (role || '').toUpperCase();
-    return normalized === 'SUPER_ADMIN' || normalized === 'ADMIN';
-}
+const prisma_util_js_1 = require("../../utils/prisma.util.js");
 class FleetService {
     // 1. استرجاع قائمة الشاحنات مع الإحداثيات المباشرة للخريطة
     static async getTrucks(user, filters) {
@@ -13,9 +10,13 @@ class FleetService {
             status: filters?.status ? filters.status : undefined,
             truckType: filters?.truckType ? filters.truckType : undefined,
         };
-        if (!isAdminRole(user.role)) {
-            if (user.role === 'DRIVER') {
+        const role = (user.role || '').toUpperCase();
+        if (!(0, prisma_util_js_1.isAdminRole)(role)) {
+            if (role === 'DRIVER') {
                 where.driverId = user.id;
+            }
+            else if (role === 'IMPORTER') {
+                where.shipments = { some: { importerId: user.id } };
             }
             else {
                 where.providerId = user.id;
@@ -29,6 +30,11 @@ class FleetService {
                 },
                 provider: {
                     select: { id: true, fullName: true },
+                },
+                shipments: {
+                    where: role === 'IMPORTER' ? { importerId: user.id } : undefined,
+                    select: { id: true, trackingNumber: true },
+                    take: 3,
                 },
                 alerts: {
                     where: { isResolved: false },
@@ -45,7 +51,7 @@ class FleetService {
             err.status = 404;
             throw err;
         }
-        if (!isAdminRole(user.role) && existing.providerId !== user.id && existing.driverId !== user.id) {
+        if (!(0, prisma_util_js_1.isAdminRole)(user.role) && existing.providerId !== user.id && existing.driverId !== user.id) {
             const err = new Error('غير مصرح لك بتحديث بيانات هذه الشاحنة');
             err.status = 403;
             throw err;
@@ -79,7 +85,7 @@ class FleetService {
     // 3. استرجاع تنبيهات الطوارئ النشطة حسب الصلاحية
     static async getActiveAlerts(user) {
         const where = { isResolved: false };
-        if (!isAdminRole(user.role)) {
+        if (!(0, prisma_util_js_1.isAdminRole)(user.role)) {
             where.truck = user.role === 'DRIVER' ? { driverId: user.id } : { providerId: user.id };
         }
         return prisma_js_1.prisma.fleetAlert.findMany({

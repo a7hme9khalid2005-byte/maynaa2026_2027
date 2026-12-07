@@ -4,6 +4,7 @@ import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import DocumentPreviewModal from '../../../components/modals/DocumentPreviewModal'
 import { downloadShippingDocument } from '../../../utils/documentDownloader'
 import { useNotifications } from '../../../context/NotificationContext'
+import { translateDocType } from '../../../utils/formatters'
 import api from '../../../services/api'
 import {
   FileText,
@@ -28,45 +29,52 @@ export default function ImporterDocumentsPage() {
   const fileInputRef = useRef(null)
   const [activeTab, setActiveTab] = useState('الكل')
   const [docsList, setDocsList] = useState([])
+  const [shipmentsList, setShipmentsList] = useState([])
+  const [selectedFile, setSelectedFile] = useState(null)
+  const [uploading, setUploading] = useState(false)
 
-  // جلب المستندات الحقيقية من قاعدة بيانات MongoDB
+  // جلب المستندات والشحنات الحقيقية من قاعدة بيانات MongoDB
   useEffect(() => {
-    api.get('/documents')
-      .then((res) => {
-        if (Array.isArray(res?.data) && res.data.length > 0) {
-          const mapped = res.data.map((d) => {
-            const isApproved = d.status === 'APPROVED'
-            const isReview = d.status === 'UNDER_REVIEW' || d.status === 'PENDING_REVIEW'
-            return {
-              id: d.id,
-              name: d.fileName || 'مستند شحن رسمي',
-              icon: FileText,
-              iconColor: isApproved ? 'text-[#009F65]' : 'text-[#FB8731]',
-              iconBg: isApproved ? 'bg-[#E6F9F0] border-[#009F65]/30' : 'bg-[#FFF7ED] border-[#FB8731]/30',
-              typeBadge: d.docType || 'Invoice',
-              shipment: d.shipment?.trackingNumber || 'عام',
-              date: d.createdAt ? d.createdAt.split('T')[0] : '2026-11-20',
-              size: d.fileSize ? `${(d.fileSize / (1024 * 1024)).toFixed(1)} MB` : '1.5 MB',
-              status: isApproved ? 'مُعتمد' : isReview ? 'قيد المراجعة' : 'تتطلب تعديل',
-              statusType: isApproved ? 'approved' : isReview ? 'review' : 'edit',
-              statusBg: isApproved ? '#E6F9F0' : isReview ? '#FFF3EA' : '#FEECEC',
-              statusColor: isApproved ? '#009F65' : isReview ? '#FB8731' : '#EF4444',
-              hasActions: true,
-              fileUrl: d.fileUrl,
-            }
-          })
-          setDocsList(mapped)
-        }
-      })
-      .catch(() => {})
+    Promise.all([
+      api.get('/documents').catch(() => ({ data: [] })),
+      api.get('/shipments').catch(() => ({ data: [] }))
+    ]).then(([docsRes, shipmentsRes]) => {
+      if (Array.isArray(docsRes?.data)) {
+        const mapped = docsRes.data.map((d) => {
+          const isApproved = d.status === 'APPROVED'
+          const isReview = d.status === 'UNDER_REVIEW' || d.status === 'PENDING_REVIEW'
+          return {
+            id: d.id,
+            name: d.fileName || translateDocType(d.docType) || 'مستند شحن رسمي',
+            icon: FileText,
+            iconColor: isApproved ? 'text-[#009F65]' : 'text-[#FB8731]',
+            iconBg: isApproved ? 'bg-[#E6F9F0] border-[#009F65]/30' : 'bg-[#FFF7ED] border-[#FB8731]/30',
+            typeBadge: translateDocType(d.docType) || 'مستند',
+            shipment: d.shipment?.trackingNumber || 'عام',
+            date: d.createdAt ? d.createdAt.split('T')[0] : new Date().toISOString().split('T')[0],
+            size: d.fileSize ? `${(d.fileSize / (1024 * 1024)).toFixed(1)} MB` : '1.0 MB',
+            status: isApproved ? 'مُعتمد' : isReview ? 'قيد المراجعة' : 'تتطلب تعديل',
+            statusType: isApproved ? 'approved' : isReview ? 'review' : 'edit',
+            statusBg: isApproved ? '#E6F9F0' : isReview ? '#FFF3EA' : '#FEECEC',
+            statusColor: isApproved ? '#009F65' : isReview ? '#FB8731' : '#EF4444',
+            hasActions: true,
+            fileUrl: d.fileUrl,
+          }
+        })
+        setDocsList(mapped)
+      }
+      if (Array.isArray(shipmentsRes?.data)) {
+        setShipmentsList(shipmentsRes.data)
+      }
+    })
   }, [])
 
   const [showUploadModal, setShowUploadModal] = useState(false)
   const [newDocName, setNewDocName] = useState('')
-  const [newDocShipment, setNewDocShipment] = useState('SHN-2026-884')
-  const [newDocType, setNewDocType] = useState('B\\L')
+  const [newDocShipment, setNewDocShipment] = useState('')
+  const [newDocType, setNewDocType] = useState('BILL_OF_LADING')
   const [newDocRef, setNewDocRef] = useState('')
-  const [newDocDate, setNewDocDate] = useState('2026-11-02')
+  const [newDocDate, setNewDocDate] = useState(() => new Date().toISOString().split('T')[0])
   const [uploadedFileName, setUploadedFileName] = useState('')
   const [uploadedFileSize, setUploadedFileSize] = useState('')
   const [toastMessage, setToastMessage] = useState(null)
@@ -108,6 +116,7 @@ export default function ImporterDocumentsPage() {
   const handleFileSelect = (e) => {
     const file = e.target.files?.[0]
     if (file) {
+      setSelectedFile(file)
       const sizeStr = (file.size / (1024 * 1024)).toFixed(1) + ' MB'
       setUploadedFileName(file.name)
       setUploadedFileSize(sizeStr)
@@ -134,51 +143,58 @@ export default function ImporterDocumentsPage() {
 
   const handleUploadSubmit = async (e) => {
     e.preventDefault()
-    if (!newDocName) return
-
-    let createdId = `DOC-00${docsList.length + 1}`
-
+    if (!newDocName || uploading) return
+    setUploading(true)
     try {
-      const payload = {
-        fileName: newDocName,
-        docType: newDocType,
-        shipmentId: newDocShipment || undefined,
-        status: 'PENDING_REVIEW',
+      const payload = new FormData()
+      if (selectedFile) {
+        payload.append('file', selectedFile)
+      } else {
+        payload.append('fileName', newDocName)
       }
-      const res = await api.post('/documents', payload)
-      if (res?.data?.id) {
-        createdId = res.data.id
+      payload.append('docType', newDocType || 'BILL_OF_LADING')
+      if (newDocShipment) {
+        payload.append('shipmentId', newDocShipment)
       }
-    } catch {
-      // fallback
-    }
 
-    const newDoc = {
-      id: createdId,
-      name: newDocName,
-      icon: FileText,
-      iconColor: 'text-[#0284C7]',
-      iconBg: 'bg-[#EBF5FE] border-[#0284C7]/30',
-      typeBadge: newDocType,
-      shipment: newDocShipment,
-      date: newDocDate || new Date().toISOString().split('T')[0],
-      size: uploadedFileSize || '1.8 MB',
-      status: 'قيد المراجعة',
-      statusType: 'review',
-      statusBg: '#FFF3EA',
-      statusColor: '#FB8731',
-      hasActions: true
-    }
+      const res = await api.postFormData('/documents/upload', payload)
+      const savedDoc = res?.data
+      const matchedShipment = shipmentsList.find((s) => s.id === newDocShipment)
 
-    const updated = [newDoc, ...docsList]
-    setDocsList(updated)
-    setShowUploadModal(false)
-    setNewDocName('')
-    setNewDocRef('')
-    setUploadedFileName('')
-    setUploadedFileSize('')
-    setToastMessage(`تم حفظ واعتماد مستند "${newDoc.name}" في قاعدة البيانات بنجاح وهو الآن قيد التدقيق الجمركي!`)
-    setTimeout(() => setToastMessage(null), 3500)
+      const newDoc = {
+        id: savedDoc?.id || `DOC-${Date.now()}`,
+        name: savedDoc?.fileName || newDocName,
+        icon: FileText,
+        iconColor: 'text-[#0284C7]',
+        iconBg: 'bg-[#EBF5FE] border-[#0284C7]/30',
+        typeBadge: translateDocType(savedDoc?.docType || newDocType),
+        shipment: matchedShipment?.trackingNumber || newDocShipment || 'عام',
+        date: savedDoc?.createdAt ? savedDoc.createdAt.split('T')[0] : newDocDate,
+        size: uploadedFileSize || '1.0 MB',
+        status: 'قيد المراجعة',
+        statusType: 'review',
+        statusBg: '#FFF3EA',
+        statusColor: '#FB8731',
+        hasActions: true,
+        fileUrl: savedDoc?.fileUrl
+      }
+
+      setDocsList((prev) => [newDoc, ...prev])
+      setShowUploadModal(false)
+      setSelectedFile(null)
+      setNewDocName('')
+      setNewDocShipment('')
+      setNewDocRef('')
+      setUploadedFileName('')
+      setUploadedFileSize('')
+      setToastMessage(`تم حفظ مستند "${newDoc.name}" في قاعدة البيانات بنجاح وهو الآن قيد التدقيق الجمركي!`)
+      setTimeout(() => setToastMessage(null), 4000)
+    } catch (err) {
+      setToastMessage(err?.message || 'تعذر رفع المستند حالياً، يرجى التأكد من البيانات والمحاولة مرة أخرى.')
+      setTimeout(() => setToastMessage(null), 4500)
+    } finally {
+      setUploading(false)
+    }
   }
 
   return (
@@ -569,27 +585,28 @@ export default function ImporterDocumentsPage() {
                     onChange={(e) => setNewDocType(e.target.value)}
                     className="w-full px-4 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-xs font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#0284C7] text-right cursor-pointer"
                   >
-                    <option value="B\L">بوليصة شحن (B\L)</option>
-                    <option value="COO">شهادة منشأ (COO)</option>
-                    <option value="Invoice">فاتورة تجارية (Invoice)</option>
-                    <option value="Packing List">قائمة تعبئة (Packing List)</option>
-                    <option value="Inspection">تفتيش جمركي (Inspection)</option>
-                    <option value="Bayan">بيان جمركي (Bayan)</option>
+                    <option value="BILL_OF_LADING">بوليصة شحن (B\L)</option>
+                    <option value="CERTIFICATE_OF_ORIGIN">شهادة منشأ (COO)</option>
+                    <option value="COMMERCIAL_INVOICE">فاتورة تجارية (Invoice)</option>
+                    <option value="PACKING_LIST">قائمة تعبئة (Packing List)</option>
+                    <option value="CUSTOMS_DECLARATION">بيان جمركي (Bayan)</option>
+                    <option value="INSURANCE_POLICY">بوليصة تأمين (Insurance)</option>
                   </select>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-xs font-bold text-[#011222]">رقم الشحنة المرتبطة *</label>
+                  <label className="block text-xs font-bold text-[#011222]">الشحنة المرتبطة (اختياري)</label>
                   <select
                     value={newDocShipment}
                     onChange={(e) => setNewDocShipment(e.target.value)}
                     className="w-full px-4 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-xs font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#0284C7] text-right font-mono cursor-pointer"
                   >
-                    <option value="SHN-2026-884">SHN-2026-884 (هامبورج - جبل علي)</option>
-                    <option value="SHN-2026-756">SHN-2026-756 (مومباي - الدمام)</option>
-                    <option value="SHN-2026-901">SHN-2026-901 (شنغهاي - أبو ظبي)</option>
-                    <option value="SHN-2026-867">SHN-2026-867 (روتردام - جدة)</option>
-                    <option value="SHN-2026-923">SHN-2026-923 (عمان - دبي)</option>
+                    <option value="">مستند عام (غير مرتبط بشحنة)</option>
+                    {shipmentsList.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.trackingNumber || s.id} ({s.originName || ''} - {s.destName || ''})
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

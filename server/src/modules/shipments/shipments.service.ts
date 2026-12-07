@@ -1,9 +1,5 @@
 import { prisma } from '../../config/prisma.js'
-
-function isAdminRole(role: string) {
-  const normalized = (role || '').toUpperCase()
-  return normalized === 'SUPER_ADMIN' || normalized === 'ADMIN'
-}
+import { isAdminRole, isValidObjectId } from '../../utils/prisma.util.js'
 
 export class ShipmentsService {
   static async getShipments(user: { id: string; role: string }, filters?: { status?: string }) {
@@ -74,12 +70,14 @@ export class ShipmentsService {
       throw new Error('يرجى تحديد حالة الشحنة المطلوبة')
     }
 
+    const orConditions: any[] = [{ trackingNumber: shipmentIdOrTracking }]
+    if (isValidObjectId(shipmentIdOrTracking)) {
+      orConditions.unshift({ id: shipmentIdOrTracking })
+    }
+
     const existing = await prisma.shipment.findFirst({
       where: {
-        OR: [
-          { id: shipmentIdOrTracking },
-          { trackingNumber: shipmentIdOrTracking },
-        ],
+        OR: orConditions,
       },
     })
 

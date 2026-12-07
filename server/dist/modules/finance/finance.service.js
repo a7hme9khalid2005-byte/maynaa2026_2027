@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.FinanceService = void 0;
 const prisma_js_1 = require("../../config/prisma.js");
 const zatca_util_js_1 = require("../../utils/zatca.util.js");
+const prisma_util_js_1 = require("../../utils/prisma.util.js");
 const env_js_1 = require("../../config/env.js");
 class FinanceService {
     // 1. فحص حالة الفترة التجريبية (3 أيام مجانية) ونسبة العمولة للمستخدم
@@ -92,15 +93,18 @@ class FinanceService {
     // 3. رفع المستورد لإشعار التحويل البنكي الخارجي وإرساله لتدقيق الأدمن أولاً
     static async submitTransferToAdmin(params) {
         let invoice = null;
-        if (params.invoiceId) {
+        if (params.invoiceId && params.invoiceId.trim()) {
+            const ref = params.invoiceId.trim();
+            const orConditions = [
+                { invoiceNumber: ref },
+                { shipment: { trackingNumber: ref } },
+            ];
+            if ((0, prisma_util_js_1.isValidObjectId)(ref)) {
+                orConditions.unshift({ id: ref }, { shipmentId: ref });
+            }
             invoice = await prisma_js_1.prisma.invoice.findFirst({
                 where: {
-                    OR: [
-                        { id: params.invoiceId },
-                        { invoiceNumber: params.invoiceId },
-                        { shipmentId: params.invoiceId },
-                        { shipment: { trackingNumber: params.invoiceId } },
-                    ],
+                    OR: orConditions,
                 },
                 include: {
                     shipment: {

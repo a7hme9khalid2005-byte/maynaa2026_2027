@@ -147,38 +147,38 @@ export default function RFQPage() {
     e.preventDefault()
 
     const targetDbId = currentRfq?.dbId || currentRfq?.id
-    if (targetDbId) {
-      try {
-        await api.post('/rfq/quote', {
-          rfqId: targetDbId,
-          price: totalQuotePrice,
-          transitDays: parseInt(quoteForm.transitTime, 10) || 14,
-          notes: quoteForm.notes
-        })
-      } catch (err) {
-        console.warn('API post quote notice:', err.message)
-      }
-    }
+    if (!targetDbId) return
 
-    // Mark RFQ as quoted
-    setRfqList(
-      rfqList.map((item) =>
-        item.id === quoteForm.rfqId
-          ? {
-              ...item,
-              status: 'تم تقديم عرض',
-              statusBg: '#D6F5E6',
-              statusColor: '#059669'
-            }
-          : item
+    try {
+      await api.post('/rfq/quote', {
+        rfqId: targetDbId,
+        price: totalQuotePrice,
+        transitDays: parseInt(quoteForm.transitTime, 10) || 14,
+        notes: quoteForm.notes
+      })
+
+      setRfqList(
+        rfqList.map((item) =>
+          item.id === quoteForm.rfqId
+            ? {
+                ...item,
+                status: 'تم تقديم عرض',
+                statusBg: '#D6F5E6',
+                statusColor: '#059669'
+              }
+            : item
+        )
       )
-    )
 
-    setShowQuoteModal(false)
-    setToastMessage(
-      `تم إرسال عرض السعر بنجاح بقيمة $${totalQuotePrice.toLocaleString()} للطلب ${quoteForm.rfqId} (${currentRfq.importer})!`
-    )
-    setTimeout(() => setToastMessage(null), 4500)
+      setShowQuoteModal(false)
+      setToastMessage(
+        `تم إرسال عرض السعر بنجاح بقيمة $${totalQuotePrice.toLocaleString()} للطلب ${quoteForm.rfqId} (${currentRfq.importer})!`
+      )
+      setTimeout(() => setToastMessage(null), 4500)
+    } catch (err) {
+      setToastMessage(err?.message || 'تعذر إرسال عرض السعر للخادم، يرجى التأكد من البيانات والمحاولة مجدداً.')
+      setTimeout(() => setToastMessage(null), 4500)
+    }
   }
 
   const handleReset = () => {

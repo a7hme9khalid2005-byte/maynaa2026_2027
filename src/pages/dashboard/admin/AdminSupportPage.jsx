@@ -16,250 +16,13 @@ import {
   UserCheck
 } from 'lucide-react'
 
-// Initial Tickets Data matching screenshot
-const initialTickets = [
-  {
-    id: '#1001',
-    subject: 'مشكلة في الدفع',
-    priority: 'حرجة',
-    priorityClass: 'bg-rose-50 text-rose-600 border border-rose-200/80',
-    status: 'جديدة',
-    statusClass: 'bg-sky-50 text-sky-600 border border-sky-200/80',
-    date: '2026/8/4 - 10:30 PM',
-    agent: 'سارة علي',
-    client: 'شركة النور للاستيراد',
-    content: 'واجهنا خطأ أثناء إتمام عملية الدفع عبر بطاقة الائتمان للطلب رقم ORD-884.'
-  },
-  {
-    id: '#1002',
-    subject: 'استفسار عن عمولة',
-    priority: 'متوسطة',
-    priorityClass: 'bg-amber-50 text-amber-600 border border-amber-200/80',
-    status: 'تم الحل',
-    statusClass: 'bg-emerald-50 text-emerald-600 border border-emerald-200/80',
-    date: '2026/8/3 - 11:30 PM',
-    agent: 'محمد أحمد',
-    client: 'مؤسسة الخليج اللوجستية',
-    content: 'استفسار حول آلية احتساب نسبة العمولة لعمليات النقل البري الترانزيت.'
-  },
-  {
-    id: '#1003',
-    subject: 'طلب سحب أرباح',
-    priority: 'عادية',
-    priorityClass: 'bg-blue-50 text-blue-600 border border-blue-200/80',
-    status: 'قيد المعالجة',
-    statusClass: 'bg-orange-50 text-[#FB8731] border border-orange-200/80',
-    date: '2026/8/2 - 9:30 PM',
-    agent: 'دينا محمود',
-    client: 'شركة المشرق للنقل',
-    content: 'طلب تحويل رصيد الأرباح المتراكم لحسابنا البنكي المعتمد.'
-  },
-  {
-    id: '#1004',
-    subject: 'مشكلة في الشحنات',
-    priority: 'متوسطة',
-    priorityClass: 'bg-amber-50 text-amber-600 border border-amber-200/80',
-    status: 'بانتظار العميل',
-    statusClass: 'bg-indigo-50 text-indigo-600 border border-indigo-200/80',
-    date: '2026/8/4 - 11:30 PM',
-    agent: 'عمر خالد',
-    client: 'أساطيل الخليج اللوجستية',
-    content: 'تأخر التفتيش الجمركي في منفذ البطحاء للشاحنة رقم TRK-315.'
-  },
-  {
-    id: '#1005',
-    subject: 'استفسار عن الفواتير',
-    priority: 'عادية',
-    priorityClass: 'bg-blue-50 text-blue-600 border border-blue-200/80',
-    status: 'جديدة',
-    statusClass: 'bg-sky-50 text-sky-600 border border-sky-200/80',
-    date: '2026/8/5 - 11:30 PM',
-    agent: 'عمر حسن',
-    client: 'العالمية السريعة للشحن',
-    content: 'نحتاج نسخة موقعة من الفاتورة الضريبية لشهر يوليو 2026.'
-  }
-]
-
-// Unified Inbox Data matching screenshot across pages
-const initialInbox = [
-  // Page 1
-  {
-    id: 1,
-    type: 'chat',
-    sender: 'حسن أحمد',
-    message: 'أريد الاستفسار عن رسوم الشحن',
-    status: 'جديدة',
-    statusClass: 'bg-rose-50 text-rose-600 border border-rose-200/80',
-    time: 'اليوم 9:30 ص',
-    priority: 'حرجة',
-    priorityClass: 'bg-rose-50 text-rose-600 border border-rose-200/80'
-  },
-  {
-    id: 2,
-    type: 'call',
-    sender: 'شركة المقاولات',
-    message: 'هل يمكن تتبع الشاحنة رقم: TRK-104',
-    status: 'مقروءة',
-    statusClass: 'bg-sky-50 text-sky-600 border border-sky-200/80',
-    time: 'اليوم 8:10 ص',
-    priority: 'متوسطة',
-    priorityClass: 'bg-amber-50 text-amber-600 border border-amber-200/80'
-  },
-  {
-    id: 3,
-    type: 'chat',
-    sender: 'خالد وليد',
-    message: 'شكراً على المساعدة',
-    status: 'مغلقة',
-    statusClass: 'bg-emerald-50 text-emerald-600 border border-emerald-200/80',
-    time: 'أمس 11:20 م',
-    priority: 'عادية',
-    priorityClass: 'bg-blue-50 text-blue-600 border border-blue-200/80'
-  },
-  {
-    id: 4,
-    type: 'call',
-    sender: 'سارة محمود',
-    message: 'متى سيتم تسليم الشحنة',
-    status: 'بانتظار الرد',
-    statusClass: 'bg-orange-50 text-[#FB8731] border border-orange-200/80',
-    time: 'أمس 5:20 م',
-    priority: 'قيد المعالجة',
-    priorityClass: 'bg-orange-50 text-[#FB8731] border border-orange-200/80'
-  },
-  {
-    id: 5,
-    type: 'chat',
-    sender: 'شركة النقل السريع',
-    message: 'تم حل المشكلة شكراً لكم',
-    status: 'مغلقة',
-    statusClass: 'bg-emerald-50 text-emerald-600 border border-emerald-200/80',
-    time: 'أمس 10:50 ص',
-    priority: 'عادية',
-    priorityClass: 'bg-blue-50 text-blue-600 border border-blue-200/80'
-  },
-
-  // Page 2
-  {
-    id: 6,
-    type: 'call',
-    sender: 'مؤسسة الأفق اللوجستية',
-    message: 'استفسار حول تحديث بوليصة الشحن الجوي رقم AWB-4401',
-    status: 'جديدة',
-    statusClass: 'bg-rose-50 text-rose-600 border border-rose-200/80',
-    time: 'منذ يومين',
-    priority: 'حرجة',
-    priorityClass: 'bg-rose-50 text-rose-600 border border-rose-200/80'
-  },
-  {
-    id: 7,
-    type: 'chat',
-    sender: 'ماجد عبد الرحمن',
-    message: 'لم يتم تفعيل حساب المخلص الجمركي حتى الآن',
-    status: 'بانتظار الرد',
-    statusClass: 'bg-orange-50 text-[#FB8731] border border-orange-200/80',
-    time: 'منذ يومين',
-    priority: 'متوسطة',
-    priorityClass: 'bg-amber-50 text-amber-600 border border-amber-200/80'
-  },
-  {
-    id: 8,
-    type: 'call',
-    sender: 'شركة الشرق الأوسط للتجارة',
-    message: 'طلب تعديل عنوان التسليم للشحنة رقم SHN-2026-902',
-    status: 'مقروءة',
-    statusClass: 'bg-sky-50 text-sky-600 border border-sky-200/80',
-    time: 'منذ 3 أيام',
-    priority: 'متوسطة',
-    priorityClass: 'bg-amber-50 text-amber-600 border border-amber-200/80'
-  },
-  {
-    id: 9,
-    type: 'chat',
-    sender: 'نورة القحطاني',
-    message: 'تم استلام الشحنة بحالة ممتازة في مستودع الدمام',
-    status: 'مغلقة',
-    statusClass: 'bg-emerald-50 text-emerald-600 border border-emerald-200/80',
-    time: 'منذ 3 أيام',
-    priority: 'عادية',
-    priorityClass: 'bg-blue-50 text-blue-600 border border-blue-200/80'
-  },
-  {
-    id: 10,
-    type: 'call',
-    sender: 'الموانئ البحرية الموحدة',
-    message: 'إشعار بجاهزية الحاوية للتفريغ في ميناء الملك فهد',
-    status: 'مقروءة',
-    statusClass: 'bg-sky-50 text-sky-600 border border-sky-200/80',
-    time: 'منذ 4 أيام',
-    priority: 'عادية',
-    priorityClass: 'bg-blue-50 text-blue-600 border border-blue-200/80'
-  },
-
-  // Page 3
-  {
-    id: 11,
-    type: 'chat',
-    sender: 'فهد الدوسري',
-    message: 'استفسار عن تغطية التأمين على الشحنات المبردة الدولية',
-    status: 'جديدة',
-    statusClass: 'bg-rose-50 text-rose-600 border border-rose-200/80',
-    time: 'منذ 4 أيام',
-    priority: 'متوسطة',
-    priorityClass: 'bg-amber-50 text-amber-600 border border-amber-200/80'
-  },
-  {
-    id: 12,
-    type: 'call',
-    sender: 'شركة سلاسل الإمداد الحديثة',
-    message: 'طلب كشف حساب بالفواتير الضريبية المدفوعة لشهر يونيو',
-    status: 'مغلقة',
-    statusClass: 'bg-emerald-50 text-emerald-600 border border-emerald-200/80',
-    time: 'منذ 5 أيام',
-    priority: 'عادية',
-    priorityClass: 'bg-blue-50 text-blue-600 border border-blue-200/80'
-  },
-  {
-    id: 13,
-    type: 'chat',
-    sender: 'يوسف المنصور',
-    message: 'هل يمكن تفعيل التنبيهات اللحظية عبر الرسائل القصيرة SMS؟',
-    status: 'مقروءة',
-    statusClass: 'bg-sky-50 text-sky-600 border border-sky-200/80',
-    time: 'منذ 5 أيام',
-    priority: 'عادية',
-    priorityClass: 'bg-blue-50 text-blue-600 border border-blue-200/80'
-  },
-  {
-    id: 14,
-    type: 'call',
-    sender: 'شركة الأمانة للشحن البري',
-    message: 'تم تجديد تصاريح هيئة النقل لجميع شاحنات الأسطول',
-    status: 'مغلقة',
-    statusClass: 'bg-emerald-50 text-emerald-600 border border-emerald-200/80',
-    time: 'منذ أسبوع',
-    priority: 'عادية',
-    priorityClass: 'bg-blue-50 text-blue-600 border border-blue-200/80'
-  },
-  {
-    id: 15,
-    type: 'chat',
-    sender: 'ريم السليمان',
-    message: 'شكراً جزيلاً لفريق الدعم على المتابعة والحل السريع',
-    status: 'مغلقة',
-    statusClass: 'bg-emerald-50 text-emerald-600 border border-emerald-200/80',
-    time: 'منذ أسبوع',
-    priority: 'عادية',
-    priorityClass: 'bg-blue-50 text-blue-600 border border-blue-200/80'
-  }
-]
-
 export default function AdminSupportPage() {
   const [searchQuery, setSearchQuery] = useState('')
-  const [tickets, setTickets] = useState(initialTickets)
+  const [tickets, setTickets] = useState([])
+  const [loading, setLoading] = useState(true)
   const [selectedTicketIds, setSelectedTicketIds] = useState([])
   const [inboxTab, setInboxTab] = useState('all') // 'all', 'call', 'chat'
-  const [inbox, setInbox] = useState(initialInbox)
+  const [inbox, setInbox] = useState([])
   const [currentPage, setCurrentPage] = useState(1)
   const pageSize = 5
   const [broadcastText, setBroadcastText] = useState('')
@@ -283,7 +46,7 @@ export default function AdminSupportPage() {
 
     api.get('/admin/support/tickets')
       .then((res) => {
-        if (Array.isArray(res?.data) && res.data.length > 0) {
+        if (Array.isArray(res?.data)) {
           const ticketsOnly = res.data.filter(t => t.type === 'ticket').map(t => ({
             id: t.ticketNum,
             dbId: t.id,
@@ -297,9 +60,7 @@ export default function AdminSupportPage() {
             client: t.clientName || 'عميل المنصة',
             content: t.content
           }))
-          if (ticketsOnly.length > 0) {
-            setTickets(ticketsOnly)
-          }
+          setTickets(ticketsOnly)
 
           const msgsOnly = res.data.filter(t => t.type === 'chat' || t.type === 'call').map((m, idx) => ({
             id: idx + 1,
@@ -313,12 +74,16 @@ export default function AdminSupportPage() {
             priority: m.priority === 'CRITICAL' ? 'حرجة' : 'عادية',
             priorityClass: m.priority === 'CRITICAL' ? 'bg-rose-50 text-rose-600 border border-rose-200/80' : 'bg-blue-50 text-blue-600 border border-blue-200/80'
           }))
-          if (msgsOnly.length > 0) {
-            setInbox(msgsOnly)
-          }
+          setInbox(msgsOnly)
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        setTickets([])
+        setInbox([])
+      })
+      .finally(() => {
+        setLoading(false)
+      })
   }, [])
 
   const showToast = (msg) => {
@@ -347,7 +112,7 @@ export default function AdminSupportPage() {
   }
 
   // Send Broadcast Notification
-  const handleSendBroadcast = (e) => {
+  const handleSendBroadcast = async (e) => {
     e.preventDefault()
     if (!broadcastText.trim()) {
       showToast('يرجى كتابة نص الإشعار أولاً')
@@ -355,24 +120,54 @@ export default function AdminSupportPage() {
     }
 
     setIsSendingBroadcast(true)
-    api.post('/admin/support/tickets', {
-      subject: 'إشعار جماعي للمستخدمين',
-      content: broadcastText,
-      type: 'chat',
-      clientName: 'الإدارة العامة'
-    }).catch(() => {})
-
-    setTimeout(() => {
-      setIsSendingBroadcast(false)
+    try {
+      const res = await api.post('/admin/support/tickets', {
+        subject: 'إشعار جماعي للمستخدمين',
+        content: broadcastText,
+        type: 'chat',
+        clientName: 'الإدارة العامة'
+      })
+      const created = res?.data
+      setInbox((prev) => [
+        {
+          id: Date.now(),
+          dbId: created?.id,
+          type: 'chat',
+          sender: 'الإدارة العامة',
+          message: broadcastText,
+          status: 'جديدة',
+          statusClass: 'bg-rose-50 text-rose-600 border border-rose-200/80',
+          time: 'الآن',
+          priority: 'عادية',
+          priorityClass: 'bg-blue-50 text-blue-600 border border-blue-200/80'
+        },
+        ...prev
+      ])
       setBroadcastText('')
       showToast('تم إرسال الإشعار الجماعي وحفظه بنجاح في قاعدة البيانات')
-    }, 700)
+    } catch (err) {
+      showToast(err?.message || 'تعذر إرسال الإشعار الجماعي، يرجى المحاولة مجدداً')
+    } finally {
+      setIsSendingBroadcast(false)
+    }
   }
 
   // Handle Ticket Reply
-  const handleTicketReply = (e) => {
+  const handleTicketReply = async (e) => {
     e.preventDefault()
     if (!activeTicketModal || !ticketReplyText.trim()) return
+
+    if (activeTicketModal.dbId) {
+      try {
+        await api.patch(`/admin/support/tickets/${activeTicketModal.dbId}`, {
+          status: 'RESOLVED',
+          reply: ticketReplyText
+        })
+      } catch (err) {
+        showToast(err?.message || 'تعذر حفظ الرد على التذكرة في قاعدة البيانات')
+        return
+      }
+    }
 
     const updated = tickets.map((t) => {
       if (t.id === activeTicketModal.id) {
@@ -385,13 +180,6 @@ export default function AdminSupportPage() {
       return t
     })
 
-    if (activeTicketModal.dbId) {
-      api.patch(`/admin/support/tickets/${activeTicketModal.dbId}`, {
-        status: 'RESOLVED',
-        reply: ticketReplyText
-      }).catch(() => {})
-    }
-
     setTickets(updated)
     showToast(`تم الرد على التذكرة ${activeTicketModal.id} وحفظها في قاعدة البيانات بحالة "تم الحل"`)
     setActiveTicketModal(null)
@@ -399,10 +187,33 @@ export default function AdminSupportPage() {
   }
 
   // Handle Message Reply
-  const handleSendMessageReply = (e) => {
+  const handleSendMessageReply = async (e) => {
     e.preventDefault()
     if (!activeMessageModal || !messageReplyText.trim()) return
 
+    if (activeMessageModal.dbId) {
+      try {
+        await api.patch(`/admin/support/tickets/${activeMessageModal.dbId}`, {
+          status: 'RESOLVED',
+          reply: messageReplyText
+        })
+      } catch (err) {
+        showToast(err?.message || 'تعذر حفظ الرد على الرسالة في قاعدة البيانات')
+        return
+      }
+    }
+
+    setInbox((prev) =>
+      prev.map((m) =>
+        m.id === activeMessageModal.id
+          ? {
+              ...m,
+              status: 'مغلقة',
+              statusClass: 'bg-emerald-50 text-emerald-600 border border-emerald-200/80'
+            }
+          : m
+      )
+    )
     showToast(`تم إرسال الرد بنجاح إلى ${activeMessageModal.sender}`)
     setActiveMessageModal(null)
     setMessageReplyText('')
@@ -708,7 +519,7 @@ export default function AdminSupportPage() {
                       <th className="py-3 px-3 text-center w-10">
                         <input
                           type="checkbox"
-                          checked={selectedTicketIds.length === tickets.length}
+                          checked={tickets.length > 0 && selectedTicketIds.length === tickets.length}
                           onChange={handleToggleSelectAll}
                           className="rounded border-gray-300 text-[#FB8731] focus:ring-0 cursor-pointer"
                         />
@@ -722,7 +533,19 @@ export default function AdminSupportPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {tickets.map((t) => {
+                    {loading ? (
+                      <tr>
+                        <td colSpan={7} className="py-10 text-center text-xs font-bold text-gray-400">
+                          جاري تحميل تذاكر الدعم الفني من قاعدة البيانات...
+                        </td>
+                      </tr>
+                    ) : tickets.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-10 text-center text-xs font-bold text-gray-400">
+                          لا توجد تذاكر دعم فني مسجلة حالياً في قاعدة البيانات
+                        </td>
+                      </tr>
+                    ) : tickets.map((t) => {
                       const isChecked = selectedTicketIds.includes(t.id)
                       return (
                         <tr
@@ -915,7 +738,19 @@ export default function AdminSupportPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {paginatedInbox.map((msg) => (
+                    {loading ? (
+                      <tr>
+                        <td colSpan={5} className="py-10 text-center text-xs font-bold text-gray-400">
+                          جاري تحميل الرسائل من قاعدة البيانات...
+                        </td>
+                      </tr>
+                    ) : paginatedInbox.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-10 text-center text-xs font-bold text-gray-400">
+                          لا توجد رسائل أو محادثات في صندوق الوارد حالياً
+                        </td>
+                      </tr>
+                    ) : paginatedInbox.map((msg) => (
                       <tr
                         key={msg.id}
                         onClick={() => setActiveMessageModal(msg)}

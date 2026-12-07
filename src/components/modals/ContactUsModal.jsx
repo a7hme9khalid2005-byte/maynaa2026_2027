@@ -265,11 +265,11 @@ export default function ContactUsModal({ isOpen, onClose }) {
             </div>
           </div>
 
-          {/* Bottom Footer Pill matching XD: اتصل بنا | Meyna Logistics 2026 */}
+          {/* Bottom Footer Pill matching XD: اتصل بنا | MEYNAA Logistics 2026 */}
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-gray-100 text-[11px] text-[#64748B]">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#009F65]" />
-              <span className="font-bold text-[#011222]">Meyna Logistics</span>
+              <span className="font-bold text-[#011222]">MEYNAA Logistics</span>
               <span>2026</span>
               <div className="w-5 h-5 rounded bg-[#FB8731] flex items-center justify-center text-white text-[10px]">
                 <Ship className="w-3 h-3" />

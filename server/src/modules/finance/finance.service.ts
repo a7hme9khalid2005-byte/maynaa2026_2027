@@ -1,5 +1,6 @@
 import { prisma } from '../../config/prisma.js'
 import { generateZatcaQR } from '../../utils/zatca.util.js'
+import { isValidObjectId } from '../../utils/prisma.util.js'
 import { ENV } from '../../config/env.js'
 
 export class FinanceService {
@@ -112,15 +113,18 @@ export class FinanceService {
     receiptFileUrl: string
   }) {
     let invoice: any = null
-    if (params.invoiceId) {
+    if (params.invoiceId && params.invoiceId.trim()) {
+      const ref = params.invoiceId.trim()
+      const orConditions: any[] = [
+        { invoiceNumber: ref },
+        { shipment: { trackingNumber: ref } },
+      ]
+      if (isValidObjectId(ref)) {
+        orConditions.unshift({ id: ref }, { shipmentId: ref })
+      }
       invoice = await prisma.invoice.findFirst({
         where: {
-          OR: [
-            { id: params.invoiceId },
-            { invoiceNumber: params.invoiceId },
-            { shipmentId: params.invoiceId },
-            { shipment: { trackingNumber: params.invoiceId } },
-          ],
+          OR: orConditions,
         },
         include: {
           shipment: {

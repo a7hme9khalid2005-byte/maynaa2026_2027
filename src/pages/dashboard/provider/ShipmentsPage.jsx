@@ -5,6 +5,7 @@ import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import TruckTrackingMap from '../../../components/dashboard/TruckTrackingMap'
 import { useNotifications } from '../../../context/NotificationContext'
 import api from '../../../services/api'
+import { translateSector } from '../../../utils/formatters'
 import {
   Ship,
   Search,
@@ -30,12 +31,12 @@ export default function ShipmentsPage() {
           const mapped = res.data.map((s) => ({
             id: s.trackingNumber || s.id,
             client: s.importer?.fullName || 'مستورد معتمد',
-            route: `${s.originCity || s.originAddress || 'المصدر'} ← ${s.destinationCity || s.destinationAddress || 'الوجهة'}`,
+            route: `${s.originName || s.originCity || 'المصدر'} ← ${s.destName || s.destinationCity || 'الوجهة'}`,
             value: s.invoice?.totalAmount ? `$${s.invoice.totalAmount.toLocaleString()}` : '$0',
-            progress: s.status === 'DELIVERED' ? 100 : s.status === 'CUSTOMS' ? 80 : 50,
-            status: s.status === 'DELIVERED' ? 'مكتملة' : s.status === 'CUSTOMS' ? 'في الجمارك' : 'قيد الشحن',
-            type: s.sector === 'SEA_FREIGHT' ? 'بحري' : s.sector === 'AIR_FREIGHT' ? 'جوي' : 'بري',
-            eta: s.etaDate ? new Date(s.etaDate).toLocaleDateString('ar-SA') : 'قيد التحديث'
+            progress: s.status === 'DELIVERED' ? 100 : s.status === 'CUSTOMS_HOLD' || s.status === 'CUSTOMS' ? 80 : 50,
+            status: s.status === 'DELIVERED' ? 'مكتملة' : s.status === 'CUSTOMS_HOLD' || s.status === 'CUSTOMS' ? 'في الجمارك' : 'قيد الشحن',
+            type: translateSector(s.sector),
+            eta: s.updatedAt ? new Date(s.updatedAt).toLocaleDateString('ar-SA') : new Date(s.createdAt || Date.now()).toLocaleDateString('ar-SA')
           }))
           setDbShipments(mapped)
         }

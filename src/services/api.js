@@ -57,6 +57,9 @@ class ApiClient {
   }
 
   post(endpoint, body, headers = {}) {
+    if (body instanceof FormData) {
+      return this.postFormData(endpoint, body, headers)
+    }
     return this.request(endpoint, {
       method: 'POST',
       body: JSON.stringify(body),

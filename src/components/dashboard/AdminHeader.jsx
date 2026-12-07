@@ -156,7 +156,7 @@ export default function AdminHeader({
     if (!trimmedQuery) return
     const timer = setTimeout(() => {
       api
-        .get('/admin/search', { params: { q: trimmedQuery } })
+        .get(`/admin/search?q=${encodeURIComponent(trimmedQuery)}`)
         .then((res) => {
           const data = res?.data || {}
           const mapped = []
@@ -166,7 +166,7 @@ export default function AdminHeader({
                 category: 'المستخدمون والشركات',
                 type: 'user',
                 title: u.fullName || u.email,
-                desc: u.companyName || u.role,
+                desc: u.companyProfile?.companyNameAr || u.role,
                 path: '/admin/users',
                 icon: Users,
                 iconColor: 'text-[#0284C7] bg-blue-50',
@@ -180,10 +180,24 @@ export default function AdminHeader({
                 category: 'الشحنات المسجلة',
                 type: 'shipment',
                 title: s.trackingNumber || s.id,
-                desc: `${s.originCity || ''} ➔ ${s.destinationCity || ''}`,
+                desc: `${s.originName || ''} ➔ ${s.destName || ''}`,
                 path: '/admin/shipments',
                 icon: Box,
                 iconColor: 'text-emerald-600 bg-emerald-50',
+                keywords: []
+              })
+            )
+          }
+          if (Array.isArray(data.trucks)) {
+            data.trucks.forEach((t) =>
+              mapped.push({
+                category: 'أسطول الشاحنات',
+                type: 'truck',
+                title: t.fleetCode || t.plateNumber,
+                desc: `${t.plateNumber || ''} - ${t.currentCity || ''}`,
+                path: '/admin/fleet',
+                icon: Truck,
+                iconColor: 'text-[#FB8731] bg-orange-50',
                 keywords: []
               })
             )

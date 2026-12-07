@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.DocumentsController = void 0;
 const documents_service_js_1 = require("./documents.service.js");
 const response_util_js_1 = require("../../utils/response.util.js");
+const prisma_util_js_1 = require("../../utils/prisma.util.js");
 class DocumentsController {
     static async uploadDocument(req, res) {
         try {
@@ -22,6 +23,7 @@ class DocumentsController {
                 const requestedUrl = String(req.body.fileUrl || '');
                 fileUrl = requestedUrl.startsWith('/uploads/') ? requestedUrl : '/uploads/sample-doc.pdf';
             }
+            const safeStatus = (0, prisma_util_js_1.isAdminRole)(req.user.role) && status ? String(status) : 'PENDING_REVIEW';
             const doc = await documents_service_js_1.DocumentsService.uploadDocument({
                 shipmentId: shipmentId || undefined,
                 user: req.user,
@@ -29,7 +31,7 @@ class DocumentsController {
                 fileName,
                 fileUrl,
                 fileSize,
-                status: status || 'APPROVED',
+                status: safeStatus,
             });
             return (0, response_util_js_1.sendSuccess)(res, doc, 'تم حفظ المستند بنجاح', 201);
         }

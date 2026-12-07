@@ -68,13 +68,13 @@ export default function PaymentsPage() {
   const handleConfirmTransfer = async (transferId) => {
     try {
       await financeService.confirmTransferByProvider(transferId)
-    } catch {
-      // استمرار التحديث محلياً بسلاسة
+      setIncomingTransfers((prev) =>
+        prev.map((t) => (t.id === transferId ? { ...t, status: 'CONFIRMED_BY_PROVIDER' } : t))
+      )
+      showToast(`تم تأكيد استلام الحوالة (${transferId}) في الحساب البنكي بنجاح وتفعيل الشحنة للتحميل!`)
+    } catch (err) {
+      showToast(err?.message || 'تعذر تأكيد استلام الحوالة في الخادم، يرجى المحاولة لاحقاً.')
     }
-    setIncomingTransfers((prev) =>
-      prev.map((t) => (t.id === transferId ? { ...t, status: 'CONFIRMED_BY_PROVIDER' } : t))
-    )
-    showToast(`✅ تم تأكيد استلام الحوالة (${transferId}) في الحساب البنكي بنجاح وتفعيل الشحنة للتحميل!`)
   }
 
   // رفض المزود للحوالة
@@ -83,19 +83,19 @@ export default function PaymentsPage() {
     const reason = rejectReason || 'الحوالة لم تظهر في حسابنا البنكي'
     try {
       await financeService.rejectTransferByProvider(rejectModalData.id, reason)
-    } catch {
-      // استمرار التحديث محلياً بسلاسة
-    }
-    setIncomingTransfers((prev) =>
-      prev.map((t) =>
-        t.id === rejectModalData.id
-          ? { ...t, status: 'REJECTED_BY_PROVIDER', rejectionReason: reason }
-          : t
+      setIncomingTransfers((prev) =>
+        prev.map((t) =>
+          t.id === rejectModalData.id
+            ? { ...t, status: 'REJECTED_BY_PROVIDER', rejectionReason: reason }
+            : t
+        )
       )
-    )
-    showToast(`❌ تم إشعار الإدارة والمستورد بعدم وصول الحوالة: ${reason}`)
-    setRejectModalData(null)
-    setRejectReason('')
+      showToast(`تم إشعار الإدارة والمستورد بعدم وصول الحوالة: ${reason}`)
+      setRejectModalData(null)
+      setRejectReason('')
+    } catch (err) {
+      showToast(err?.message || 'تعذر رفض الحوالة في الخادم، يرجى المحاولة لاحقاً.')
+    }
   }
 
   const paymentsSource = []

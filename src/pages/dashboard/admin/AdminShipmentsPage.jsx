@@ -108,7 +108,7 @@ export default function AdminShipmentsPage() {
   }
 
   // Apply Manual Control Modifications
-  const handleApplyModification = (e) => {
+  const handleApplyModification = async (e) => {
     e.preventDefault()
     if (!selectedShipment) return
 
@@ -117,6 +117,21 @@ export default function AdminShipmentsPage() {
       if (st === 'في التخليص الجمركي') return { bg: '#E0F2FE', color: '#0284C7' }
       if (st === 'متأخرة') return { bg: '#FEEAEA', color: '#DC2626' }
       return { bg: '#FFF4E8', color: '#EA580C' }
+    }
+
+    const dbStatus =
+      newStatus === 'مكتملة' ? 'DELIVERED' :
+      newStatus === 'في التخليص الجمركي' ? 'CUSTOMS_HOLD' :
+      newStatus === 'متأخرة' ? 'DELAYED' :
+      newStatus === 'قيد الشحن' ? 'IN_TRANSIT' : 'PENDING_PAYMENT'
+
+    const targetId = selectedShipment.dbId || selectedShipment.id
+
+    try {
+      await api.patch(`/shipments/${targetId}/status`, { status: dbStatus })
+    } catch (err) {
+      showToast(err?.message || 'تعذر حفظ تعديل حالة الشحنة في قاعدة البيانات')
+      return
     }
 
     const { bg, color } = getStatusColors(newStatus)
@@ -147,7 +162,6 @@ export default function AdminShipmentsPage() {
       notes: adminNotes || selectedShipment.notes
     })
 
-    // Prepend to Audit Trail
     const newAuditEntry = {
       id: Date.now(),
       details: `تم تعديل الشحنة (${selectedShipment.id}): الحالة إلى ${newStatus} ${
@@ -155,20 +169,10 @@ export default function AdminShipmentsPage() {
       }`,
       performedBy: 'أحمد المدير العام',
       event: 'تعديل يدوي إداري',
-      dateTime: 'الآن - 2026/11/9',
+      dateTime: new Date().toLocaleString('ar-SA'),
       colorDot: 'bg-[#FB8731]'
     }
     setAuditTrail([newAuditEntry, ...auditTrail])
-
-    // حفظ التعديل فورياً وتلقائياً في قاعدة بيانات Supabase
-    const dbStatus =
-      newStatus === 'مكتملة' ? 'DELIVERED' :
-      newStatus === 'في التخليص الجمركي' ? 'CUSTOMS' :
-      newStatus === 'متأخرة' ? 'DELAYED' :
-      newStatus === 'قيد الشحن' ? 'IN_TRANSIT' : 'PENDING'
-
-    const targetId = selectedShipment.dbId || selectedShipment.id
-    api.patch(`/shipments/${targetId}/status`, { status: dbStatus }).catch(() => {})
 
     setAdminNotes('')
     showToast(`تم تطبيق التعديلات بنجاح على الشحنة ${selectedShipment.id}`)

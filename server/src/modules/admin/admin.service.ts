@@ -131,9 +131,17 @@ export class AdminService {
             { fullName: { contains: q } },
             { email: { contains: q } },
             { phone: { contains: q } },
+            { companyProfile: { companyNameAr: { contains: q } } },
           ],
         },
-        select: { id: true, fullName: true, email: true, phone: true, role: true },
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          role: true,
+          companyProfile: { select: { companyNameAr: true } },
+        },
         take: 5,
       }),
     ])

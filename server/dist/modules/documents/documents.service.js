@@ -2,36 +2,39 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DocumentsService = void 0;
 const prisma_js_1 = require("../../config/prisma.js");
-function isAdminRole(role) {
-    const normalized = (role || '').toUpperCase();
-    return normalized === 'SUPER_ADMIN' || normalized === 'ADMIN';
-}
+const prisma_util_js_1 = require("../../utils/prisma.util.js");
 class DocumentsService {
     static async uploadDocument(params) {
+        let resolvedShipmentId = null;
         if (params.shipmentId) {
-            const shipment = await prisma_js_1.prisma.shipment.findUnique({ where: { id: params.shipmentId } });
+            const shipment = await prisma_js_1.prisma.shipment.findFirst({
+                where: (0, prisma_util_js_1.isValidObjectId)(params.shipmentId)
+                    ? { id: params.shipmentId }
+                    : { trackingNumber: params.shipmentId },
+            });
             if (!shipment) {
                 const err = new Error('الشحنة غير موجودة');
                 err.status = 404;
                 throw err;
             }
-            if (!isAdminRole(params.user.role) &&
+            if (!(0, prisma_util_js_1.isAdminRole)(params.user.role) &&
                 shipment.importerId !== params.user.id &&
                 shipment.providerId !== params.user.id) {
                 const err = new Error('غير مصرح لك بإرفاق مستندات لهذه الشحنة');
                 err.status = 403;
                 throw err;
             }
+            resolvedShipmentId = shipment.id;
         }
         return prisma_js_1.prisma.document.create({
             data: {
-                shipmentId: params.shipmentId || null,
+                shipmentId: resolvedShipmentId,
                 userId: params.user.id,
                 docType: params.docType || 'COMMERCIAL_INVOICE',
                 fileName: params.fileName,
                 fileUrl: params.fileUrl,
                 fileSize: params.fileSize,
-                status: params.status || 'APPROVED',
+                status: params.status || 'PENDING_REVIEW',
             },
         });
     }
@@ -56,19 +59,21 @@ class DocumentsService {
         });
     }
     static async getShipmentDocuments(shipmentId, user) {
-        const shipment = await prisma_js_1.prisma.shipment.findUnique({ where: { id: shipmentId } });
+        const shipment = await prisma_js_1.prisma.shipment.findFirst({
+            where: (0, prisma_util_js_1.isValidObjectId)(shipmentId) ? { id: shipmentId } : { trackingNumber: shipmentId },
+        });
         if (!shipment) {
             const err = new Error('الشحنة غير موجودة');
             err.status = 404;
             throw err;
         }
-        if (!isAdminRole(user.role) && shipment.importerId !== user.id && shipment.providerId !== user.id) {
+        if (!(0, prisma_util_js_1.isAdminRole)(user.role) && shipment.importerId !== user.id && shipment.providerId !== user.id) {
             const err = new Error('غير مصرح لك بعرض مستندات هذه الشحنة');
             err.status = 403;
             throw err;
         }
         return prisma_js_1.prisma.document.findMany({
-            where: { shipmentId },
+            where: { shipmentId: shipment.id },
             orderBy: { createdAt: 'desc' },
         });
     }
@@ -82,7 +87,7 @@ class DocumentsService {
             err.status = 404;
             throw err;
         }
-        const ownsDoc = isAdminRole(user.role) ||
+        const ownsDoc = (0, prisma_util_js_1.isAdminRole)(user.role) ||
             doc.userId === user.id ||
             doc.shipment?.importerId === user.id ||
             doc.shipment?.providerId === user.id;

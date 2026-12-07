@@ -5,11 +5,11 @@ import { requireRole } from '../../middlewares/role.middleware.js'
 
 const router = Router()
 
-// استرجاع الشاحنات للخريطة (لمزود الخدمة والسائق والإدارة فقط)
+// استرجاع الشاحنات للخريطة (لمزود الخدمة والسائق والمستورد لشحناته والإدارة)
 router.get(
   '/trucks',
   authenticate,
-  requireRole('PROVIDER', 'DRIVER', 'SUPER_ADMIN', 'ADMIN'),
+  requireRole('PROVIDER', 'DRIVER', 'IMPORTER', 'SUPER_ADMIN', 'ADMIN'),
   FleetController.getTrucks
 )
 

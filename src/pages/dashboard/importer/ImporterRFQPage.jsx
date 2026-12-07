@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react'
 import ImporterSidebar from '../../../components/dashboard/ImporterSidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import { useNotifications } from '../../../context/NotificationContext'
-import { useAuth } from '../../../context/AuthContext'
-import authService from '../../../services/authService'
 import api from '../../../services/api'
 import { translateSector } from '../../../utils/formatters'
 import {
@@ -19,8 +17,6 @@ import {
 
 export default function ImporterRFQPage() {
   const { openNotifications } = useNotifications()
-  const { user: authUser } = useAuth() || {}
-  const currentUser = authUser || authService.getCurrentUser()
 
   const [activeTab, setActiveTab] = useState('الكل')
   const [rfqList, setRfqList] = useState([])
@@ -104,40 +100,42 @@ export default function ImporterRFQPage() {
   const selectedRfq = rfqList.find((r) => r.id === selectedRfqId) || rfqList[0] || null
 
   const handleAcceptBid = async (bid) => {
-    // 0. استدعاء الـ API لاعتماد العرض وإنشاء الشحنة تلقائياً في قاعدة البيانات
-    if (bid.id) {
-      try {
+    try {
+      if (bid.id) {
         await api.post(`/rfq/quote/${bid.id}/accept`)
-      } catch (err) {
-        console.warn('API accept quote notice:', err.message)
       }
-    }
 
-    // 1. Update the bid status in rfqList
-    setRfqList((prevRfqs) =>
-      prevRfqs.map((rfq) => {
-        if (rfq.id === selectedRfq.id) {
-          return {
-            ...rfq,
-            status: 'مكتمل',
-            statusBg: '#E6F9F0',
-            statusColor: '#009F65',
-            bids: rfq.bids ? rfq.bids.map((b) =>
-              b.provider === bid.provider ? { ...b, status: 'مقبول' } : b
-            ) : []
+      setRfqList((prevRfqs) =>
+        prevRfqs.map((rfq) => {
+          if (rfq.id === selectedRfq.id) {
+            return {
+              ...rfq,
+              status: 'مكتمل',
+              statusBg: '#E6F9F0',
+              statusColor: '#009F65',
+              bids: rfq.bids ? rfq.bids.map((b) =>
+                b.provider === bid.provider ? { ...b, status: 'مقبول' } : b
+              ) : []
+            }
           }
-        }
-        return rfq
-      })
-    )
+          return rfq
+        })
+      )
 
-    // 2. Set action notice with request title
-    setActionNotice({
-      type: 'accepted',
-      title: `تم قبول عرض "${bid.provider}" بنجاح!`,
-      subtitle: `لطلب: "${selectedRfq.title}" (${selectedRfq.id}) • بقيمة ${bid.price} وتم تحويله لشحنة فعلية!`,
-      rfqTitle: selectedRfq.title
-    })
+      setActionNotice({
+        type: 'accepted',
+        title: `تم قبول عرض "${bid.provider}" بنجاح!`,
+        subtitle: `لطلب: "${selectedRfq.title}" (${selectedRfq.id}) • بقيمة ${bid.price} وتم تحويله لشحنة فعلية!`,
+        rfqTitle: selectedRfq.title
+      })
+    } catch (err) {
+      setActionNotice({
+        type: 'rejected',
+        title: 'تعذر اعتماد العرض',
+        subtitle: err?.message || 'حدث خطأ أثناء اعتماد العرض على الخادم، يرجى المحاولة لاحقاً.',
+        rfqTitle: selectedRfq?.title || ''
+      })
+    }
     setTimeout(() => setActionNotice(null), 5000)
   }
 
@@ -171,10 +169,6 @@ export default function ImporterRFQPage() {
     e.preventDefault()
     if (!newTitle) return
 
-    let createdId = `RFQ-2026-${Math.floor(450 + Math.random() * 50)}`
-    let dbId = null
-
-    // إرسال طلب عرض السعر لقاعدة بيانات Supabase مباشرة عبر الـ API
     try {
       const res = await api.post('/rfq', {
         sector: 'SEA_FREIGHT',
@@ -183,50 +177,48 @@ export default function ImporterRFQPage() {
         cargoDetails: newTitle,
         budgetMax: 30000
       })
-      if (res?.data) {
-        createdId = res.data.rfqNumber || createdId
-        dbId = res.data.id
-      }
-    } catch (err) {
-      console.warn('API post RFQ notice:', err.message)
-    }
 
-    const newRfq = {
-      id: createdId,
-      dbId: dbId,
-      title: newTitle,
-      type: 'بحري FCL',
-      bidsCount: '0 عروض',
-      route: `${newOrigin || 'شنغهاي'} ← ${newDest || 'ميناء الملك عبد العزيز'}`,
-      origin: newOrigin || 'شنغهاي - الصين',
-      destination: newDest || 'ميناء الملك عبد العزيز - الدمام',
-      weight: '20,000 كغ',
-      budget: '$25,000-$35,000',
-      deadline: '2026-10-30',
-      date: new Date().toLocaleDateString('ar-SA'),
-      status: 'مفتوح',
-      statusType: 'open',
-      statusBg: '#EBF5FE',
-      statusColor: '#0284C7',
-      bids: []
+      const createdId = res?.data?.rfqNumber || `RFQ-2026-${Date.now().toString().slice(-4)}`
+      const dbId = res?.data?.id || null
+
+      const newRfq = {
+        id: createdId,
+        dbId,
+        title: newTitle,
+        type: 'شحن بحري',
+        bidsCount: '0 عروض',
+        route: `${newOrigin || 'شنغهاي'} ← ${newDest || 'ميناء الملك عبد العزيز'}`,
+        origin: newOrigin || 'شنغهاي - الصين',
+        destination: newDest || 'ميناء الملك عبد العزيز - الدمام',
+        weight: '20,000 كغ',
+        budget: '$25,000-$35,000',
+        deadline: new Date().toISOString().split('T')[0],
+        date: new Date().toLocaleDateString('ar-SA'),
+        status: 'مفتوح',
+        statusType: 'open',
+        statusBg: '#EBF5FE',
+        statusColor: '#0284C7',
+        bids: []
+      }
+      const updatedList = [newRfq, ...rfqList]
+      setRfqList(updatedList)
+      setSelectedRfqId(newRfq.id)
+      setShowNewModal(false)
+      setNewTitle('')
+      setNewOrigin('')
+      setNewDest('')
+      setActionNotice({
+        type: 'accepted',
+        title: 'تم نشر طلب عرض السعر بنجاح في قاعدة البيانات!',
+        subtitle: `طلبك "${newRfq.title}" مسجل ومتاح الآن لمزودي الخدمة لتقديم عروضهم.`
+      })
+    } catch (err) {
+      setActionNotice({
+        type: 'rejected',
+        title: 'تعذر نشر طلب التسعير',
+        subtitle: err?.message || 'حدث خطأ أثناء إرسال الطلب للخادم، يرجى المحاولة مرة أخرى.'
+      })
     }
-    const updatedList = [newRfq, ...rfqList]
-    setRfqList(updatedList)
-    setSelectedRfqId(newRfq.id)
-    if (currentUser?.email) {
-      try {
-        localStorage.setItem(`meynaa_rfqs_${currentUser.email}`, JSON.stringify(updatedList))
-      } catch {}
-    }
-    setShowNewModal(false)
-    setNewTitle('')
-    setNewOrigin('')
-    setNewDest('')
-    setActionNotice({
-      type: 'accepted',
-      title: 'تم نشر طلب عرض السعر بنجاح في قاعدة البيانات!',
-      subtitle: `طلبك "${newRfq.title}" مسجل ومتاح الآن لمزودي الخدمة لتقديم عروضهم.`
-    })
     setTimeout(() => setActionNotice(null), 5000)
   }
 

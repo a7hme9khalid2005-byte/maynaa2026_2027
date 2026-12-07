@@ -34,6 +34,8 @@ export default function ImporterPaymentsPage() {
   const [showDirectTransferModal, setShowDirectTransferModal] = useState(false)
   const [toastMessage, setToastMessage] = useState(null)
   const [copiedIban, setCopiedIban] = useState(false)
+  const [selectedReceiptFile, setSelectedReceiptFile] = useState(null)
+  const [submittingTransfer, setSubmittingTransfer] = useState(false)
 
   // حالة الفترة التجريبية (3 أيام مجانية) للمستخدم الحالي
   const [trialInfo, setTrialInfo] = useState({
@@ -151,12 +153,20 @@ export default function ImporterPaymentsPage() {
 
   const handleSubmitTransferToAdmin = async (e) => {
     e.preventDefault()
-    const refNum = transferData.referenceNumber ? `TRX-${transferData.referenceNumber}` : `TRX-${Math.floor(98700 + Math.random() * 200)}`
+    if (submittingTransfer) return
+    setSubmittingTransfer(true)
+    const refNum = transferData.referenceNumber
+      ? transferData.referenceNumber.trim()
+      : `TRX-${Date.now().toString().slice(-6)}`
 
-    // إرسال الإشعار للباك إند الحقيقي
     try {
       const formData = new FormData()
-      formData.append('invoiceId', 'INV-2026-0042')
+      if (transferData.shipmentNumber.trim()) {
+        formData.append('invoiceId', transferData.shipmentNumber.trim())
+      }
+      if (selectedReceiptFile) {
+        formData.append('receiptFile', selectedReceiptFile)
+      }
       formData.append('currency', transferData.currency)
       formData.append('subtotalAmount', basePrice)
       formData.append('transferAmount', totalAmount)
@@ -164,32 +174,38 @@ export default function ImporterPaymentsPage() {
       formData.append('senderAccountName', transferData.senderName)
       formData.append('transferRefNumber', refNum)
       formData.append('transferDate', new Date().toISOString())
+
       await financeService.submitTransferToAdmin(formData)
-    } catch {
-      // استمرار التحديث محلياً بسلاسة
-    }
 
-    const newTx = {
-      id: refNum,
-      date: new Date().toISOString().split('T')[0],
-      description: `سداد شحنة ${transferData.shipmentNumber} (تحويل بنكي خارجي)`,
-      currency: transferData.currency,
-      currencySymbol,
-      subtotal: basePrice,
-      commissionRate: effectiveCommissionRate,
-      commissionAmount,
-      isTrial: trialInfo.isActive,
-      amount: transferData.currency === 'USD' ? `$${totalAmount.toLocaleString()}` : `${totalAmount.toLocaleString()} ${currencySymbol}`,
-      amountNum: totalAmount,
-      status: 'في انتظار تدقيق الإدارة',
-      statusBg: '#FEF3C7',
-      statusColor: '#D97706'
-    }
+      const newTx = {
+        id: refNum,
+        date: new Date().toISOString().split('T')[0],
+        description: `سداد شحنة ${transferData.shipmentNumber || 'لوجستية'} (تحويل بنكي خارجي)`,
+        currency: transferData.currency,
+        currencySymbol,
+        subtotal: basePrice,
+        commissionRate: effectiveCommissionRate,
+        commissionAmount,
+        isTrial: Boolean(trialInfo.isActive),
+        amount: transferData.currency === 'USD' ? `$${totalAmount.toLocaleString()}` : `${totalAmount.toLocaleString()} ${currencySymbol}`,
+        amountNum: totalAmount,
+        status: 'في انتظار تدقيق الإدارة',
+        statusBg: '#FEF3C7',
+        statusColor: '#D97706'
+      }
 
-    setTransactions([newTx, ...transactions])
-    setShowDirectTransferModal(false)
-    setToastMessage(`تم إرسال إشعار التحويل البنكي الخارجي إلى إدارة المنصة للتدقيق، وسيقوم الأدمن بمراجعته وإحالته لمزود الخدمة!`)
-    setTimeout(() => setToastMessage(null), 5500)
+      setTransactions((prev) => [newTx, ...prev])
+      setShowDirectTransferModal(false)
+      setSelectedReceiptFile(null)
+      setTransferData((prev) => ({ ...prev, referenceNumber: '', fileName: '' }))
+      setToastMessage('تم إرسال إشعار التحويل البنكي الخارجي إلى إدارة المنصة للتدقيق بنجاح!')
+      setTimeout(() => setToastMessage(null), 5500)
+    } catch (err) {
+      setToastMessage(err?.message || 'تعذر إرسال إشعار التحويل، تأكد من وجود شحنة مرتبطة وحاول مجدداً.')
+      setTimeout(() => setToastMessage(null), 5500)
+    } finally {
+      setSubmittingTransfer(false)
+    }
   }
 
   return (
@@ -538,10 +554,10 @@ export default function ImporterPaymentsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-gray-700 mb-1">رقم الشحنة</label>
+                  <label className="block text-gray-700 mb-1">رقم الشحنة أو الفاتورة (اختياري)</label>
                   <input
                     type="text"
-                    required
+                    placeholder="اختياري — مثال: SHN-2026-001"
                     value={transferData.shipmentNumber}
                     onChange={(e) => setTransferData({ ...transferData, shipmentNumber: e.target.value })}
                     className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-right font-mono focus:outline-none focus:border-[#FB8731]"
@@ -624,8 +640,10 @@ export default function ImporterPaymentsPage() {
                     className="hidden"
                     id="receipt-file-input"
                     onChange={(e) => {
-                      if (e.target.files && e.target.files[0]) {
-                        setTransferData({ ...transferData, fileName: e.target.files[0].name })
+                      const file = e.target.files?.[0]
+                      if (file) {
+                        setSelectedReceiptFile(file)
+                        setTransferData({ ...transferData, fileName: file.name })
                       }
                     }}
                   />

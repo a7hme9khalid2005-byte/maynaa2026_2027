@@ -104,7 +104,7 @@ export default function DocumentPreviewModal({
                   <Ship className="w-4 h-4" />
                 </div>
               </div>
-              <p className="text-[10px] text-[#64748B] mt-1">Meyna Logistics Documentation & Customs Portal</p>
+              <p className="text-[10px] text-[#64748B] mt-1">MEYNAA Logistics Documentation & Customs Portal</p>
               <p className="text-[10px] text-gray-400">وثيقة جمركية معتمدة صادرة إلكترونياً</p>
             </div>
           </div>

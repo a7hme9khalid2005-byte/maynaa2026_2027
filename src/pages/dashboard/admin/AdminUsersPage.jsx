@@ -60,7 +60,7 @@ ${subDivider}
 [ 2. بيانات تسجيل الدخول والاتصال (سري للغاية) ]
 ${subDivider}
 البريد الإلكتروني     : ${user.email}
-كلمة المرور المؤقتة   : ${user.password}
+حالة كلمة المرور      : محمية ومشفرة
 رقم الهاتف المعتمد   : ${user.phone}
 
 [ 3. مستندات التحقق المرفوعة (KYC) ]
@@ -173,44 +173,44 @@ export default function AdminUsersPage() {
   }
 
   // Action status changes (اعتماد وتفعيل / إيقاف مؤقت / ترفض)
-  const handleUpdateStatus = (newStatus, bg, color) => {
-    const updated = {
-      ...selectedUser,
-      status: newStatus,
-      statusBg: bg,
-      statusColor: color
+  const handleUpdateStatus = async (newStatus, bg, color) => {
+    if (!selectedUser?.id) return
+    const dbStatus = (newStatus === 'مفعل' || newStatus === 'نشط') ? 'ACTIVE' : (newStatus === 'مرفوض' || newStatus === 'إيقاف') ? 'BLOCKED' : 'PENDING_VERIFICATION'
+    try {
+      await api.patch(`/admin/users/${selectedUser.id}/status`, { status: dbStatus })
+      const updated = {
+        ...selectedUser,
+        status: newStatus,
+        statusBg: bg,
+        statusColor: color
+      }
+      setSelectedUser(updated)
+      setUsersList((prev) => prev.map((u) => (u.id === selectedUser.id ? updated : u)))
+      setActionFeedback(`تم تحديث حالة الحساب إلى: ${newStatus} وحفظها في قاعدة البيانات`)
+    } catch (err) {
+      setActionFeedback(err?.message || 'تعذر تحديث حالة الحساب في الخادم، يرجى المحاولة لاحقاً')
     }
-    setSelectedUser(updated)
-    setUsersList((prev) => prev.map((u) => (u.id === selectedUser.id ? updated : u)))
-
-    // تحديث قاعدة بيانات Supabase الحقيقية
-    if (selectedUser?.id) {
-      const dbStatus = (newStatus === 'مفعل' || newStatus === 'نشط') ? 'ACTIVE' : (newStatus === 'مرفوض' || newStatus === 'إيقاف') ? 'BLOCKED' : 'PENDING_VERIFICATION'
-      api.patch(`/admin/users/${selectedUser.id}/status`, { status: dbStatus }).catch(() => {})
-    }
-
-    setActionFeedback(`تم تحديث حالة الحساب إلى: ${newStatus} وحفظها في قاعدة البيانات`)
-    setTimeout(() => setActionFeedback(''), 3000)
+    setTimeout(() => setActionFeedback(''), 3500)
   }
 
   // Confirm Rejection from Modal
-  const handleConfirmRejection = () => {
-    const updated = {
-      ...selectedUser,
-      status: 'مرفوض',
-      statusBg: '#FEEAEA',
-      statusColor: '#DC2626'
+  const handleConfirmRejection = async () => {
+    if (!selectedUser?.id) return
+    try {
+      await api.patch(`/admin/users/${selectedUser.id}/status`, { status: 'BLOCKED' })
+      const updated = {
+        ...selectedUser,
+        status: 'مرفوض',
+        statusBg: '#FEEAEA',
+        statusColor: '#DC2626'
+      }
+      setSelectedUser(updated)
+      setUsersList((prev) => prev.map((u) => (u.id === selectedUser.id ? updated : u)))
+      setShowRejectModal(false)
+      setActionFeedback(`تم رفض طلب تسجيل (${selectedUser.name}) بنجاح${sendNotification ? ' وإرسال إشعار للشركة' : ''}`)
+    } catch (err) {
+      setActionFeedback(err?.message || 'تعذر حفظ رفض الحساب في الخادم، يرجى المحاولة لاحقاً')
     }
-    setSelectedUser(updated)
-    setUsersList((prev) => prev.map((u) => (u.id === selectedUser.id ? updated : u)))
-
-    // تحديث قاعدة بيانات Supabase الحقيقية
-    if (selectedUser?.id) {
-      api.patch(`/admin/users/${selectedUser.id}/status`, { status: 'BLOCKED' }).catch(() => {})
-    }
-
-    setShowRejectModal(false)
-    setActionFeedback(`تم رفض طلب تسجيل (${selectedUser.name}) بنجاح${sendNotification ? ' وإرسال إشعار للشركة' : ''}`)
     setTimeout(() => setActionFeedback(''), 4000)
   }
 

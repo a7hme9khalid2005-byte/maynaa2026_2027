@@ -14,7 +14,7 @@ import {
   Navigation
 } from 'lucide-react'
 
-// Hub locations with real GPS coordinates matching user's screenshot
+// Hub locations with real GPS coordinates
 const HUBS = [
   {
     id: 'jeddah',
@@ -25,10 +25,8 @@ const HUBS = [
     badgeOffset: [-10, -35],
     dotColor: '#EF4444',
     heatRadius: 110000,
-    activeShipments: 3820,
-    density: '94%',
-    throughput: '4.2 مليون طن/شهر',
-    status: 'ذروة تشغيلية عالية',
+    region: 'ساحل البحر الأحمر - بوابة شحن بحري دولية',
+    status: 'متصل ومفعّل',
     icon: Anchor
   },
   {
@@ -40,25 +38,21 @@ const HUBS = [
     badgeOffset: [-10, 35],
     dotColor: '#F97316',
     heatRadius: 95000,
-    activeShipments: 2410,
-    density: '88%',
-    throughput: '3.1 مليون طن/شهر',
-    status: 'حركة شحن مكثفة',
+    region: 'ساحل الخليج العربي - بوابة شحن بحري',
+    status: 'متصل ومفعّل',
     icon: Anchor
   },
   {
     id: 'kacst',
-    name: 'مدينة الملك عبدالعزيز',
+    name: 'الرياض (الميناء الجاف)',
     fullName: 'الميناء الجاف والمركز اللوجستي بالرياض',
     type: 'dry',
     coords: [24.7136, 46.6753],
     badgeOffset: [-10, -50],
     dotColor: '#F59E0B',
     heatRadius: 85000,
-    activeShipments: 1940,
-    density: '81%',
-    throughput: '1.8 مليون طن/شهر',
-    status: 'مركز توزيع إقليمي نشط',
+    region: 'المنطقة الوسطى - مركز توزيع وتخليص بري',
+    status: 'متصل ومفعّل',
     icon: Building2
   },
   {
@@ -70,10 +64,8 @@ const HUBS = [
     badgeOffset: [-10, -40],
     dotColor: '#FB8731',
     heatRadius: 75000,
-    activeShipments: 890,
-    density: '68%',
-    throughput: '750 ألف طن/شهر',
-    status: 'منفذ بري حيوي مفتوح 24/7',
+    region: 'الحدود الشمالية - منفذ عبور ونقل بري',
+    status: 'متصل ومفعّل',
     icon: Truck
   }
 ]
@@ -104,7 +96,7 @@ const MAP_THEMES = {
   }
 }
 
-export default function RealLogisticsMap() {
+export default function RealLogisticsMap({ kpiData = null }) {
   const rootRef = useRef(null)
   const mapContainerRef = useRef(null)
   const mapInstanceRef = useRef(null)
@@ -458,7 +450,10 @@ export default function RealLogisticsMap() {
                 </span>
               </div>
               <p className="text-[10px] text-gray-400 mt-0.5">
-                حجم الحركة: <span className="font-bold text-white">{selectedHub.activeShipments} شحنة نشطة</span> • الكثافة: <span className="font-bold text-[#FB8731]">{selectedHub.density}</span> • السعة: <span className="font-bold text-gray-300">{selectedHub.throughput}</span>
+                {selectedHub.region} • إجمالي الشحنات المسجلة بالمنصة:{' '}
+                <span className="font-bold text-[#FB8731] font-mono">
+                  {(kpiData?.totalShipments ?? 0).toLocaleString()}
+                </span>
               </p>
             </div>
           </div>

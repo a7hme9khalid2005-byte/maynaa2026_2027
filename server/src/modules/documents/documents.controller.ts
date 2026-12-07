@@ -1,6 +1,7 @@
 import { Response } from 'express'
 import { DocumentsService } from './documents.service.js'
 import { sendSuccess, sendError } from '../../utils/response.util.js'
+import { isAdminRole } from '../../utils/prisma.util.js'
 import { AuthRequest } from '../../middlewares/auth.middleware.js'
 
 export class DocumentsController {
@@ -23,6 +24,8 @@ export class DocumentsController {
         fileUrl = requestedUrl.startsWith('/uploads/') ? requestedUrl : '/uploads/sample-doc.pdf'
       }
 
+      const safeStatus = isAdminRole(req.user.role) && status ? String(status) : 'PENDING_REVIEW'
+
       const doc = await DocumentsService.uploadDocument({
         shipmentId: shipmentId || undefined,
         user: req.user,
@@ -30,7 +33,7 @@ export class DocumentsController {
         fileName,
         fileUrl,
         fileSize,
-        status: status || 'APPROVED',
+        status: safeStatus,
       })
 
       return sendSuccess(res, doc, 'تم حفظ المستند بنجاح', 201)

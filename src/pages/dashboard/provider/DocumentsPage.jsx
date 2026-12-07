@@ -153,9 +153,7 @@ export default function DocumentsPage() {
         payload.append('shipmentId', formData.shipment)
       }
 
-      const res = await api.post('/documents/upload', payload, {
-        headers: selectedFile ? { 'Content-Type': 'multipart/form-data' } : undefined
-      })
+      const res = await api.postFormData('/documents/upload', payload)
       const created = res?.data ? mapApiDocument(res.data) : null
       if (created) {
         setDocsList((prev) => [created, ...prev])
@@ -174,8 +172,8 @@ export default function DocumentsPage() {
       })
       setToastMessage(`تم رفع المستند "${formData.name}" بنجاح وحفظه في المنصة!`)
       setTimeout(() => setToastMessage(null), 4000)
-    } catch {
-      setToastMessage('تعذر رفع المستند حالياً، يرجى المحاولة مرة أخرى.')
+    } catch (err) {
+      setToastMessage(err?.message || 'تعذر رفع المستند حالياً، يرجى المحاولة مرة أخرى.')
       setTimeout(() => setToastMessage(null), 4000)
     } finally {
       setUploading(false)
@@ -584,7 +582,7 @@ export default function DocumentsPage() {
                     <option value="">مستند عام (غير مرتبط بشحنة)</option>
                     {shipmentsList.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.trackingNumber || s.id} ({s.originCity || ''} - {s.destinationCity || ''})
+                        {s.trackingNumber || s.id} ({s.originName || s.originCity || ''} - {s.destName || s.destinationCity || ''})
                       </option>
                     ))}
                   </select>

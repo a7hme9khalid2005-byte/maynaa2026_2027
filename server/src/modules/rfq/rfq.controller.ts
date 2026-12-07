@@ -17,7 +17,7 @@ export class RFQController {
       })
       return sendSuccess(res, rfq, 'تم إنشاء طلب التسعير بنجاح', 201)
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -26,7 +26,7 @@ export class RFQController {
       const rfqs = await RFQService.getOpenMarketRFQs()
       return sendSuccess(res, rfqs, 'تم استرجاع طلبات التسعير المتاحة في السوق')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -35,7 +35,7 @@ export class RFQController {
       const rfqs = await RFQService.getMyRFQs(req.user!.id)
       return sendSuccess(res, rfqs, 'تم استرجاع طلبات التسعير الخاصة بك بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -44,7 +44,7 @@ export class RFQController {
       const quotes = await RFQService.getProviderQuotes(req.user!.id)
       return sendSuccess(res, quotes, 'تم استرجاع عروض الأسعار المقدمة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -60,7 +60,7 @@ export class RFQController {
       })
       return sendSuccess(res, quote, 'تم تقديم عرض السعر بنجاح', 201)
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 
@@ -70,7 +70,7 @@ export class RFQController {
       const result = await RFQService.acceptQuote(id, req.user!.id)
       return sendSuccess(res, result, 'تم اعتماد العرض وإنشاء الشحنة')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return sendError(res, err.message, err.status || 400)
     }
   }
 }

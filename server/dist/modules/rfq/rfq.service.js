@@ -1,12 +1,22 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RFQService = void 0;
+const crypto_1 = __importDefault(require("crypto"));
 const prisma_js_1 = require("../../config/prisma.js");
+const prisma_util_js_1 = require("../../utils/prisma.util.js");
+const generateUniqueRefCode = (prefix) => {
+    const year = new Date().getFullYear();
+    const ts = Date.now().toString(36).slice(-5).toUpperCase();
+    const rand = crypto_1.default.randomBytes(2).toString('hex').toUpperCase();
+    return `${prefix}-${year}-${ts}${rand}`;
+};
 class RFQService {
     // 1. إنشاء طلب تسعير جديد من المستورد
     static async createRFQ(params) {
-        const count = await prisma_js_1.prisma.rFQRequest.count();
-        const rfqNumber = `RFQ-2026-${String(count + 1).padStart(4, '0')}`;
+        const rfqNumber = generateUniqueRefCode('RFQ');
         const rfq = await prisma_js_1.prisma.rFQRequest.create({
             data: {
                 rfqNumber,
@@ -96,15 +106,18 @@ class RFQService {
     }
     // 3. تقديم مزود الخدمة لعرض سعر منافس
     static async submitQuote(params) {
+        const validRfqId = (0, prisma_util_js_1.assertValidObjectId)(params.rfqId, 'معرّف طلب التسعير غير صالح');
         if (!Number.isFinite(params.price) || params.price <= 0) {
             throw new Error('يرجى إدخال سعر عرض صالح أكبر من الصفر');
         }
         if (!Number.isInteger(params.transitDays) || params.transitDays <= 0) {
             throw new Error('يرجى إدخال مدة توصيل صالحة بالأيام');
         }
-        const rfq = await prisma_js_1.prisma.rFQRequest.findUnique({ where: { id: params.rfqId } });
+        const rfq = await prisma_js_1.prisma.rFQRequest.findUnique({ where: { id: validRfqId } });
         if (!rfq) {
-            throw new Error('طلب التسعير غير موجود');
+            const err = new Error('طلب التسعير غير موجود');
+            err.status = 404;
+            throw err;
         }
         if (rfq.status !== 'OPEN') {
             throw new Error('عذراً، هذا الطلب مغلق ولا يقبل عروضاً جديدة');
@@ -113,7 +126,7 @@ class RFQService {
         const totalAmount = params.price + taxAmount;
         const quote = await prisma_js_1.prisma.quote.create({
             data: {
-                rfqId: params.rfqId,
+                rfqId: validRfqId,
                 providerId: params.providerId,
                 price: params.price,
                 taxAmount,
@@ -143,14 +156,20 @@ class RFQService {
     }
     // 4. قبول العرض من قبل المستورد -> تحويله لشحنة وتوليد الفاتورة بشكل ذري يمنع التكرار
     static async acceptQuote(quoteId, importerId) {
+        const validQuoteId = (0, prisma_util_js_1.assertValidObjectId)(quoteId, 'معرّف العرض غير صالح');
         const quote = await prisma_js_1.prisma.quote.findUnique({
-            where: { id: quoteId },
+            where: { id: validQuoteId },
             include: { rfq: true, provider: true },
         });
-        if (!quote)
-            throw new Error('العرض غير موجود');
+        if (!quote) {
+            const err = new Error('العرض غير موجود');
+            err.status = 404;
+            throw err;
+        }
         if (quote.rfq.importerId !== importerId) {
-            throw new Error('غير مصرح لك بقبول هذا العرض');
+            const err = new Error('غير مصرح لك بقبول هذا العرض');
+            err.status = 403;
+            throw err;
         }
         if (quote.isAccepted || quote.rfq.status !== 'OPEN') {
             throw new Error('تم قبول عرض لهذا الطلب مسبقاً ولا يمكن تكرار القبول');
@@ -165,7 +184,7 @@ class RFQService {
         }
         // 2. تحديد العرض كمقبول
         const acceptedQuote = await prisma_js_1.prisma.quote.updateMany({
-            where: { id: quoteId, isAccepted: false },
+            where: { id: validQuoteId, isAccepted: false },
             data: { isAccepted: true },
         });
         if (acceptedQuote.count !== 1) {
@@ -190,10 +209,9 @@ class RFQService {
             rate = config.commissionCustom;
         const commissionAmount = (quote.price * rate) / 100;
         const providerPayoutNet = quote.totalAmount - commissionAmount;
-        // 4. توليد رقم الشحنة ورقم الفاتورة
-        const shipmentCount = await prisma_js_1.prisma.shipment.count();
-        const trackingNumber = `SHN-2026-${String(shipmentCount + 101).padStart(3, '0')}`;
-        const invoiceNumber = `INV-2026-${String(shipmentCount + 1).padStart(4, '0')}`;
+        // 4. توليد رقم شحنة ورقم فاتورة فريدين غير قابلين للتصادم
+        const trackingNumber = generateUniqueRefCode('SHN');
+        const invoiceNumber = generateUniqueRefCode('INV');
         // 5. إنشاء الشحنة
         const shipment = await prisma_js_1.prisma.shipment.create({
             data: {

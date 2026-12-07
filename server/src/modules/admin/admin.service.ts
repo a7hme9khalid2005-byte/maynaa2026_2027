@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import { prisma } from '../../config/prisma.js'
 import { assertValidObjectId } from '../../utils/prisma.util.js'
 
@@ -296,8 +297,9 @@ export class AdminService {
     content: string
     type?: string
   }) {
-    const ticketCount = await prisma.supportTicket.count()
-    const ticketNum = data.ticketNum || `#${1001 + ticketCount}`
+    const suffix = crypto.randomBytes(2).toString('hex').toUpperCase()
+    const ts = Date.now().toString(36).slice(-4).toUpperCase()
+    const ticketNum = data.ticketNum || `#TKT-${ts}${suffix}`
     return prisma.supportTicket.create({
       data: {
         ticketNum,

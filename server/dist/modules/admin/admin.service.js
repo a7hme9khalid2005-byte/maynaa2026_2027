@@ -1,6 +1,10 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AdminService = void 0;
+const crypto_1 = __importDefault(require("crypto"));
 const prisma_js_1 = require("../../config/prisma.js");
 const prisma_util_js_1 = require("../../utils/prisma.util.js");
 class AdminService {
@@ -252,8 +256,9 @@ class AdminService {
         });
     }
     static async createSupportTicket(data) {
-        const ticketCount = await prisma_js_1.prisma.supportTicket.count();
-        const ticketNum = data.ticketNum || `#${1001 + ticketCount}`;
+        const suffix = crypto_1.default.randomBytes(2).toString('hex').toUpperCase();
+        const ts = Date.now().toString(36).slice(-4).toUpperCase();
+        const ticketNum = data.ticketNum || `#TKT-${ts}${suffix}`;
         return prisma_js_1.prisma.supportTicket.create({
             data: {
                 ticketNum,

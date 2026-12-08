@@ -22,55 +22,91 @@ import {
 } from 'lucide-react'
 
 
+const INITIAL_QUOTE_FORM = {
+  rfqId: '',
+  freightCost: '',
+  customsCost: '',
+  truckingCost: '',
+  insuranceCost: '',
+  carrier: '',
+  transitTime: '',
+  pickupDate: '',
+  validityDays: '14 يوماً',
+  notes: ''
+}
+
 export default function RFQPage() {
-  const { openNotifications } = useNotifications()
+  const { openNotifications, unreadCount } = useNotifications()
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('الكل')
   const [typeFilter, setTypeFilter] = useState('الكل')
 
   const [rfqList, setRfqList] = useState([])
   const [showQuoteModal, setShowQuoteModal] = useState(false)
+  const [submittingQuote, setSubmittingQuote] = useState(false)
   const [toastMessage, setToastMessage] = useState(null)
+  const [quoteForm, setQuoteForm] = useState(INITIAL_QUOTE_FORM)
 
-  // Quote Form State
-  const [quoteForm, setQuoteForm] = useState({
-    rfqId: '',
-    freightCost: '5200',
-    customsCost: '650',
-    truckingCost: '800',
-    insuranceCost: '150',
-    carrier: 'Maersk Line / الخط الملاحي ميرسك',
-    transitTime: '12 - 14 يوم عمل',
-    pickupDate: '2026-09-12',
-    validityDays: '14 يوماً',
-    notes: 'السعر شامل رسوم التفريغ والتوثيق الجمركي النهائي والتسليم لباب المستودع.'
-  })
-
-  // قراءة طلبات عروض الأسعار المفتوحة من قاعدة بيانات MongoDB
+  // قراءة طلبات عروض الأسعار المفتوحة وعروض المزود المقدمة من قاعدة البيانات
   useEffect(() => {
-    api.get('/rfq/market')
-      .then((res) => {
-        if (Array.isArray(res?.data) && res.data.length > 0) {
-          const mapped = res.data.map((r) => ({
+    Promise.allSettled([api.get('/rfq/market'), api.get('/rfq/provider/my-quotes')])
+      .then(([marketRes, myQuotesRes]) => {
+        const marketData =
+          marketRes.status === 'fulfilled' && Array.isArray(marketRes.value?.data)
+            ? marketRes.value.data
+            : []
+        const myQuotes =
+          myQuotesRes.status === 'fulfilled' && Array.isArray(myQuotesRes.value?.data)
+            ? myQuotesRes.value.data
+            : []
+
+        const myQuotesByRfq = new Map()
+        myQuotes.forEach((q) => {
+          const key = q?.rfqId || q?.rfq?.id
+          if (key) myQuotesByRfq.set(key, q)
+        })
+
+        const mapped = marketData.map((r) => {
+          const submittedQuote = myQuotesByRfq.get(r.id)
+          const hasSubmitted = Boolean(submittedQuote)
+          const status = hasSubmitted
+            ? 'تم تقديم عرض'
+            : r.status === 'OPEN'
+              ? 'جديد'
+              : 'قيد المراجعة'
+          const statusBg = hasSubmitted
+            ? '#D6F5E6'
+            : r.status === 'OPEN'
+              ? '#DCF0FE'
+              : '#FEDECA'
+          const statusColor = hasSubmitted
+            ? '#059669'
+            : r.status === 'OPEN'
+              ? '#0284C7'
+              : '#EA580C'
+
+          return {
             id: r.rfqNumber || `RFQ-${r.id.slice(0, 8)}`,
             dbId: r.id,
-            importer: r.importer?.fullName || 'مستورد معتمد',
+            importer: r.importer?.companyProfile?.companyNameAr || r.importer?.fullName || 'مستورد معتمد',
             type: translateSector(r.sector),
-            origin: r.originCity || 'ميناء المنشأ',
-            destination: r.destinationCity || 'مستودع الوجهة',
-            weight: r.weightKg ? `${(r.weightKg / 1000).toFixed(1)} طن` : '15 طن',
+            origin: r.originCity || 'غير محدد',
+            destination: r.destinationCity || 'غير محدد',
+            weight: r.weightKg ? `${(r.weightKg / 1000).toFixed(1)} طن` : 'غير محدد',
             date: new Date(r.createdAt || Date.now()).toLocaleDateString('ar-SA'),
-            budget: r.budgetMax ? `$${r.budgetMax.toLocaleString()}` : '$5,000-$10,000',
-            status: r.status === 'OPEN' ? 'جديد' : 'قيد المراجعة',
-            statusBg: r.status === 'OPEN' ? '#DCF0FE' : '#FEDECA',
-            statusColor: r.status === 'OPEN' ? '#0284C7' : '#EA580C',
-          }))
-          setRfqList(mapped)
-          if (mapped.length > 0) {
-            setQuoteForm((prev) => ({ ...prev, rfqId: mapped[0].id }))
+            budget: r.budgetMax ? `$${Number(r.budgetMax).toLocaleString()}` : 'غير محددة',
+            hasSubmittedQuote: hasSubmitted,
+            submittedPrice: submittedQuote?.price ?? null,
+            status,
+            statusBg,
+            statusColor,
           }
-        } else {
-          setRfqList([])
+        })
+
+        setRfqList(mapped)
+        const firstOpen = mapped.find((item) => !item.hasSubmittedQuote) || mapped[0]
+        if (firstOpen) {
+          setQuoteForm((prev) => ({ ...prev, rfqId: prev.rfqId || firstOpen.id }))
         }
       })
       .catch(() => {
@@ -133,9 +169,14 @@ export default function RFQPage() {
     (parseFloat(quoteForm.insuranceCost) || 0)
 
   const handleOpenQuoteModal = (targetRfqId = null) => {
-    if (targetRfqId) {
-      setQuoteForm((prev) => ({ ...prev, rfqId: targetRfqId }))
-    }
+    const defaultId =
+      targetRfqId ||
+      (rfqList.find((r) => !r.hasSubmittedQuote) || rfqList[0])?.id ||
+      ''
+    setQuoteForm({
+      ...INITIAL_QUOTE_FORM,
+      rfqId: defaultId,
+    })
     setShowQuoteModal(true)
   }
 
@@ -147,21 +188,50 @@ export default function RFQPage() {
     e.preventDefault()
 
     const targetDbId = currentRfq?.dbId || currentRfq?.id
-    if (!targetDbId) return
+    if (!targetDbId || submittingQuote) return
 
+    const freightCost = parseFloat(quoteForm.freightCost) || 0
+    const customsCost = parseFloat(quoteForm.customsCost) || 0
+    const truckingCost = parseFloat(quoteForm.truckingCost) || 0
+    const insuranceCost = parseFloat(quoteForm.insuranceCost) || 0
+    const transitDays = parseInt(quoteForm.transitTime, 10)
+
+    if (!Number.isFinite(totalQuotePrice) || totalQuotePrice <= 0) {
+      setToastMessage('يرجى إدخال بنود تسعير صالحة بحيث يكون إجمالي العرض أكبر من 0')
+      setTimeout(() => setToastMessage(null), 4000)
+      return
+    }
+    if (!Number.isInteger(transitDays) || transitDays <= 0) {
+      setToastMessage('يرجى إدخال مدة شحن صالحة بالأيام (رقم صحيح موجب)')
+      setTimeout(() => setToastMessage(null), 4000)
+      return
+    }
+
+    setSubmittingQuote(true)
     try {
       await api.post('/rfq/quote', {
         rfqId: targetDbId,
         price: totalQuotePrice,
-        transitDays: parseInt(quoteForm.transitTime, 10) || 14,
-        notes: quoteForm.notes
+        transitDays,
+        carrier: quoteForm.carrier.trim() || undefined,
+        pickupDate: quoteForm.pickupDate || undefined,
+        validityDays: quoteForm.validityDays || undefined,
+        costBreakdown: {
+          freightCost,
+          customsCost,
+          truckingCost,
+          insuranceCost,
+        },
+        notes: quoteForm.notes.trim() || undefined,
       })
 
-      setRfqList(
-        rfqList.map((item) =>
+      setRfqList((prev) =>
+        prev.map((item) =>
           item.id === quoteForm.rfqId
             ? {
                 ...item,
+                hasSubmittedQuote: true,
+                submittedPrice: totalQuotePrice,
                 status: 'تم تقديم عرض',
                 statusBg: '#D6F5E6',
                 statusColor: '#059669'
@@ -171,13 +241,16 @@ export default function RFQPage() {
       )
 
       setShowQuoteModal(false)
+      setQuoteForm({ ...INITIAL_QUOTE_FORM })
       setToastMessage(
         `تم إرسال عرض السعر بنجاح بقيمة $${totalQuotePrice.toLocaleString()} للطلب ${quoteForm.rfqId} (${currentRfq.importer})!`
       )
       setTimeout(() => setToastMessage(null), 4500)
     } catch (err) {
-      setToastMessage(err?.message || 'تعذر إرسال عرض السعر للخادم، يرجى التأكد من البيانات والمحاولة مجدداً.')
+      setToastMessage(err?.data?.message || err?.message || 'تعذر إرسال عرض السعر للخادم، يرجى التأكد من البيانات والمحاولة مجدداً.')
       setTimeout(() => setToastMessage(null), 4500)
+    } finally {
+      setSubmittingQuote(false)
     }
   }
 
@@ -247,7 +320,11 @@ export default function RFQPage() {
               className="w-9 h-9 rounded-xl border border-gray-200 bg-white flex items-center justify-center text-[#64748B] hover:text-[#011222] hover:bg-gray-50 transition-colors cursor-pointer relative"
             >
               <Bell className="w-4 h-4" />
-              <span className="w-2 h-2 rounded-full bg-[#FB8731] absolute top-2 right-2 ring-2 ring-white"></span>
+              {unreadCount > 0 && (
+                <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#FB8731] text-white text-[9px] font-black flex items-center justify-center absolute -top-1 -right-1 ring-2 ring-white font-mono">
+                  {unreadCount}
+                </span>
+              )}
             </button>
           </div>
         </header>
@@ -517,6 +594,9 @@ export default function RFQPage() {
       {/* ========================================================= */}
       {showQuoteModal && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="تقديم عرض سعر للشحنة"
           className="fixed inset-0 z-50 bg-[#011222]/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-fade-in font-almarai"
           dir="rtl"
           onClick={() => setShowQuoteModal(false)}
@@ -529,6 +609,7 @@ export default function RFQPage() {
             <div className="flex items-center justify-between pb-4 border-b border-gray-100">
               <button
                 type="button"
+                aria-label="إغلاق النافذة"
                 onClick={() => setShowQuoteModal(false)}
                 className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition-colors cursor-pointer"
               >
@@ -709,15 +790,16 @@ export default function RFQPage() {
                   {/* مدة الشحن والتسليم */}
                   <div className="space-y-1 text-right">
                     <label className="block text-[11px] font-bold text-[#475569]">
-                      مدة الشحن المتوقعة (Transit Time) *
+                      مدة الشحن المتوقعة بالأيام (Transit Days) *
                     </label>
                     <input
-                      type="text"
+                      type="number"
+                      min="1"
                       required
                       name="transitTime"
                       value={quoteForm.transitTime}
                       onChange={handleFormChange}
-                      placeholder="مثال: 12 - 14 يوم عمل"
+                      placeholder="مثال: 14"
                       className="w-full px-4 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-xs font-bold text-right focus:outline-none focus:ring-2 focus:ring-[#FB8731]"
                     />
                   </div>
@@ -782,10 +864,11 @@ export default function RFQPage() {
 
                 <button
                   type="submit"
-                  className="flex-2 py-3 rounded-xl bg-[#FB8731] hover:bg-[#E06F1B] text-white text-xs font-black shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98"
+                  disabled={submittingQuote}
+                  className="flex-2 py-3 rounded-xl bg-[#FB8731] hover:bg-[#E06F1B] text-white text-xs font-black shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98 disabled:opacity-60"
                 >
                   <Send className="w-4 h-4" />
-                  <span>إرسال عرض السعر الآن (${totalQuotePrice.toLocaleString()})</span>
+                  <span>{submittingQuote ? 'جاري إرسال العرض...' : `إرسال عرض السعر الآن ($${totalQuotePrice.toLocaleString()})`}</span>
                 </button>
               </div>
             </form>

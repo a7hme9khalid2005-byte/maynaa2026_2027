@@ -74,6 +74,13 @@ router.get(
   FinanceController.getProviderPendingTransfers
 )
 
+router.get(
+  '/provider/transfers',
+  authenticate,
+  requireRole('PROVIDER', 'SUPER_ADMIN'),
+  FinanceController.getProviderAllTransfers
+)
+
 router.post(
   '/provider/transfers/:id/confirm',
   authenticate,

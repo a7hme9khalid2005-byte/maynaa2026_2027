@@ -50,13 +50,17 @@ export class RFQController {
 
   static async submitQuote(req: AuthRequest, res: Response) {
     try {
-      const { rfqId, price, transitDays, notes } = req.body
+      const { rfqId, price, transitDays, notes, carrier, pickupDate, validityDays, costBreakdown } = req.body
       const quote = await RFQService.submitQuote({
         rfqId,
         providerId: req.user!.id,
         price: parseFloat(price),
         transitDays: parseInt(transitDays, 10),
         notes,
+        carrier,
+        pickupDate,
+        validityDays,
+        costBreakdown,
       })
       return sendSuccess(res, quote, 'تم تقديم عرض السعر بنجاح', 201)
     } catch (err: any) {

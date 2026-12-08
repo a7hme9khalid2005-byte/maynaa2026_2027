@@ -1,23 +1,77 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Sidebar from '../../../components/dashboard/Sidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import { useNotifications } from '../../../context/NotificationContext'
+import api from '../../../services/api'
+import authService from '../../../services/authService'
 import {
   Star,
   Search,
-  Bell
+  Bell,
+  PackageCheck,
+  Clock,
+  CheckCircle2,
+  Truck
 } from 'lucide-react'
 
 export default function ReviewsPage() {
-  const { openNotifications } = useNotifications()
+  const { openNotifications, unreadCount } = useNotifications()
   const [searchTerm, setSearchTerm] = useState('')
-  const [activeReviews] = useState([])
+  const [activeReviews, setActiveReviews] = useState([])
+  const [profileRating, setProfileRating] = useState(null)
+  const [performanceSummary, setPerformanceSummary] = useState({
+    deliveredCount: 0,
+    activeCount: 0,
+    onTimeRate: 0,
+    completedRate: 0,
+    totalShipments: 0,
+  })
+
+  useEffect(() => {
+    Promise.allSettled([api.get('/reviews/provider'), authService.getProfile()])
+      .then(([reviewsRes, profileRes]) => {
+        if (reviewsRes.status === 'fulfilled' && reviewsRes.value?.data) {
+          const d = reviewsRes.value.data
+          if (Array.isArray(d.reviews)) {
+            setActiveReviews(
+              d.reviews.map((r) => ({
+                id: r.id,
+                author: r.importerName || 'مستورد معتمد',
+                initial: (r.importerName || 'م').slice(0, 1),
+                rating: Number(r.rating || 0),
+                comment: r.comment || 'تم تنفيذ الشحنة بنجاح دون ملاحظات إضافية.',
+                shipment: r.shipmentNumber || '—',
+                route: r.route || '',
+                date: r.createdAt ? new Date(r.createdAt).toLocaleDateString('ar-SA') : '',
+              }))
+            )
+          }
+          if (d.performanceSummary) {
+            setPerformanceSummary(d.performanceSummary)
+          }
+          if (typeof d.averageRating === 'number') {
+            setProfileRating(d.averageRating)
+          }
+        }
+
+        if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
+          const p = profileRes.value.data
+          if (p.performanceSummary && reviewsRes.status !== 'fulfilled') {
+            setPerformanceSummary(p.performanceSummary)
+          }
+          if (typeof p.rating === 'number' && reviewsRes.status !== 'fulfilled') {
+            setProfileRating(p.rating)
+          }
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   const totalCount = activeReviews.length
   const avgRating =
     totalCount > 0
       ? (activeReviews.reduce((acc, r) => acc + Number(r.rating || 0), 0) / totalCount).toFixed(1)
-      : '0.0'
+      : Number(profileRating || 0).toFixed(1)
 
   const starBreakdown = [5, 4, 3, 2, 1].map((star) => {
     const count = activeReviews.filter((r) => Number(r.rating) === star).length
@@ -30,11 +84,15 @@ export default function ReviewsPage() {
     }
   })
 
-  const filtered = activeReviews.filter((r) =>
-    r.author.includes(searchTerm) ||
-    r.comment.includes(searchTerm) ||
-    r.shipment.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const queryLower = searchTerm.trim().toLowerCase()
+  const filtered = activeReviews.filter((r) => {
+    if (!queryLower) return true
+    return (
+      String(r.author || '').toLowerCase().includes(queryLower) ||
+      String(r.comment || '').toLowerCase().includes(queryLower) ||
+      String(r.shipment || '').toLowerCase().includes(queryLower)
+    )
+  })
 
   return (
     <div className="flex min-h-screen bg-[#F0F3F8] relative overflow-hidden" dir="rtl">
@@ -87,10 +145,57 @@ export default function ReviewsPage() {
               className="w-9 h-9 rounded-xl border border-gray-200 bg-white flex items-center justify-center text-[#64748B] hover:text-[#011222] hover:bg-gray-50 transition-colors cursor-pointer relative"
             >
               <Bell className="w-4 h-4" />
-              <span className="w-2 h-2 rounded-full bg-[#FB8731] absolute top-2 right-2 ring-2 ring-white"></span>
+              {unreadCount > 0 && (
+                <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#FB8731] text-white text-[9px] font-black flex items-center justify-center absolute -top-1 -right-1 ring-2 ring-white font-mono">
+                  {unreadCount}
+                </span>
+              )}
             </button>
           </div>
         </header>
+
+        {/* Performance Summary Strip */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs flex items-center justify-between text-right">
+            <div className="w-10 h-10 rounded-xl bg-[#E6F9F0] text-[#009F65] flex items-center justify-center shrink-0">
+              <PackageCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-2xl font-black text-[#011222] font-mono">{performanceSummary.deliveredCount}</div>
+              <div className="text-xs font-bold text-[#64748B]">شحنات مكتملة ومسلمة</div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs flex items-center justify-between text-right">
+            <div className="w-10 h-10 rounded-xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center shrink-0">
+              <Truck className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-2xl font-black text-[#011222] font-mono">{performanceSummary.activeCount}</div>
+              <div className="text-xs font-bold text-[#64748B]">شحنات قيد التنفيذ</div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs flex items-center justify-between text-right">
+            <div className="w-10 h-10 rounded-xl bg-[#FFF3EA] text-[#FB8731] flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-2xl font-black text-[#011222] font-mono">{performanceSummary.onTimeRate}%</div>
+              <div className="text-xs font-bold text-[#64748B]">نسبة الالتزام بالمواعيد</div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs flex items-center justify-between text-right">
+            <div className="w-10 h-10 rounded-xl bg-[#F3E8FF] text-[#7C3AED] flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-2xl font-black text-[#011222] font-mono">{performanceSummary.completedRate}%</div>
+              <div className="text-xs font-bold text-[#64748B]">معدل إنجاز الشحنات</div>
+            </div>
+          </div>
+        </section>
 
         {/* Top Rating Breakdown Section (Two Cards: Rectangle 159 & Rectangle 158) */}
         <section className="grid grid-cols-1 lg:grid-cols-4 gap-6">

@@ -77,7 +77,7 @@ export class RFQService {
 
   // 2.1 استعراض طلبات التسعير الخاصة بالمستورد المسجل
   static async getMyRFQs(importerId: string) {
-    return prisma.rFQRequest.findMany({
+    const rfqs = await prisma.rFQRequest.findMany({
       where: { importerId },
       include: {
         quotes: {
@@ -90,6 +90,49 @@ export class RFQService {
       },
       orderBy: { createdAt: 'desc' },
     })
+
+    const providerIds = Array.from(
+      new Set(
+        rfqs
+          .flatMap((r) => r.quotes || [])
+          .map((q) => q.providerId)
+          .filter(Boolean)
+      )
+    )
+
+    if (providerIds.length === 0) return rfqs
+
+    const reviews = await prisma.providerReview.findMany({
+      where: { providerId: { in: providerIds } },
+      select: { providerId: true, rating: true },
+    })
+
+    const ratingBuckets = new Map<string, { sum: number; count: number }>()
+    for (const rev of reviews) {
+      const entry = ratingBuckets.get(rev.providerId) || { sum: 0, count: 0 }
+      entry.sum += Number(rev.rating || 0)
+      entry.count += 1
+      ratingBuckets.set(rev.providerId, entry)
+    }
+
+    return rfqs.map((r) => ({
+      ...r,
+      quotes: (r.quotes || []).map((q) => {
+        const stats = ratingBuckets.get(q.providerId)
+        const rating = stats && stats.count > 0 ? parseFloat((stats.sum / stats.count).toFixed(1)) : null
+        const reviewCount = stats ? stats.count : 0
+        return {
+          ...q,
+          provider: q.provider
+            ? {
+                ...q.provider,
+                rating,
+                reviewCount,
+              }
+            : q.provider,
+        }
+      }),
+    }))
   }
 
   // 2.2 استعراض عروض الأسعار المقدمة من مزود الخدمة الحالي
@@ -120,6 +163,10 @@ export class RFQService {
     price: number
     transitDays: number
     notes?: string
+    carrier?: string
+    pickupDate?: string
+    validityDays?: string
+    costBreakdown?: Record<string, unknown> | string
   }) {
     const validRfqId = assertValidObjectId(params.rfqId, 'معرّف طلب التسعير غير صالح')
     if (!Number.isFinite(params.price) || params.price <= 0) {
@@ -139,8 +186,24 @@ export class RFQService {
       throw new Error('عذراً، هذا الطلب مغلق ولا يقبل عروضاً جديدة')
     }
 
+    const existingQuote = await prisma.quote.findFirst({
+      where: { rfqId: validRfqId, providerId: params.providerId },
+    })
+    if (existingQuote) {
+      throw new Error('لقد قدمت عرض سعر لهذا الطلب مسبقاً')
+    }
+
     const taxAmount = parseFloat((params.price * 0.15).toFixed(2))
     const totalAmount = parseFloat((params.price + taxAmount).toFixed(2))
+    const serializedBreakdown =
+      params.costBreakdown !== undefined
+        ? typeof params.costBreakdown === 'string'
+          ? params.costBreakdown
+          : JSON.stringify(params.costBreakdown)
+        : undefined
+    const cleanCarrier = typeof params.carrier === 'string' ? params.carrier.trim().slice(0, 120) : undefined
+    const cleanPickupDate = typeof params.pickupDate === 'string' ? params.pickupDate.trim().slice(0, 40) : undefined
+    const cleanValidity = typeof params.validityDays === 'string' ? params.validityDays.trim().slice(0, 40) : undefined
 
     const quote = await prisma.quote.create({
       data: {
@@ -150,6 +213,10 @@ export class RFQService {
         taxAmount,
         totalAmount,
         transitDays: params.transitDays,
+        carrier: cleanCarrier || null,
+        pickupDate: cleanPickupDate || null,
+        validityDays: cleanValidity || null,
+        costBreakdown: serializedBreakdown || null,
         notes: params.notes,
       },
       include: {
@@ -246,6 +313,7 @@ export class RFQService {
         sector: quote.rfq.sector,
         originName: quote.rfq.originCity,
         destName: quote.rfq.destinationCity,
+        assignedCarrier: quote.carrier || quote.provider?.fullName || null,
         status: 'PENDING_PAYMENT',
       },
     })

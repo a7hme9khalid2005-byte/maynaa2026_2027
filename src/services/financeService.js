@@ -45,6 +45,11 @@ export const financeService = {
     return api.get('/finance/provider/pending-transfers')
   },
 
+  // 7.1 استرجاع كافة الحوالات الواردة لمزود الخدمة
+  async getProviderTransfers() {
+    return api.get('/finance/provider/transfers')
+  },
+
   // 8. تأكيد المزود لاستلام المبلغ في حسابه البنكي الفعلي ⬅️ تفعيل الشحنة
   async confirmTransferByProvider(id) {
     return api.post(`/finance/provider/transfers/${id}/confirm`, {})

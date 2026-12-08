@@ -17,6 +17,7 @@ import documentRoutes from './modules/documents/documents.routes.js'
 import adminRoutes from './modules/admin/admin.routes.js'
 import calculatorRoutes from './modules/calculator/calculator.routes.js'
 import notificationRoutes from './modules/notifications/notifications.routes.js'
+import reviewRoutes from './modules/reviews/reviews.routes.js'
 
 const app = express()
 
@@ -78,6 +79,7 @@ app.use('/api/v1/documents', documentRoutes)
 app.use('/api/v1/admin', adminRoutes)
 app.use('/api/v1/calculator', calculatorRoutes)
 app.use('/api/v1/notifications', notificationRoutes)
+app.use('/api/v1/reviews', reviewRoutes)
 
 // 8. معالج الأخطاء المركزي
 app.use(errorHandler)

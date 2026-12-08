@@ -13,7 +13,11 @@ import {
   ChevronDown,
   Truck,
   LayoutGrid,
-  Plus
+  Plus,
+  Star,
+  X,
+  CheckCircle2,
+  Loader2
 } from 'lucide-react'
 
 export default function ImporterShipmentsPage() {
@@ -27,6 +31,11 @@ export default function ImporterShipmentsPage() {
 
   const filterOptions = ['جميع الحالات', 'قيد الشحن', 'في الجمارك', 'مُسلمة', 'مؤجلة']
   const [dbShipments, setDbShipments] = useState([])
+  const [reviewModalShipment, setReviewModalShipment] = useState(null)
+  const [reviewRating, setReviewRating] = useState(5)
+  const [reviewComment, setReviewComment] = useState('')
+  const [submittingReview, setSubmittingReview] = useState(false)
+  const [reviewNotice, setReviewNotice] = useState(null)
 
   // قراءة الشحنات الحية الخاصة بالعميل من قاعدة بيانات MongoDB
   useEffect(() => {
@@ -48,6 +57,10 @@ export default function ImporterShipmentsPage() {
             const eta = s.etaDate ? new Date(s.etaDate).toISOString().split('T')[0] : 'قيد التحديث'
             return {
               id: s.trackingNumber || s.id,
+              dbId: s.id,
+              apiStatus: s.status,
+              hasReview: Boolean(s.review),
+              existingRating: s.review?.rating || null,
               provider: s.provider?.fullName || 'مزود خدمة معتمد',
               route,
               value: val,
@@ -64,6 +77,40 @@ export default function ImporterShipmentsPage() {
       })
       .catch(() => {})
   }, [])
+
+  const handleOpenReviewModal = (item) => {
+    setReviewModalShipment(item)
+    setReviewRating(5)
+    setReviewComment('')
+  }
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault()
+    if (!reviewModalShipment || submittingReview) return
+    setSubmittingReview(true)
+    try {
+      await api.post('/reviews', {
+        shipmentId: reviewModalShipment.dbId,
+        rating: reviewRating,
+        comment: reviewComment.trim()
+      })
+      setDbShipments((prev) =>
+        prev.map((s) =>
+          s.dbId === reviewModalShipment.dbId
+            ? { ...s, hasReview: true, existingRating: reviewRating }
+            : s
+        )
+      )
+      setReviewNotice(`تم إرسال تقييمك (${reviewRating}/5) للشحنة ${reviewModalShipment.id} بنجاح`)
+      setReviewModalShipment(null)
+      setTimeout(() => setReviewNotice(null), 4000)
+    } catch (err) {
+      setReviewNotice(err?.data?.message || err?.message || 'تعذر حفظ التقييم، يرجى المحاولة لاحقاً')
+      setTimeout(() => setReviewNotice(null), 4000)
+    } finally {
+      setSubmittingReview(false)
+    }
+  }
 
   const activeShipmentsList = dbShipments
 
@@ -335,20 +382,39 @@ export default function ImporterShipmentsPage() {
                         {item.eta}
                       </td>
 
-                      {/* زر تتبع الشاحنة */}
+                      {/* زر تتبع الشاحنة وتقييم المزود */}
                       <td className="py-4 text-center">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedTruckShipment(item.id)
-                            setViewMode('map')
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF7ED] hover:bg-[#FB8731] text-[#FB8731] hover:text-white border border-[#FB8731]/30 font-bold text-xs transition-all cursor-pointer shadow-2xs hover:shadow-sm active:scale-95"
-                          title="تتبع مسار شاحنة هذه الشحنة بالـ GPS"
-                        >
-                          <Truck className="w-3.5 h-3.5" />
-                          <span>تتبع الشاحنة</span>
-                        </button>
+                        <div className="inline-flex items-center justify-center gap-2">
+                          {item.apiStatus === 'DELIVERED' && (
+                            item.hasReview ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">
+                                <Star className="w-3.5 h-3.5 fill-[#FBBF24] text-[#FBBF24]" />
+                                <span>تم التقييم ({item.existingRating}/5)</span>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenReviewModal(item)}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-[#FB8731] text-amber-700 hover:text-white border border-amber-200 font-bold text-xs transition-all cursor-pointer"
+                              >
+                                <Star className="w-3.5 h-3.5" />
+                                <span>تقييم المزود</span>
+                              </button>
+                            )
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedTruckShipment(item.id)
+                              setViewMode('map')
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF7ED] hover:bg-[#FB8731] text-[#FB8731] hover:text-white border border-[#FB8731]/30 font-bold text-xs transition-all cursor-pointer shadow-2xs hover:shadow-sm active:scale-95"
+                            title="تتبع مسار شاحنة هذه الشحنة بالـ GPS"
+                          >
+                            <Truck className="w-3.5 h-3.5" />
+                            <span>تتبع الشاحنة</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -384,6 +450,13 @@ export default function ImporterShipmentsPage() {
         {/* Footer Bar inside Main Area matching screenshot */}
         <DashboardFooterBar />
 
+        {reviewNotice && (
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#011222] text-white px-5 py-3 rounded-2xl shadow-xl border border-[#FB8731]/40 text-xs font-bold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#009F65]" />
+            <span>{reviewNotice}</span>
+          </div>
+        )}
+
         {/* Bottom 4 Orange Dots on Left */}
         <div className="w-full pt-3 clearfix" style={{ direction: 'ltr', textAlign: 'left' }}>
           <div className="flex items-center gap-2" style={{ float: 'left', direction: 'ltr' }}>
@@ -394,6 +467,86 @@ export default function ImporterShipmentsPage() {
           </div>
         </div>
       </main>
+
+      {reviewModalShipment && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="تقييم مزود الخدمة"
+          className="fixed inset-0 z-50 bg-[#011222]/60 backdrop-blur-xs flex items-center justify-center p-4 font-almarai"
+          dir="rtl"
+          onClick={() => setReviewModalShipment(null)}
+        >
+          <div
+            className="bg-white rounded-[24px] max-w-md w-full p-6 shadow-2xl space-y-5 text-right relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div>
+                <h3 className="text-base font-black text-[#011222]">تقييم مزود الخدمة</h3>
+                <p className="text-xs text-[#64748B]">الشحنة {reviewModalShipment.id} • {reviewModalShipment.provider}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="إغلاق النافذة"
+                onClick={() => setReviewModalShipment(null)}
+                className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitReview} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[#011222] mb-2">التقييم العام</label>
+                <div className="flex items-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      aria-label={`تقييم ${star} نجوم`}
+                      className="p-1.5 rounded-xl hover:bg-amber-50 transition-colors cursor-pointer"
+                    >
+                      <Star className={`w-6 h-6 ${star <= reviewRating ? 'fill-[#FBBF24] text-[#FBBF24]' : 'text-gray-300'}`} />
+                    </button>
+                  ))}
+                  <span className="text-xs font-black text-[#011222] font-mono mr-2">{reviewRating}/5</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#011222] mb-1.5">ملاحظاتك حول الخدمة (اختياري)</label>
+                <textarea
+                  rows="3"
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="شارك تجربتك حول الالتزام بالمواعيد، التخليص الجمركي، وجودة التواصل..."
+                  className="w-full px-3.5 py-2.5 border border-[#CBD5E1] rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setReviewModalShipment(null)}
+                  className="px-4 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingReview}
+                  className="px-5 py-2 rounded-xl bg-[#FB8731] hover:bg-[#e07220] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  {submittingReview ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                  <span>{submittingReview ? 'جاري الحفظ...' : 'إرسال التقييم'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 
 export default function Dashboard() {
-  const { openNotifications } = useNotifications()
+  const { openNotifications, unreadCount } = useNotifications()
   const { user: authUser, setUser } = useAuth() || {}
   const [dbUser, setDbUser] = useState(null)
   const [liveShipmentsCount, setLiveShipmentsCount] = useState(null)
@@ -30,7 +30,7 @@ export default function Dashboard() {
   const [monthlyRevenue, setMonthlyRevenue] = useState(0)
   const [paidShipmentsThisMonth, setPaidShipmentsThisMonth] = useState(0)
   const [totalPaidRevenue, setTotalPaidRevenue] = useState(0)
-  const [quoteStats, setQuoteStats] = useState({ submitted: 0, accepted: 0, rejected: 0 })
+  const [quoteStats, setQuoteStats] = useState({ submitted: 0, accepted: 0, rejected: 0, avgResponseHours: null })
   const [revenueError, setRevenueError] = useState(null)
   const [quotesError, setQuotesError] = useState(null)
 
@@ -109,7 +109,19 @@ export default function Dashboard() {
           const rejected = quotes.filter(
             (q) => !q?.isAccepted && q?.rfq?.status && q.rfq.status !== 'OPEN'
           ).length
-          setQuoteStats({ submitted, accepted, rejected })
+          const responseDurationsMs = quotes
+            .map((q) => {
+              const qTime = q?.createdAt ? new Date(q.createdAt).getTime() : NaN
+              const rTime = q?.rfq?.createdAt ? new Date(q.rfq.createdAt).getTime() : NaN
+              if (!Number.isFinite(qTime) || !Number.isFinite(rTime) || qTime < rTime) return null
+              return qTime - rTime
+            })
+            .filter((ms) => ms !== null)
+          const avgResponseHours =
+            responseDurationsMs.length > 0
+              ? responseDurationsMs.reduce((s, v) => s + v, 0) / responseDurationsMs.length / 3600000
+              : null
+          setQuoteStats({ submitted, accepted, rejected, avgResponseHours })
         }
       })
       .catch((err) => {
@@ -140,9 +152,26 @@ export default function Dashboard() {
   const displayName = currentUser?.fullName || currentUser?.name || 'مزود الخدمة'
   const displayCompany = currentUser?.companyName || currentUser?.companyProfile?.companyNameAr || 'شركة خدمات لوجستية معتمدة'
   const numericRating = Number(currentUser?.rating ?? 0)
+  const reviewCount = Number(currentUser?.reviewCount ?? 0)
   const ratingPercent = Math.min(100, Math.max(0, Math.round((numericRating / 5) * 100)))
   const acceptanceRate =
-    quoteStats.submitted > 0 ? Math.round((quoteStats.accepted / quoteStats.submitted) * 100) : 100
+    quoteStats.submitted > 0 ? Math.round((quoteStats.accepted / quoteStats.submitted) * 100) : 0
+  const avgResponseLabel =
+    quoteStats.submitted === 0 || quoteStats.avgResponseHours === null
+      ? '—'
+      : quoteStats.avgResponseHours < 1
+        ? `${Math.max(1, Math.round(quoteStats.avgResponseHours * 60))} دقيقة`
+        : quoteStats.avgResponseHours < 24
+          ? `${quoteStats.avgResponseHours.toFixed(1)} ساعة`
+          : `${(quoteStats.avgResponseHours / 24).toFixed(1)} يوم`
+  const cp = currentUser?.companyProfile || {}
+  const readinessChecks = [
+    currentUser?.status === 'ACTIVE',
+    Boolean(cp.companyNameAr || currentUser?.companyName),
+    Boolean(cp.crNumber),
+    Boolean(cp.ibanNumber)
+  ]
+  const readinessPercent = Math.round((readinessChecks.filter(Boolean).length / readinessChecks.length) * 100)
 
   return (
     <div className="flex min-h-screen bg-[#F0F3F8] relative overflow-hidden font-almarai" dir="rtl">
@@ -224,15 +253,21 @@ export default function Dashboard() {
                 title="الإشعارات"
               >
                 <Bell className="w-5 h-5 text-white" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#FB8731] absolute top-2.5 right-2.5 ring-2 ring-[#05111D]"></span>
+                {unreadCount > 0 && (
+                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#FB8731] text-white text-[10px] font-black flex items-center justify-center absolute -top-1 -right-1 ring-2 ring-[#05111D] font-mono">
+                    {unreadCount}
+                  </span>
+                )}
               </button>
 
               <div className="bg-[#05111D] border border-white/10 rounded-[28px] px-7 py-6 text-white flex flex-col items-center justify-center shrink-0 shadow-2xl min-w-[220px]">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-3xl font-black text-white">{currentUser?.rating ?? '0.0'}</span>
+                  <span className="text-3xl font-black text-white">{numericRating.toFixed(1)}</span>
                   <Star className="w-6 h-6 fill-[#FBBF24] text-[#FBBF24]" />
                 </div>
-                <span className="text-white/70 text-xs font-bold mt-1.5">حساب موثق وجاهز</span>
+                <span className="text-white/70 text-xs font-bold mt-1.5">
+                  {reviewCount > 0 ? `من أصل ${reviewCount} تقييم` : 'حساب موثق وجاهز'}
+                </span>
 
                 <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-center gap-1.5 text-white/60 text-xs">
                   <Calendar className="w-3.5 h-3.5 text-[#FB8731]" />
@@ -344,9 +379,11 @@ export default function Dashboard() {
             </div>
 
             <div className="relative z-10">
-              <div className="text-3xl font-black text-[#011222] tracking-tight">100%</div>
+              <div className="text-3xl font-black text-[#011222] tracking-tight font-mono">{readinessPercent}%</div>
               <div className="text-sm font-bold text-[#475569] mt-1">جاهزية الحساب</div>
-              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">مؤهل للمنافسة</div>
+              <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">
+                {readinessPercent === 100 ? 'مكتمل ومؤهل للمنافسة' : 'استكمل البيانات البنكية والتجارية'}
+              </div>
             </div>
 
             <svg
@@ -473,22 +510,19 @@ export default function Dashboard() {
             <div className="space-y-4 mt-4">
               <div>
                 <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                  <span className="text-[#009F65] font-mono">{acceptanceRate}%</span>
-                  <span className="text-[#64748B]">{quoteStats.submitted > 0 ? 'معدل قبول العروض' : 'معدل الجاهزية'}</span>
+                  <span className="text-[#009F65] font-mono">
+                    {quoteStats.submitted > 0 ? `${acceptanceRate}%` : '—'}
+                  </span>
+                  <span className="text-[#64748B]">معدل قبول العروض</span>
                 </div>
                 <div className="w-full h-2.5 bg-[#E5E7EB] rounded-full overflow-hidden flex justify-end">
                   <div className="h-full rounded-full bg-[#009F65] transition-all duration-500" style={{ width: `${acceptanceRate}%` }}></div>
                 </div>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                  <span className="text-[#0284C7]">فوري</span>
-                  <span className="text-[#64748B]">متوسط وقت الرد</span>
-                </div>
-                <div className="w-full h-2.5 bg-[#E5E7EB] rounded-full overflow-hidden flex justify-end">
-                  <div className="h-full rounded-full bg-[#0894ED] transition-all duration-500" style={{ width: '100%' }}></div>
-                </div>
+              <div className="flex items-center justify-between rounded-xl bg-[#F8FAFC] border border-gray-100 px-3.5 py-2.5 text-xs font-bold">
+                <span className="text-[#0284C7] font-mono">{avgResponseLabel}</span>
+                <span className="text-[#64748B]">متوسط وقت الرد</span>
               </div>
 
               <div>

@@ -39,6 +39,8 @@ model User {
   landedCostCalculations LandedCostCalculation[]
   notifications       Notification[]
   sessions            UserSession[]
+  receivedReviews     ProviderReview[]          @relation("ProviderReceivedReviews")
+  givenReviews        ProviderReview[]          @relation("ImporterGivenReviews")
 }
 
 model CompanyProfile {
@@ -135,18 +137,22 @@ model RFQRequest {
 }
 
 model Quote {
-  id          String     @id @default(auto()) @map("_id") @db.ObjectId
-  rfqId       String     @db.ObjectId
-  rfq         RFQRequest @relation(fields: [rfqId], references: [id], onDelete: Cascade)
-  providerId  String     @db.ObjectId
-  provider    User       @relation(fields: [providerId], references: [id])
-  price       Float
-  taxAmount   Float      // 15% ضريبة القيمة المضافة
-  totalAmount Float
-  transitDays Int
-  notes       String?
-  isAccepted  Boolean    @default(false)
-  createdAt   DateTime   @default(now())
+  id            String     @id @default(auto()) @map("_id") @db.ObjectId
+  rfqId         String     @db.ObjectId
+  rfq           RFQRequest @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  providerId    String     @db.ObjectId
+  provider      User       @relation(fields: [providerId], references: [id])
+  price         Float
+  taxAmount     Float      // 15% ضريبة القيمة المضافة
+  totalAmount   Float
+  transitDays   Int
+  carrier       String?
+  pickupDate    String?
+  validityDays  String?
+  costBreakdown String?
+  notes         String?
+  isAccepted    Boolean    @default(false)
+  createdAt     DateTime   @default(now())
 
   shipments   Shipment[]
 }
@@ -177,6 +183,7 @@ model Shipment {
   invoice   Invoice?
   documents Document[]
   auditLogs ShipmentAuditLog[]
+  review    ProviderReview?
 }
 
 model ShipmentAuditLog {
@@ -368,4 +375,18 @@ model OtpCode {
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())
+}
+
+// 15. تقييمات مزودي الخدمة بعد الشحنات (Provider Reviews & Ratings)
+model ProviderReview {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  providerId String    @db.ObjectId
+  provider   User      @relation("ProviderReceivedReviews", fields: [providerId], references: [id], onDelete: Cascade)
+  importerId String    @db.ObjectId
+  importer   User      @relation("ImporterGivenReviews", fields: [importerId], references: [id], onDelete: Cascade)
+  shipmentId String?   @unique @db.ObjectId
+  shipment   Shipment? @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
+  rating     Int
+  comment    String?
+  createdAt  DateTime  @default(now())
 }

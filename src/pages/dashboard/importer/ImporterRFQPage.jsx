@@ -35,29 +35,36 @@ export default function ImporterRFQPage() {
             type: translateSector(r.sector),
             bidsCount: `${(r.quotes || []).length || r._count?.quotes || 0} عروض`,
             route: `${r.originCity || 'المصدر'} ← ${r.destinationCity || 'الوجهة'}`,
-            origin: r.originCity || 'الميناء الرئيسي',
-            destination: r.destinationCity || 'المستودع المركزي',
-            weight: '20,000 كغ',
-            budget: r.budgetMax ? `$${r.budgetMax.toLocaleString()}` : '$25,000-$35,000',
-            deadline: '2026-11-30',
+            origin: r.originCity || 'غير محدد',
+            destination: r.destinationCity || 'غير محدد',
+            weight: r.weightKg ? `${Number(r.weightKg).toLocaleString()} كغ` : 'غير محدد',
+            budget: r.budgetMax ? `$${Number(r.budgetMax).toLocaleString()}` : 'غير محددة',
+            deadline: r.deadlineDate ? new Date(r.deadlineDate).toISOString().slice(0, 10) : 'غير محدد',
             date: new Date(r.createdAt || Date.now()).toLocaleDateString('ar-SA'),
             status: r.status === 'OPEN' ? 'مفتوح' : r.status === 'AWARDED' ? 'مكتمل' : 'قيد المراجعة',
             statusType: r.status === 'OPEN' ? 'open' : r.status === 'AWARDED' ? 'completed' : 'pending',
             statusBg: r.status === 'OPEN' ? '#EBF5FE' : '#E8FAF0',
             statusColor: r.status === 'OPEN' ? '#0284C7' : '#009F65',
-            bids: (r.quotes || []).map((q) => ({
-              id: q.id,
-              quoteId: q.id,
-              provider: q.provider?.fullName || q.provider?.companyProfile?.companyNameAr || 'مزود خدمة معتمد',
-              providerInitials: (q.provider?.fullName || 'م').slice(0, 1),
-              providerCode: 'PRV',
-              rating: '4.9',
-              stars: 5,
-              price: `$${q.price?.toLocaleString()}`,
-              days: `${q.transitDays} يوم`,
-              status: q.isAccepted ? 'مقبول' : 'قيد الانتظار',
-              note: q.notes || 'عرض سعر معتمد شامل التأمين والتخليص الجمركي'
-            }))
+            bids: (r.quotes || []).map((q) => {
+              const reviewCount = Number(q.provider?.reviewCount || 0)
+              const hasRealRating = reviewCount > 0 && q.provider?.rating !== null && q.provider?.rating !== undefined
+              const numericRating = hasRealRating ? Number(q.provider.rating) : 0
+              return {
+                id: q.id,
+                quoteId: q.id,
+                provider: q.provider?.fullName || q.provider?.companyProfile?.companyNameAr || 'مزود خدمة معتمد',
+                providerInitials: (q.provider?.fullName || 'م').slice(0, 1),
+                providerCode: 'PRV',
+                hasRating: hasRealRating,
+                reviewCount,
+                rating: hasRealRating ? numericRating.toFixed(1) : null,
+                stars: hasRealRating ? Math.min(5, Math.max(1, Math.round(numericRating))) : 0,
+                price: `$${Number(q.price || 0).toLocaleString()}`,
+                days: `${q.transitDays} يوم`,
+                status: q.isAccepted ? 'مقبول' : 'قيد الانتظار',
+                note: q.notes || 'عرض سعر مقدم من مزود الخدمة'
+              }
+            })
           }))
           setRfqList(mapped)
           setSelectedRfqId((prev) => prev || mapped[0].id)
@@ -475,14 +482,21 @@ export default function ImporterRFQPage() {
                                   <Clock className="w-3.5 h-3.5 text-gray-400" />
                                   <span>{bid.days}</span>
                                 </span>
-                                <div className="flex items-center gap-1">
-                                  <span className="text-[11px] font-black text-gray-700">{bid.rating}</span>
-                                  <div className="flex text-[#FBBF24]">
-                                    {[...Array(bid.stars)].map((_, s) => (
-                                      <Star key={s} className="w-3 h-3 fill-current" />
-                                    ))}
+                                {bid.hasRating ? (
+                                  <div className="flex items-center gap-1">
+                                    <span className="text-[11px] font-black text-gray-700">{bid.rating}</span>
+                                    <div className="flex text-[#FBBF24]">
+                                      {[...Array(bid.stars)].map((_, s) => (
+                                        <Star key={s} className="w-3 h-3 fill-current" />
+                                      ))}
+                                    </div>
+                                    <span className="text-[10px] text-gray-400">({bid.reviewCount})</span>
                                   </div>
-                                </div>
+                                ) : (
+                                  <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
+                                    بدون تقييمات بعد
+                                  </span>
+                                )}
                               </div>
                             </div>
 

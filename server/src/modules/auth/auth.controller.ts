@@ -6,6 +6,7 @@ import { sendSuccess, sendError, handleControllerError } from '../../utils/respo
 import { AuthRequest } from '../../middlewares/auth.middleware.js'
 import { sendOtpEmail, sendPasswordResetOtpEmail } from '../../utils/mail.util.js'
 import { prisma } from '../../config/prisma.js'
+import { ReviewsService } from '../reviews/reviews.service.js'
 
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/
 
@@ -227,7 +228,30 @@ export class AuthController {
   }
 
   static async me(req: AuthRequest, res: Response) {
-    return sendSuccess(res, req.user, 'تم استرجاع بيانات الحساب بنجاح')
+    try {
+      const baseUser = req.user
+      if (!baseUser?.id) {
+        return sendError(res, 'غير مصرح', 401)
+      }
+
+      if (baseUser.role === 'PROVIDER') {
+        const summary = await ReviewsService.getProviderRatingSummary(baseUser.id).catch(() => null)
+        return sendSuccess(
+          res,
+          {
+            ...baseUser,
+            rating: summary ? summary.averageRating : 0,
+            reviewCount: summary ? summary.totalReviews : 0,
+            performanceSummary: summary ? summary.performanceSummary : null,
+          },
+          'تم استرجاع بيانات الحساب بنجاح'
+        )
+      }
+
+      return sendSuccess(res, baseUser, 'تم استرجاع بيانات الحساب بنجاح')
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر استرجاع بيانات الحساب', 400)
+    }
   }
 
   static async updateProfile(req: AuthRequest, res: Response) {

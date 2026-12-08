@@ -1,9 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import Sidebar from '../../../components/dashboard/Sidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import ProtectedImage from '../../../components/common/ProtectedImage'
 import { useNotifications } from '../../../context/NotificationContext'
 import financeService from '../../../services/financeService'
+import authService from '../../../services/authService'
+import api from '../../../services/api'
 import {
   Search,
   Bell,
@@ -17,58 +20,160 @@ import {
   Building2,
   FileText,
   AlertCircle,
+  CreditCard,
+  ArrowUpLeft,
   X
 } from 'lucide-react'
 
+function getInvoiceStatusStyle(paymentStatus) {
+  const status = String(paymentStatus || 'UNPAID').toUpperCase()
+  if (status === 'PAID_TO_PROVIDER' || status === 'CONFIRMED_BY_PROVIDER' || status === 'ESCROW_HOLD') {
+    return { label: 'محصّلة ومؤكدة', statusBg: '#E6F9F0', statusColor: '#009F65' }
+  }
+  if (status === 'REJECTED_BY_PROVIDER' || status === 'REJECTED_BY_ADMIN' || status === 'REFUNDED') {
+    return { label: 'مرفوضة / مستردة', statusBg: '#FEEAEA', statusColor: '#DC2626' }
+  }
+  if (status === 'APPROVED_BY_ADMIN_PENDING_PROVIDER' || status === 'PAYMENT_UNDER_REVIEW' || status === 'SUBMITTED_TO_ADMIN') {
+    return { label: 'قيد المراجعة والتأكيد', statusBg: '#FFF4E8', statusColor: '#EA580C' }
+  }
+  return { label: 'بانتظار السداد', statusBg: '#F1F5F9', statusColor: '#475569' }
+}
+
+function mapTransferRecord(item) {
+  const symbol = item.currency === 'DINAR' ? 'د.أ' : item.currency === 'EUR' ? '€' : '$'
+  const amountNum = Number(item.transferAmount || 0)
+  return {
+    id: item.transferRefNumber || item.id.substring(0, 10).toUpperCase(),
+    dbId: item.id,
+    invoiceId: item.invoiceId || item.invoice?.id || null,
+    importerName: item.payer?.fullName || 'مستورد مسجل',
+    shipmentNumber: item.invoice?.shipment?.trackingNumber || (item.invoice?.shipmentId ? `SHN-${item.invoice.shipmentId.substring(0, 6)}` : 'غير مرتبط'),
+    route: item.invoice?.shipment
+      ? `${item.invoice.shipment.originName || 'المصدر'} ⬅️ ${item.invoice.shipment.destName || 'الوجهة'}`
+      : 'غير محدد',
+    currency: item.currency || 'USD',
+    currencySymbol: symbol,
+    amount: item.currency === 'USD' ? `$${amountNum.toLocaleString()}` : `${amountNum.toLocaleString()} ${symbol}`,
+    amountNum,
+    commissionAmount: Number(item.commissionAmount || 0),
+    senderBank: item.senderBankName || '-',
+    transferDate: new Date(item.createdAt).toLocaleString('ar-SA'),
+    createdAt: item.createdAt,
+    receiptUrl: item.receiptFileUrl || '',
+    adminAudited: true,
+    status: item.status || 'APPROVED_BY_ADMIN_PENDING_PROVIDER',
+  }
+}
+
 export default function PaymentsPage() {
-  const { openNotifications } = useNotifications()
+  const { openNotifications, unreadCount } = useNotifications()
   const [searchTerm, setSearchTerm] = useState('')
   const [incomingTransfers, setIncomingTransfers] = useState([])
+  const [paymentsSource, setPaymentsSource] = useState([])
+  const [providerBank, setProviderBank] = useState({ bankName: '', ibanNumber: '', beneficiary: '', isVerified: false })
   const [selectedReceipt, setSelectedReceipt] = useState(null)
   const [rejectModalData, setRejectModalData] = useState(null)
   const [rejectReason, setRejectReason] = useState('')
   const [toastMessage, setToastMessage] = useState(null)
 
-  const totalCollected = incomingTransfers
-    .filter((t) => t.status === 'CONFIRMED_BY_PROVIDER')
-    .reduce((acc, t) => acc + Number(t.amountNum || 0), 0)
-  const totalVolume = incomingTransfers.reduce((acc, t) => acc + Number(t.amountNum || 0), 0)
-  const totalPlatformCommission = incomingTransfers.reduce((acc, t) => acc + Number(t.commissionAmount || 0), 0)
+  const confirmedPayments = paymentsSource.filter((p) => p.isConfirmed)
+  const totalCollected = confirmedPayments.reduce((acc, p) => acc + Number(p.amountNum || 0), 0)
+  const totalVolume = paymentsSource.reduce((acc, p) => acc + Number(p.amountNum || 0), 0) ||
+    incomingTransfers.reduce((acc, t) => acc + Number(t.amountNum || 0), 0)
+  const totalPlatformCommission =
+    paymentsSource.reduce((acc, p) => acc + Number(p.commissionAmount || 0), 0) ||
+    incomingTransfers.reduce((acc, t) => acc + Number(t.commissionAmount || 0), 0)
 
   const showToast = (msg) => {
     setToastMessage(msg)
     setTimeout(() => setToastMessage(null), 4000)
   }
 
-  // جلب الحوالات المعتمدة من الأدمن لمزود الخدمة من الباك إند
-  useEffect(() => {
-    financeService.getProviderPendingTransfers()
-      .then((res) => {
-        if (Array.isArray(res?.data)) {
-          const liveTransfers = res.data.map(item => ({
-            id: item.transferRefNumber || item.id.substring(0, 10).toUpperCase(),
-            dbId: item.id,
-            importerName: item.payer?.fullName || 'مستورد مسجل',
-            shipmentNumber: item.invoice?.shipment?.trackingNumber || (item.invoice?.shipmentId ? `SHN-${item.invoice.shipmentId.substring(0, 6)}` : 'غير مرتبط'),
-            route: item.invoice?.shipment
-              ? `${item.invoice.shipment.originName || 'المصدر'} ⬅️ ${item.invoice.shipment.destName || 'الوجهة'}`
-              : 'غير محدد',
-            currency: item.currency || 'USD',
-            currencySymbol: item.currency === 'DINAR' ? 'د.أ' : item.currency === 'EUR' ? '€' : '$',
-            amount: item.currency === 'USD' ? `$${(item.transferAmount || 0).toLocaleString()}` : `${(item.transferAmount || 0).toLocaleString()} ${item.currency === 'DINAR' ? 'د.أ' : '€'}`,
-            amountNum: item.transferAmount || 0,
-            commissionAmount: item.commissionAmount || 0,
-            senderBank: item.senderBankName || '-',
-            transferDate: new Date(item.createdAt).toLocaleString('ar-SA'),
-            receiptUrl: item.receiptFileUrl || '',
-            adminAudited: true,
-            status: item.status || 'APPROVED_BY_ADMIN_PENDING_PROVIDER',
-          }))
-          setIncomingTransfers(liveTransfers)
-        }
+  const loadFinanceData = useCallback(async () => {
+    const [pendingRes, allTransfersRes, shipmentsRes, profileRes] = await Promise.allSettled([
+      financeService.getProviderPendingTransfers(),
+      financeService.getProviderTransfers(),
+      api.get('/shipments'),
+      authService.getProfile(),
+    ])
+
+    if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
+      const u = profileRes.value.data
+      const cp = u.companyProfile || {}
+      setProviderBank({
+        bankName: cp.bankName || '',
+        ibanNumber: cp.ibanNumber || '',
+        beneficiary: cp.companyNameAr || u.fullName || '',
+        isVerified: Boolean(cp.isVerified),
       })
-      .catch(() => {})
+    }
+
+    const pendingList =
+      pendingRes.status === 'fulfilled' && Array.isArray(pendingRes.value?.data)
+        ? pendingRes.value.data.map(mapTransferRecord)
+        : []
+    setIncomingTransfers(pendingList)
+
+    const historyMap = new Map()
+    const transfersList =
+      allTransfersRes.status === 'fulfilled' && Array.isArray(allTransfersRes.value?.data)
+        ? allTransfersRes.value.data
+        : []
+
+    transfersList.forEach((tr) => {
+      const style = getInvoiceStatusStyle(tr.status)
+      const invId = tr.invoiceId || tr.invoice?.id || tr.id
+      const num = Number(tr.transferAmount || 0)
+      const symbol = tr.currency === 'DINAR' ? 'د.أ' : tr.currency === 'EUR' ? '€' : '$'
+      historyMap.set(`inv:${invId}`, {
+        id: tr.invoice?.invoiceNumber || tr.transferRefNumber || tr.id.slice(0, 10).toUpperCase(),
+        dueDate: new Date(tr.transferDate || tr.createdAt).toLocaleDateString('ar-SA'),
+        client: tr.payer?.fullName || 'مستورد مسجل',
+        shipmentNumber: tr.invoice?.shipment?.trackingNumber || '',
+        amount: tr.currency === 'USD' ? `$${num.toLocaleString()}` : `${num.toLocaleString()} ${symbol}`,
+        amountNum: num,
+        commissionAmount: Number(tr.commissionAmount || 0),
+        isConfirmed: tr.status === 'CONFIRMED_BY_PROVIDER',
+        status: style.label,
+        statusBg: style.statusBg,
+        statusColor: style.statusColor,
+      })
+    })
+
+    if (shipmentsRes.status === 'fulfilled' && Array.isArray(shipmentsRes.value?.data)) {
+      shipmentsRes.value.data.forEach((s) => {
+        const inv = s.invoice
+        if (!inv) return
+        const key = `inv:${inv.id}`
+        if (historyMap.has(key)) return
+        const style = getInvoiceStatusStyle(inv.paymentStatus)
+        const num = Number(inv.providerPayoutNet ?? inv.totalAmount ?? 0)
+        historyMap.set(key, {
+          id: inv.invoiceNumber || `INV-${inv.id.slice(0, 8).toUpperCase()}`,
+          dueDate: new Date(inv.createdAt || s.createdAt).toLocaleDateString('ar-SA'),
+          client: s.importer?.fullName || 'مستورد مسجل',
+          shipmentNumber: s.trackingNumber || '',
+          amount: `$${num.toLocaleString('en-US', { maximumFractionDigits: 2 })}`,
+          amountNum: num,
+          commissionAmount: Number(inv.commissionAmount || 0),
+          isConfirmed: inv.paymentStatus === 'PAID_TO_PROVIDER' || inv.paymentStatus === 'ESCROW_HOLD',
+          status: style.label,
+          statusBg: style.statusBg,
+          statusColor: style.statusColor,
+        })
+      })
+    }
+
+    setPaymentsSource(Array.from(historyMap.values()))
   }, [])
+
+  // جلب الحوالات المعتمدة والفواتير وإعدادات الحساب البنكي لمزود الخدمة
+  useEffect(() => {
+    const t = setTimeout(() => {
+      loadFinanceData()
+    }, 0)
+    return () => clearTimeout(t)
+  }, [loadFinanceData])
 
   // تأكيد المزود لاستلام الحوالة في حسابه البنكي
   const handleConfirmTransfer = async (transferId) => {
@@ -79,9 +184,10 @@ export default function PaymentsPage() {
       setIncomingTransfers((prev) =>
         prev.map((t) => (t.id === transferId || t.dbId === transferId ? { ...t, status: 'CONFIRMED_BY_PROVIDER' } : t))
       )
+      loadFinanceData()
       showToast(`تم تأكيد استلام الحوالة (${transferId}) في الحساب البنكي بنجاح وتفعيل الشحنة للتحميل!`)
     } catch (err) {
-      showToast(err?.message || 'تعذر تأكيد استلام الحوالة في الخادم، يرجى المحاولة لاحقاً.')
+      showToast(err?.data?.message || err?.message || 'تعذر تأكيد استلام الحوالة في الخادم، يرجى المحاولة لاحقاً.')
     }
   }
 
@@ -99,19 +205,35 @@ export default function PaymentsPage() {
             : t
         )
       )
+      loadFinanceData()
       showToast(`تم إشعار الإدارة والمستورد بعدم وصول الحوالة: ${reason}`)
       setRejectModalData(null)
       setRejectReason('')
     } catch (err) {
-      showToast(err?.message || 'تعذر رفض الحوالة في الخادم، يرجى المحاولة لاحقاً.')
+      showToast(err?.data?.message || err?.message || 'تعذر رفض الحوالة في الخادم، يرجى المحاولة لاحقاً.')
     }
   }
 
-  const paymentsSource = []
-  const filtered = paymentsSource.filter((p) =>
-    p.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.client.includes(searchTerm)
-  )
+  const normalizedQuery = searchTerm.trim().toLowerCase()
+  const filteredTransfers = incomingTransfers.filter((t) => {
+    if (!normalizedQuery) return true
+    return (
+      String(t.id || '').toLowerCase().includes(normalizedQuery) ||
+      String(t.importerName || '').toLowerCase().includes(normalizedQuery) ||
+      String(t.shipmentNumber || '').toLowerCase().includes(normalizedQuery) ||
+      String(t.route || '').toLowerCase().includes(normalizedQuery)
+    )
+  })
+
+  const filtered = paymentsSource.filter((p) => {
+    if (!normalizedQuery) return true
+    return (
+      String(p.id || '').toLowerCase().includes(normalizedQuery) ||
+      String(p.client || '').toLowerCase().includes(normalizedQuery) ||
+      String(p.shipmentNumber || '').toLowerCase().includes(normalizedQuery) ||
+      String(p.status || '').toLowerCase().includes(normalizedQuery)
+    )
+  })
 
   return (
     <div className="flex min-h-screen bg-[#F0F3F8] relative overflow-hidden font-almarai" dir="rtl">
@@ -162,7 +284,11 @@ export default function PaymentsPage() {
               className="w-9 h-9 rounded-xl border border-gray-200 bg-white flex items-center justify-center text-[#64748B] hover:text-[#011222] hover:bg-gray-50 transition-colors cursor-pointer relative"
             >
               <Bell className="w-4 h-4" />
-              <span className="w-2 h-2 rounded-full bg-[#FB8731] absolute top-2 right-2 ring-2 ring-white"></span>
+              {unreadCount > 0 && (
+                <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#FB8731] text-white text-[9px] font-black flex items-center justify-center absolute -top-1 -right-1 ring-2 ring-white font-mono">
+                  {unreadCount}
+                </span>
+              )}
             </button>
           </div>
         </header>
@@ -237,6 +363,51 @@ export default function PaymentsPage() {
           </div>
         </section>
 
+        {/* 🌟 ملخص الحساب البنكي المعتمد للتحويل والسحب */}
+        <section className="bg-white rounded-[25px] p-6 shadow-xs border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 text-right">
+            <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] border border-blue-200/70 flex items-center justify-center text-[#0284C7] shrink-0">
+              <CreditCard className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-black text-[#011222] flex items-center gap-2">
+                <span>الحساب البنكي المعتمد لاستلام الحوالات والسحب</span>
+                {providerBank.ibanNumber ? (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    مربوط بالإعدادات
+                  </span>
+                ) : (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                    يحتاج إلى استكمال
+                  </span>
+                )}
+              </h2>
+              {providerBank.bankName || providerBank.ibanNumber ? (
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 mt-1.5 text-xs text-[#475569]">
+                  <span>البنك: <strong className="text-[#011222]">{providerBank.bankName || 'غير محدد'}</strong></span>
+                  <span>المستفيد: <strong className="text-[#011222]">{providerBank.beneficiary || 'غير محدد'}</strong></span>
+                  <span className="inline-flex items-center gap-1">
+                    <span>IBAN:</span>
+                    <strong className="font-mono text-[#0284C7]" dir="ltr">{providerBank.ibanNumber || '—'}</strong>
+                  </span>
+                </div>
+              ) : (
+                <p className="text-xs text-amber-700 mt-1 font-medium">
+                  لم يتم تسجيل اسم البنك أو رقم الآيبان في إعداداتك بعد؛ أضف بياناتك البنكية ليتمكن المستوردون من التحويل المباشر لحسابك.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <Link
+            to="/dashboard/settings"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#011222] hover:bg-[#0E2841] text-white text-xs font-bold transition-colors shrink-0"
+          >
+            <span>إدارة الحساب البنكي</span>
+            <ArrowUpLeft className="w-4 h-4" />
+          </Link>
+        </section>
+
         {/* 🌟 NEW: قسم الحوالات البنكية المباشرة من المستوردين (المعتمدة إدارياً بانتظار فحص حساب المزود) */}
         <section className="bg-white rounded-[25px] p-6 shadow-xs border border-orange-200/80 relative overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-gray-100">
@@ -273,7 +444,7 @@ export default function PaymentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 font-medium">
-                {incomingTransfers.map((item) => (
+                {filteredTransfers.map((item) => (
                   <tr key={item.id} className="hover:bg-orange-50/30 transition-colors">
                     {/* رقم العملية */}
                     <td className="py-4 px-4 font-mono font-bold text-[#0284C7]">
@@ -363,7 +534,7 @@ export default function PaymentsPage() {
               </tbody>
             </table>
 
-            {incomingTransfers.length === 0 && (
+            {filteredTransfers.length === 0 && (
               <div className="text-center py-8 text-gray-400 text-xs font-bold">
                 لا توجد إشعارات تحويل جديدة بانتظار التأكيد حالياً.
               </div>
@@ -435,9 +606,16 @@ export default function PaymentsPage() {
 
       {/* 🖼️ Modal: معاينة إيصال السداد البنكي */}
       {selectedReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="معاينة إشعار التحويل البنكي"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+        >
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full text-right shadow-2xl relative animate-scale-up">
             <button
+              type="button"
+              aria-label="إغلاق النافذة"
               onClick={() => setSelectedReceipt(null)}
               className="absolute left-6 top-6 text-gray-400 hover:text-gray-700 cursor-pointer"
             >
@@ -511,9 +689,16 @@ export default function PaymentsPage() {
 
       {/* ❌ Modal: رفض الإشعار */}
       {rejectModalData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="رفض إشعار التحويل البنكي"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+        >
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full text-right shadow-2xl relative animate-scale-up">
             <button
+              type="button"
+              aria-label="إغلاق النافذة"
               onClick={() => setRejectModalData(null)}
               className="absolute left-6 top-6 text-gray-400 hover:text-gray-700 cursor-pointer"
             >

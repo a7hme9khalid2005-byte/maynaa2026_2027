@@ -192,6 +192,17 @@ export class FinanceController {
     }
   }
 
+  // 7.1 استرجاع كافة الحوالات الواردة لمزود الخدمة (سجل مالي كامل)
+  static async getProviderAllTransfers(req: AuthRequest, res: Response) {
+    try {
+      const providerId = req.user!.id
+      const transfers = await FinanceService.getProviderAllTransfers(providerId)
+      return sendSuccess(res, transfers, 'تم استرجاع سجل الحوالات البنكية للمزود بنجاح')
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر استرجاع سجل الحوالات', 400)
+    }
+  }
+
   // 8. تأكيد واعتماد المزود للحوالة في حسابه البنكي ⬅️ تفعيل الشحنة
   static async confirmTransferByProvider(req: AuthRequest, res: Response) {
     try {

@@ -13,36 +13,134 @@ import {
   MapPin,
   Truck,
   LayoutGrid,
-  ArrowRight
+  ArrowRight,
+  Eye,
+  X,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Package
 } from 'lucide-react'
 
+const SHIPMENT_STATUS_OPTIONS = [
+  { value: 'PENDING_PAYMENT', label: 'بانتظار الدفع', progress: 15, progressColor: '#F59E0B', statusBg: '#FFF4E8', statusColor: '#EA580C' },
+  { value: 'READY_FOR_PICKUP', label: 'جاهزة للانطلاق', progress: 35, progressColor: '#0284C7', statusBg: '#E0F2FE', statusColor: '#0284C7' },
+  { value: 'IN_TRANSIT', label: 'قيد الشحن', progress: 60, progressColor: '#FB8731', statusBg: '#FFF3EA', statusColor: '#FB8731' },
+  { value: 'CUSTOMS_HOLD', label: 'في الجمارك', progress: 80, progressColor: '#7C3AED', statusBg: '#F3E8FF', statusColor: '#7C3AED' },
+  { value: 'DELAYED', label: 'متأخرة', progress: 60, progressColor: '#DC2626', statusBg: '#FEEAEA', statusColor: '#DC2626' },
+  { value: 'DELIVERED', label: 'مكتملة', progress: 100, progressColor: '#009F65', statusBg: '#E6F9F0', statusColor: '#009F65' },
+  { value: 'CANCELLED', label: 'ملغاة', progress: 0, progressColor: '#64748B', statusBg: '#F1F5F9', statusColor: '#475569' }
+]
+
+function getShipmentStatusConfig(apiStatus) {
+  const normalized = String(apiStatus || 'IN_TRANSIT').toUpperCase()
+  const lookup = normalized === 'CUSTOMS' ? 'CUSTOMS_HOLD' : normalized
+  return (
+    SHIPMENT_STATUS_OPTIONS.find((opt) => opt.value === lookup) ||
+    SHIPMENT_STATUS_OPTIONS[2]
+  )
+}
+
+function mapProviderShipment(s) {
+  const statusConf = getShipmentStatusConfig(s.status)
+  return {
+    id: s.trackingNumber || s.id,
+    dbId: s.id,
+    apiStatus: statusConf.value,
+    client: s.importer?.fullName || 'مستورد معتمد',
+    importerEmail: s.importer?.email || '',
+    importerPhone: s.importer?.phone || '',
+    origin: s.originName || s.originCity || 'المصدر',
+    destination: s.destName || s.destinationCity || 'الوجهة',
+    route: `${s.originName || s.originCity || 'المصدر'} ← ${s.destName || s.destinationCity || 'الوجهة'}`,
+    value: s.invoice?.totalAmount ? `$${Number(s.invoice.totalAmount).toLocaleString()}` : '$0',
+    invoiceNumber: s.invoice?.invoiceNumber || '',
+    paymentStatus: s.invoice?.paymentStatus || 'UNPAID',
+    cargoWeight: s.cargoWeight,
+    cargoVolume: s.cargoVolume,
+    assignedCarrier: s.assignedCarrier || '',
+    truckCode: s.truck?.fleetCode || '',
+    truckPlate: s.truck?.plateNumber || '',
+    progress: statusConf.progress,
+    progressColor: statusConf.progressColor,
+    status: statusConf.label,
+    statusBg: statusConf.statusBg,
+    statusColor: statusConf.statusColor,
+    type: translateSector(s.sector),
+    eta: s.updatedAt ? new Date(s.updatedAt).toLocaleDateString('ar-SA') : new Date(s.createdAt || Date.now()).toLocaleDateString('ar-SA')
+  }
+}
+
 export default function ShipmentsPage() {
-  const { openNotifications } = useNotifications()
+  const { openNotifications, unreadCount } = useNotifications()
   const [searchTerm, setSearchTerm] = useState('')
   const [viewMode, setViewMode] = useState('table') // 'table' | 'map'
   const [selectedShipmentTruck, setSelectedShipmentTruck] = useState('')
   const [dbShipments, setDbShipments] = useState([])
+  const [selectedShipment, setSelectedShipment] = useState(null)
+  const [nextStatus, setNextStatus] = useState('IN_TRANSIT')
+  const [updatingStatus, setUpdatingStatus] = useState(false)
+  const [toastMessage, setToastMessage] = useState(null)
+
+  const showToast = (msg) => {
+    setToastMessage(msg)
+    setTimeout(() => setToastMessage(null), 4000)
+  }
 
   // قراءة الشحنات الحية الخاصة بمزود الخدمة من قاعدة البيانات
   useEffect(() => {
     api.get('/shipments')
       .then((res) => {
         if (Array.isArray(res?.data) && res.data.length > 0) {
-          const mapped = res.data.map((s) => ({
-            id: s.trackingNumber || s.id,
-            client: s.importer?.fullName || 'مستورد معتمد',
-            route: `${s.originName || s.originCity || 'المصدر'} ← ${s.destName || s.destinationCity || 'الوجهة'}`,
-            value: s.invoice?.totalAmount ? `$${s.invoice.totalAmount.toLocaleString()}` : '$0',
-            progress: s.status === 'DELIVERED' ? 100 : s.status === 'CUSTOMS_HOLD' || s.status === 'CUSTOMS' ? 80 : 50,
-            status: s.status === 'DELIVERED' ? 'مكتملة' : s.status === 'CUSTOMS_HOLD' || s.status === 'CUSTOMS' ? 'في الجمارك' : 'قيد الشحن',
-            type: translateSector(s.sector),
-            eta: s.updatedAt ? new Date(s.updatedAt).toLocaleDateString('ar-SA') : new Date(s.createdAt || Date.now()).toLocaleDateString('ar-SA')
-          }))
-          setDbShipments(mapped)
+          setDbShipments(res.data.map(mapProviderShipment))
+        } else {
+          setDbShipments([])
         }
       })
       .catch(() => {})
   }, [])
+
+  const handleOpenDetails = (item) => {
+    setSelectedShipment(item)
+    setNextStatus(item.apiStatus || 'IN_TRANSIT')
+  }
+
+  const handleUpdateShipmentStatus = async (e) => {
+    e.preventDefault()
+    if (!selectedShipment || updatingStatus) return
+
+    const targetId = selectedShipment.dbId || selectedShipment.id
+    setUpdatingStatus(true)
+    try {
+      const res = await api.patch(`/shipments/${encodeURIComponent(targetId)}/status`, {
+        status: nextStatus
+      })
+      const updatedObj = res?.data ? mapProviderShipment(res.data) : (() => {
+        const conf = getShipmentStatusConfig(nextStatus)
+        return {
+          ...selectedShipment,
+          apiStatus: conf.value,
+          progress: conf.progress,
+          progressColor: conf.progressColor,
+          status: conf.label,
+          statusBg: conf.statusBg,
+          statusColor: conf.statusColor,
+        }
+      })()
+
+      setDbShipments((prev) =>
+        prev.map((item) =>
+          item.dbId === updatedObj.dbId || item.id === updatedObj.id ? updatedObj : item
+        )
+      )
+      setSelectedShipment(updatedObj)
+      showToast(`تم تحديث حالة الشحنة ${updatedObj.id} إلى "${updatedObj.status}" بنجاح`)
+    } catch (err) {
+      showToast(err?.data?.message || err?.message || 'تعذر تحديث حالة الشحنة، يرجى المحاولة لاحقاً')
+    } finally {
+      setUpdatingStatus(false)
+    }
+  }
 
   const activeShipments = dbShipments
   const inProgressCount = activeShipments.filter((s) => s.status !== 'مكتملة' && s.status !== 'مُسلمة').length
@@ -104,10 +202,31 @@ export default function ShipmentsPage() {
               className="w-9 h-9 rounded-xl border border-gray-200 bg-white flex items-center justify-center text-[#64748B] hover:text-[#011222] hover:bg-gray-50 transition-colors cursor-pointer relative"
             >
               <Bell className="w-4 h-4" />
-              <span className="w-2 h-2 rounded-full bg-[#FB8731] absolute top-2 right-2 ring-2 ring-white"></span>
+              {unreadCount > 0 && (
+                <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#FB8731] text-white text-[9px] font-black flex items-center justify-center absolute -top-1 -right-1 ring-2 ring-white font-mono">
+                  {unreadCount}
+                </span>
+              )}
             </button>
           </div>
         </header>
+
+        {toastMessage && (
+          <div className="bg-[#011222] text-white px-5 py-3 rounded-2xl flex items-center justify-between text-xs font-bold shadow-xl border border-[#FB8731]/40 animate-fade-in">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 text-[#FB8731]" />
+              <span>{toastMessage}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToastMessage(null)}
+              aria-label="إغلاق التنبيه"
+              className="text-white/60 hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
         {/* Big White Container - Rectangle 72 in XD */}
         <section className="bg-white rounded-[25px] shadow-xs border border-gray-100 p-8 space-y-6">
@@ -204,9 +323,14 @@ export default function ShipmentsPage() {
                       <tr key={item.id} className="hover:bg-gray-50/80 transition-colors">
                         {/* رقم الشحنة */}
                         <td className="py-5 px-6">
-                          <span className="font-bold text-[#0284C7] bg-[#E2F3FD] px-3.5 py-1.5 rounded-lg font-mono inline-block">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenDetails(item)}
+                            className="font-bold text-[#0284C7] bg-[#E2F3FD] hover:bg-[#BAE6FD] px-3.5 py-1.5 rounded-lg font-mono inline-block transition-colors cursor-pointer"
+                            title="عرض تفاصيل الشحنة وتحديث الحالة"
+                          >
                             {item.id}
-                          </span>
+                          </button>
                         </td>
 
                         {/* المصدر (المستورد) */}
@@ -263,20 +387,31 @@ export default function ShipmentsPage() {
                           {item.eta}
                         </td>
 
-                        {/* Action: Direct GPS Truck Tracking */}
+                        {/* Action: Shipment Details & GPS Truck Tracking */}
                         <td className="py-5 px-6 text-center">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedShipmentTruck(item.id)
-                              setViewMode('map')
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF7ED] hover:bg-[#FB8731] text-[#FB8731] hover:text-white border border-[#FB8731]/30 font-bold text-xs transition-all cursor-pointer shadow-2xs hover:shadow-sm active:scale-95"
-                            title="عرض تتبع شاحنة هذه الشحنة على خريطة الـ GPS المباشرة"
-                          >
-                            <Truck className="w-3.5 h-3.5" />
-                            <span>تتبع الشاحنة</span>
-                          </button>
+                          <div className="inline-flex items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDetails(item)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFF6FF] hover:bg-[#0284C7] text-[#0284C7] hover:text-white border border-[#0284C7]/30 font-bold text-xs transition-all cursor-pointer shadow-2xs"
+                              title="عرض تفاصيل الشحنة وتحديث حالتها"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>التفاصيل</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedShipmentTruck(item.id)
+                                setViewMode('map')
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF7ED] hover:bg-[#FB8731] text-[#FB8731] hover:text-white border border-[#FB8731]/30 font-bold text-xs transition-all cursor-pointer shadow-2xs hover:shadow-sm active:scale-95"
+                              title="عرض تتبع شاحنة هذه الشحنة على خريطة الـ GPS المباشرة"
+                            >
+                              <Truck className="w-3.5 h-3.5" />
+                              <span>تتبع الشاحنة</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -300,6 +435,118 @@ export default function ShipmentsPage() {
           </div>
         </div>
       </main>
+
+      {/* Shipment Details & Status Update Modal */}
+      {selectedShipment && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="تفاصيل الشحنة وتحديث الحالة"
+          className="fixed inset-0 z-50 bg-[#011222]/60 backdrop-blur-xs flex items-center justify-center p-4 font-almarai animate-fade-in"
+          dir="rtl"
+          onClick={() => setSelectedShipment(null)}
+        >
+          <div
+            className="bg-white rounded-[26px] max-w-xl w-full p-6 sm:p-7 shadow-2xl space-y-5 text-right relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#0284C7] flex items-center justify-center">
+                  <Package className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-[#011222]">تفاصيل الشحنة {selectedShipment.id}</h3>
+                  <p className="text-xs text-[#64748B] font-medium">{selectedShipment.type} • {selectedShipment.route}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedShipment(null)}
+                aria-label="إغلاق النافذة"
+                className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#F8FAFC] p-4 rounded-2xl border border-gray-100">
+              <div>
+                <span className="text-[#64748B] block">المستورد / العميل</span>
+                <span className="font-bold text-[#011222]">{selectedShipment.client}</span>
+              </div>
+              <div>
+                <span className="text-[#64748B] block">القيمة الإجمالية</span>
+                <span className="font-black text-[#009F65] font-mono">{selectedShipment.value}</span>
+              </div>
+              <div>
+                <span className="text-[#64748B] block">رقم الفاتورة</span>
+                <span className="font-bold text-[#011222] font-mono">{selectedShipment.invoiceNumber || 'غير صادرة'}</span>
+              </div>
+              <div>
+                <span className="text-[#64748B] block">الشاحنة / الناقل</span>
+                <span className="font-bold text-[#011222]">
+                  {selectedShipment.truckCode
+                    ? `${selectedShipment.truckCode}${selectedShipment.truckPlate ? ` (${selectedShipment.truckPlate})` : ''}`
+                    : selectedShipment.assignedCarrier || 'غير محدد'}
+                </span>
+              </div>
+              {selectedShipment.cargoWeight && (
+                <div>
+                  <span className="text-[#64748B] block">الوزن</span>
+                  <span className="font-bold text-[#011222] font-mono">{selectedShipment.cargoWeight} كغ</span>
+                </div>
+              )}
+              <div>
+                <span className="text-[#64748B] block">الحالة الحالية</span>
+                <span
+                  className="inline-flex items-center px-3 py-1 rounded-lg text-[11px] font-bold mt-1"
+                  style={{ backgroundColor: selectedShipment.statusBg, color: selectedShipment.statusColor }}
+                >
+                  {selectedShipment.status} ({selectedShipment.progress}%)
+                </span>
+              </div>
+            </div>
+
+            <form onSubmit={handleUpdateShipmentStatus} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[#011222] mb-1.5">
+                  تحديث حالة التنفيذ والتوصيل
+                </label>
+                <select
+                  value={nextStatus}
+                  onChange={(e) => setNextStatus(e.target.value)}
+                  className="w-full px-4 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-xs font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#FB8731]"
+                >
+                  {SHIPMENT_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setSelectedShipment(null)}
+                  className="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50 cursor-pointer"
+                >
+                  إغلاق
+                </button>
+                <button
+                  type="submit"
+                  disabled={updatingStatus}
+                  className="px-5 py-2.5 rounded-xl bg-[#009F65] hover:bg-[#008755] text-white text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  {updatingStatus ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                  <span>{updatingStatus ? 'جاري التحديث...' : 'حفظ وتحديث الحالة'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -37,6 +37,7 @@ export default function SettingsPage() {
 
   const [activeTab, setActiveTab] = useState('بيانات الشركة')
   const [toastMessage, setToastMessage] = useState(null)
+  const [savingServiceId, setSavingServiceId] = useState(null)
 
   // Active Sessions State
   const [activeSessions, setActiveSessions] = useState([])
@@ -204,19 +205,42 @@ export default function SettingsPage() {
   ])
 
   const toggleService = async (id) => {
+    if (savingServiceId) return
     const previous = services
     const updated = services.map((srv) =>
       srv.id === id ? { ...srv, enabled: !srv.enabled } : srv
     )
     setServices(updated)
+    setSavingServiceId(id)
     try {
-      await authService.updateProfile({
+      const res = await authService.updateProfile({
         offeredServices: updated.map(({ id: sid, title, enabled }) => ({ id: sid, title, enabled }))
       })
+      if (res?.data && setUser) {
+        setUser(res.data)
+      }
+      const savedRaw = res?.data?.companyProfile?.offeredServices
+      if (savedRaw) {
+        try {
+          const parsed = typeof savedRaw === 'string' ? JSON.parse(savedRaw) : savedRaw
+          if (Array.isArray(parsed)) {
+            const enabledMap = new Map(parsed.map((s) => [s.id, Boolean(s.enabled)]))
+            setServices((prev) =>
+              prev.map((srv) =>
+                enabledMap.has(srv.id) ? { ...srv, enabled: enabledMap.get(srv.id) } : srv
+              )
+            )
+          }
+        } catch {
+          // ignore parse error
+        }
+      }
       showToast('تم تحديث وحفظ حالة الخدمة اللوجستية في قاعدة البيانات')
     } catch (err) {
       setServices(previous)
       showToast(err?.message || 'تعذر حفظ حالة الخدمة في قاعدة البيانات')
+    } finally {
+      setSavingServiceId(null)
     }
   }
 
@@ -556,57 +580,61 @@ export default function SettingsPage() {
 
         {/* Tabs Bar Container - Rectangle 214 in XD (756x63) */}
         {/* 4 Tabs Pill - Positioned on Right, starting with 'بيانات الشركة' */}
-        <div className="flex justify-start">
-          <div className="bg-white rounded-2xl p-1.5 shadow-xs border border-gray-200/80 flex items-center gap-1">
+        <div className="flex justify-start max-w-full">
+          <div className="bg-white rounded-2xl p-1.5 shadow-xs border border-gray-200/80 flex flex-wrap items-center gap-1 max-w-full">
             {/* Tab 1: بيانات الشركة */}
             <button
+              type="button"
               onClick={() => setActiveTab('بيانات الشركة')}
-              className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-4 sm:px-6 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === 'بيانات الشركة'
                   ? 'bg-[#FB8731] text-white shadow-md shadow-orange-500/20'
                   : 'text-[#64748B] hover:text-[#011222]'
               }`}
             >
-              <FileText className="w-3.5 h-3.5" />
+              <FileText className="w-3.5 h-3.5 shrink-0" />
               <span>بيانات الشركة</span>
             </button>
 
             {/* Tab 2: الخدمات و المناطق */}
             <button
+              type="button"
               onClick={() => setActiveTab('الخدمات و المناطق')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === 'الخدمات و المناطق'
                   ? 'bg-[#FB8731] text-white shadow-md shadow-orange-500/20'
                   : 'text-[#64748B] hover:text-[#011222]'
               }`}
             >
-              <Globe className="w-3.5 h-3.5" />
-              <span>الخدمات و المناطق</span>
+              <Globe className="w-3.5 h-3.5 shrink-0" />
+              <span>الخدمات والمناطق</span>
             </button>
 
             {/* Tab 3: الإشعارات */}
             <button
+              type="button"
               onClick={() => setActiveTab('الإشعارات')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === 'الإشعارات'
                   ? 'bg-[#FB8731] text-white shadow-md shadow-orange-500/20'
                   : 'text-[#64748B] hover:text-[#011222]'
               }`}
             >
-              <Bell className="w-3.5 h-3.5" />
+              <Bell className="w-3.5 h-3.5 shrink-0" />
               <span>الإشعارات</span>
             </button>
 
             {/* Tab 4: الأمان */}
             <button
+              type="button"
               onClick={() => setActiveTab('الأمان')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === 'الأمان'
                   ? 'bg-[#FB8731] text-white shadow-md shadow-orange-500/20'
                   : 'text-[#64748B] hover:text-[#011222]'
               }`}
             >
-              <Shield className="w-3.5 h-3.5" />
+              <Shield className="w-3.5 h-3.5 shrink-0" />
               <span>الأمان</span>
             </button>
           </div>
@@ -831,8 +859,11 @@ export default function SettingsPage() {
                         {/* Toggle Switch */}
                         <button
                           type="button"
+                          disabled={savingServiceId === srv.id}
+                          aria-label={srv.title}
+                          aria-pressed={srv.enabled}
                           onClick={() => toggleService(srv.id)}
-                          className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
+                          className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                             srv.enabled ? 'bg-[#FB8731]' : 'bg-gray-300'
                           }`}
                         >

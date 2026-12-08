@@ -80,30 +80,20 @@ export const authService = {
 
   // إرسال رمز التحقق (OTP) إلى بريد العميل
   async sendOtp(email, fullName) {
-    const res = await fetch('/api/send-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, fullName }),
-    })
-    const data = await res.json().catch(() => null)
-    if (!res.ok || !data?.success) {
-      throw new Error(data?.message || 'فشل إرسال رمز التحقق عبر البريد')
+    const res = await api.post('/auth/send-otp', { email, fullName })
+    if (!res?.success) {
+      throw new Error(res?.message || 'فشل إرسال رمز التحقق عبر البريد')
     }
-    return data
+    return res
   },
 
   // التحقق من رمز الـ OTP
   async verifyOtp(email, otpCode, token, expiresAt) {
-    const res = await fetch('/api/verify-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, otpCode, token, expiresAt }),
-    })
-    const data = await res.json().catch(() => null)
-    if (!res.ok || !data?.success) {
-      throw new Error(data?.message || 'رمز التحقق غير صحيح، يرجى إدخال الرمز الصحيح المرسل إلى بريدك')
+    const res = await api.post('/auth/verify-otp', { email, otpCode, token, expiresAt })
+    if (!res?.success) {
+      throw new Error(res?.message || 'رمز التحقق غير صحيح، يرجى إدخال الرمز الصحيح المرسل إلى بريدك')
     }
-    return data
+    return res
   },
 
   // تغيير كلمة المرور في قاعدة البيانات

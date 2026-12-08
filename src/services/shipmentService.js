@@ -12,10 +12,7 @@ export const shipmentService = {
     return api.get(`/shipments/${id}`)
   },
 
-  // إنشاء شحنة جديدة
-  async createShipment(data) {
-    return api.post('/shipments', data)
-  },
+  // ملاحظة: تُنشأ الشحنات حصراً عند قبول عرض السعر عبر POST /api/v1/rfq/quotes/:quoteId/accept
 
   // تحديث حالة الشحنة
   async updateStatus(id, status) {

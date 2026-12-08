@@ -746,18 +746,20 @@ export default function AdminFinancePage() {
             <div className="lg:col-span-4 bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col justify-between">
               <h3 className="text-xs font-black text-[#011222] mb-3 text-right">ملخص العمولات</h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-3.5 items-center">
-                {/* Wallet illustration & Balance box on the left */}
-                <div className="bg-slate-50/70 rounded-2xl p-3.5 border border-gray-100 flex flex-col items-center justify-center text-center">
-                  <div className="w-11 h-11 rounded-2xl bg-[#011222] flex items-center justify-center text-[#FB8731] mb-2 shadow-sm">
-                    <Wallet className="w-5 h-5" />
+              <div className="flex flex-col gap-3.5">
+                {/* Wallet illustration & Balance compact header bar */}
+                <div className="bg-slate-50/70 rounded-2xl px-4 py-3 border border-gray-100 flex items-center justify-between gap-3">
+                  <span className="text-lg font-black text-[#0284C7] font-mono shrink-0" dir="ltr">${totalCommissions.toLocaleString()}</span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-[11px] font-bold text-gray-600">الرصيد المستحق حالياً</span>
+                    <div className="w-9 h-9 rounded-xl bg-[#011222] flex items-center justify-center text-[#FB8731] shadow-sm shrink-0">
+                      <Wallet className="w-4 h-4" />
+                    </div>
                   </div>
-                  <span className="text-[10px] font-semibold text-gray-500 mb-0.5 leading-snug">الرصيد المستحق حالياً</span>
-                  <span className="text-lg font-black text-[#0284C7] font-mono" dir="ltr">${totalCommissions.toLocaleString()}</span>
                 </div>
 
-                {/* Commission Breakdown list on the right */}
-                <div className="space-y-3 text-xs min-w-0">
+                {/* Commission Breakdown list */}
+                <div className="space-y-2.5 text-xs w-full">
                   {/* Total */}
                   <div className="flex items-center justify-between gap-3 pb-1.5 border-b border-gray-100">
                     <span className="font-bold text-[#011222] text-[11px] font-mono shrink-0" dir="ltr">${totalCommissions.toLocaleString()}</span>

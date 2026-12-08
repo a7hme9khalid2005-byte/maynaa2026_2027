@@ -145,6 +145,7 @@ export default function AdminFinancePage() {
   const [toastMessage, setToastMessage] = useState('')
   const [invoices, setInvoices] = useState([])
   const [transfers, setTransfers] = useState([])
+  const [rawDirectTransfers, setRawDirectTransfers] = useState([])
   const [transactions, setTransactions] = useState([])
   const [previewInvoice, setPreviewInvoice] = useState(null)
   const [auditTransfers, setAuditTransfers] = useState([])
@@ -218,6 +219,7 @@ export default function AdminFinancePage() {
     api.get('/finance/admin/all-direct-transfers')
       .then((res) => {
         if (Array.isArray(res?.data)) {
+          setRawDirectTransfers(res.data)
           const mappedTransfers = res.data.map((t) => ({
             id: t.transferRefNumber || t.id.substring(0, 8).toUpperCase(),
             type: t.recipientProviderId ? 'تحويل بنكي' : 'سحب أرباح',
@@ -293,6 +295,9 @@ export default function AdminFinancePage() {
     setAuditTransfers((prev) =>
       prev.map((t) => (t.id === transferId || t.dbId === transferId ? { ...t, status: 'APPROVED_BY_ADMIN_PENDING_PROVIDER' } : t))
     )
+    setRawDirectTransfers((prev) =>
+      prev.map((t) => (t.id === apiId ? { ...t, status: 'APPROVED_BY_ADMIN_PENDING_PROVIDER' } : t))
+    )
     showToast(`✅ تم تدقيق الإشعار (${transferId}) واعتماده إدارياً، وتمت إحالته لمزود الخدمة لمطابقته مع حسابه البنكي!`)
   }
 
@@ -313,6 +318,9 @@ export default function AdminFinancePage() {
           ? { ...t, status: 'REJECTED_BY_ADMIN', rejectionReason: reason }
           : t
       )
+    )
+    setRawDirectTransfers((prev) =>
+      prev.map((t) => (t.id === apiId ? { ...t, status: 'REJECTED_BY_ADMIN' } : t))
     )
     showToast(`❌ تم رفض الإشعار (${rejectModalData.id}) وإشعار المستورد بالسبب: ${reason}`)
     setRejectModalData(null)
@@ -751,29 +759,29 @@ export default function AdminFinancePage() {
                 {/* Commission Breakdown list on the right */}
                 <div className="space-y-3 text-xs">
                   {/* Total */}
-                  <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
-                    <span className="font-bold text-[#011222] text-[11px] font-mono">${totalCommissions.toLocaleString()}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-gray-600 font-semibold text-[11px]">إجمالي العمولات</span>
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7]"></span>
+                  <div className="flex items-center justify-between gap-3 pb-1.5 border-b border-gray-100">
+                    <span className="font-bold text-[#011222] text-[11px] font-mono shrink-0" dir="ltr">${totalCommissions.toLocaleString()}</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-gray-600 font-semibold text-[11px] truncate">إجمالي العمولات</span>
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7] shrink-0"></span>
                     </div>
                   </div>
 
                   {/* Transport Operations */}
-                  <div className="flex items-center justify-between pb-1.5 border-b border-gray-100">
-                    <span className="font-bold text-[#011222] text-[11px] font-mono">${Math.round(totalCommissions * 0.85).toLocaleString()}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-gray-600 font-semibold text-[11px]">عمولات عملية النقل</span>
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#009F65]"></span>
+                  <div className="flex items-center justify-between gap-3 pb-1.5 border-b border-gray-100">
+                    <span className="font-bold text-[#011222] text-[11px] font-mono shrink-0" dir="ltr">${Math.round(totalCommissions * 0.85).toLocaleString()}</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-gray-600 font-semibold text-[11px] truncate">عمولات عملية النقل</span>
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#009F65] shrink-0"></span>
                     </div>
                   </div>
 
                   {/* Management */}
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#011222] text-[11px] font-mono">${Math.round(totalCommissions * 0.15).toLocaleString()}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-gray-600 font-semibold text-[11px]">عمولات الإدارة</span>
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#FB8731]"></span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-bold text-[#011222] text-[11px] font-mono shrink-0" dir="ltr">${Math.round(totalCommissions * 0.15).toLocaleString()}</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-gray-600 font-semibold text-[11px] truncate">عمولات الإدارة</span>
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FB8731] shrink-0"></span>
                     </div>
                   </div>
                 </div>
@@ -878,15 +886,16 @@ export default function AdminFinancePage() {
 
             {/* Card 3 (Left in RTL - 3 cols): توزيع التسويات البنكية الخارجية */}
             {(() => {
-              const totalTransfersCount = auditTransfers.length
-              const approvedCount = auditTransfers.filter((t) =>
-                ['APPROVED_BY_ADMIN_PENDING_PROVIDER', 'CONFIRMED_BY_PROVIDER'].includes(t.status)
+              const transferStatsSource = rawDirectTransfers.length > 0 ? rawDirectTransfers : auditTransfers
+              const totalTransfersCount = transferStatsSource.length
+              const approvedCount = transferStatsSource.filter((t) =>
+                ['APPROVED_BY_ADMIN_PENDING_PROVIDER', 'APPROVED_BY_ADMIN', 'CONFIRMED_BY_PROVIDER'].includes(t.status)
               ).length
-              const pendingCount = auditTransfers.filter(
+              const pendingCount = transferStatsSource.filter(
                 (t) => t.status === 'SUBMITTED_TO_ADMIN'
               ).length
-              const trialCount = auditTransfers.filter((t) => Number(t.commissionRate || 0) === 0).length
-              const standardCount = totalTransfersCount - trialCount
+              const trialCount = transferStatsSource.filter((t) => Number(t.commissionRate || 0) === 0).length
+              const standardCount = Math.max(0, totalTransfersCount - trialCount)
               const approvedPct =
                 totalTransfersCount > 0 ? ((approvedCount / totalTransfersCount) * 100).toFixed(1) : '0.0'
               const pendingPct =
@@ -902,9 +911,9 @@ export default function AdminFinancePage() {
                     <h3 className="text-xs font-black text-[#011222]">التحويلات البنكية الخارجية</h3>
                   </div>
 
-                  <div className="flex items-center justify-between gap-4 py-2">
+                  <div className="flex items-center justify-between gap-5 py-2">
                     {/* Donut Gauge */}
-                    <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+                    <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
                       <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                         <path
                           className="text-gray-100"
@@ -924,39 +933,43 @@ export default function AdminFinancePage() {
                         />
                       </svg>
                       <div className="absolute flex flex-col items-center justify-center text-center">
-                        <span className="text-base font-black text-[#011222] font-mono leading-none">
+                        <span className="text-sm font-black text-[#011222] font-mono leading-none" dir="ltr">
                           {approvedPct}%
                         </span>
-                        <span className="text-[9px] text-gray-400 font-bold mt-0.5">نسبة الاعتماد</span>
+                        <span className="text-[8px] text-gray-400 font-bold mt-0.5">نسبة الاعتماد</span>
                       </div>
                     </div>
 
                     {/* Dynamic Percentage Breakdown */}
                     <div className="space-y-2.5 text-xs flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0">
-                          {totalTransfersCount > 0 ? '100.0%' : '0.0%'}
+                        <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0" dir="ltr">
+                          {approvedPct}%
                         </span>
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[11px] font-bold text-gray-700">تحويلات بنكية خارجية</span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[11px] font-bold text-gray-700 truncate">حوالات معتمدة</span>
                           <span className="w-2 h-2 rounded-full bg-[#009F65] shrink-0"></span>
                         </div>
                       </div>
 
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0">{trialPct}%</span>
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[11px] font-bold text-gray-700">عمولة تجريبية (0%)</span>
+                        <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0" dir="ltr">
+                          {trialCount > 0 ? trialPct : standardPct}%
+                        </span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[11px] font-bold text-gray-700 truncate">
+                            {trialCount > 0 ? 'عمولة تجريبية (0%)' : 'عمولة قياسية (2.5%)'}
+                          </span>
                           <span className="w-2 h-2 rounded-full bg-[#0284C7] shrink-0"></span>
                         </div>
                       </div>
 
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0">
+                        <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0" dir="ltr">
                           {pendingCount > 0 ? pendingPct : standardPct}%
                         </span>
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[11px] font-bold text-gray-700">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[11px] font-bold text-gray-700 truncate">
                             {pendingCount > 0 ? 'معلقة للتدقيق' : 'عمولة قياسية (2.5%)'}
                           </span>
                           <span className="w-2 h-2 rounded-full bg-[#FB8731] shrink-0"></span>
@@ -1066,53 +1079,55 @@ export default function AdminFinancePage() {
                       </td>
 
                       {/* المبلغ المحول */}
-                      <td className="py-4 px-4">
-                        <span className="font-black text-[#FB8731] text-sm font-mono block">
+                      <td className="py-4 px-4 whitespace-nowrap">
+                        <span className="font-black text-[#FB8731] text-sm font-mono inline-block whitespace-nowrap" dir="ltr">
                           {item.totalAmount.toLocaleString()} {item.currencySymbol}
                         </span>
-                        <span className="text-[10px] text-gray-400">أساسي: {item.subtotal.toLocaleString()} {item.currencySymbol}</span>
+                        <span className="text-[10px] text-gray-400 block whitespace-nowrap">
+                          أساسي: <span dir="ltr" className="font-mono">{item.subtotal.toLocaleString()} {item.currencySymbol}</span>
+                        </span>
                       </td>
 
                       {/* الإشعار */}
-                      <td className="py-4 px-4 text-center">
+                      <td className="py-4 px-4 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setSelectedReceiptPreview(item)}
-                          className="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-[#0284C7] px-3 py-1.5 rounded-xl font-bold text-xs transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-[#0284C7] px-3 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap transition-colors cursor-pointer"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          <Eye className="w-3.5 h-3.5 shrink-0" />
                           <span>معاينة</span>
                         </button>
                       </td>
 
                       {/* حالة التدقيق */}
-                      <td className="py-4 px-4 text-center">
+                      <td className="py-4 px-4 text-center whitespace-nowrap">
                         {item.status === 'SUBMITTED_TO_ADMIN' ? (
-                          <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#D97706]">
+                          <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-[#FEF3C7] text-[#D97706]">
                             بانتظار تدقيق الإدارة
                           </span>
-                        ) : item.status === 'APPROVED_BY_ADMIN' ? (
-                          <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-[#E0F2FE] text-[#0284C7]">
+                        ) : ['APPROVED_BY_ADMIN', 'APPROVED_BY_ADMIN_PENDING_PROVIDER', 'CONFIRMED_BY_PROVIDER'].includes(item.status) ? (
+                          <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-[#E0F2FE] text-[#0284C7]">
                             معتمد إدارياً (أحيل للمزود)
                           </span>
                         ) : (
-                          <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-[#FEE2E2] text-[#DC2626]">
+                          <span className="inline-block px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-[#FEE2E2] text-[#DC2626]">
                             مرفوض من الإدارة
                           </span>
                         )}
                       </td>
 
                       {/* إجراء الإدارة */}
-                      <td className="py-4 px-4 text-center">
+                      <td className="py-4 px-4 text-center whitespace-nowrap">
                         {item.status === 'SUBMITTED_TO_ADMIN' ? (
-                          <div className="inline-flex items-center gap-2">
+                          <div className="inline-flex items-center gap-2 whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => handleApproveAuditTransfer(item.id)}
-                              className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-bold text-xs transition-colors shadow-xs cursor-pointer"
+                              className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap transition-colors shadow-xs cursor-pointer"
                               title="اعتماد وتمرير لمزود الخدمة"
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                               <span>اعتماد وتمرير</span>
                             </button>
                             <button
@@ -1121,20 +1136,20 @@ export default function AdminFinancePage() {
                                 setRejectModalData(item)
                                 setRejectReason('')
                               }}
-                              className="inline-flex items-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1.5 rounded-xl font-bold text-xs transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap transition-colors cursor-pointer"
                               title="رفض الإشعار"
                             >
-                              <XCircle className="w-3.5 h-3.5" />
+                              <XCircle className="w-3.5 h-3.5 shrink-0" />
                               <span>رفض</span>
                             </button>
                           </div>
-                        ) : item.status === 'APPROVED_BY_ADMIN' ? (
-                          <span className="text-emerald-700 font-bold text-[11px] flex items-center justify-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                        ) : ['APPROVED_BY_ADMIN', 'APPROVED_BY_ADMIN_PENDING_PROVIDER', 'CONFIRMED_BY_PROVIDER'].includes(item.status) ? (
+                          <span className="text-emerald-700 font-bold text-[11px] inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                             <span>تم الاعتماد والإحالة</span>
                           </span>
                         ) : (
-                          <span className="text-rose-600 font-bold text-[11px]">
+                          <span className="text-rose-600 font-bold text-[11px] whitespace-nowrap">
                             تم الرفض
                           </span>
                         )}

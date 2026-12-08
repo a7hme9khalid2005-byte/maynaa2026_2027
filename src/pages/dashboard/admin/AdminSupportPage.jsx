@@ -13,8 +13,42 @@ import {
   MessageSquare,
   CheckCircle,
   X,
-  UserCheck
+  UserCheck,
+  Plus
 } from 'lucide-react'
+
+function mapApiTicket(t) {
+  return {
+    id: t.ticketNum,
+    dbId: t.id,
+    subject: t.subject,
+    priority: t.priority === 'CRITICAL' ? 'حرجة' : t.priority === 'MEDIUM' ? 'متوسطة' : 'عادية',
+    priorityClass:
+      t.priority === 'CRITICAL'
+        ? 'bg-rose-50 text-rose-600 border border-rose-200/80'
+        : t.priority === 'MEDIUM'
+          ? 'bg-amber-50 text-amber-600 border border-amber-200/80'
+          : 'bg-blue-50 text-blue-600 border border-blue-200/80',
+    status:
+      t.status === 'RESOLVED'
+        ? 'تم الحل'
+        : t.status === 'IN_PROGRESS'
+          ? 'قيد المعالجة'
+          : t.status === 'WAITING_CLIENT'
+            ? 'بانتظار العميل'
+            : 'جديدة',
+    statusClass:
+      t.status === 'RESOLVED'
+        ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/80'
+        : t.status === 'IN_PROGRESS'
+          ? 'bg-orange-50 text-[#FB8731] border border-orange-200/80'
+          : 'bg-sky-50 text-sky-600 border border-sky-200/80',
+    date: new Date(t.createdAt || Date.now()).toLocaleDateString('ar-SA'),
+    agent: t.agentName || 'فريق الدعم',
+    client: t.clientName || 'عميل المنصة',
+    content: t.content
+  }
+}
 
 export default function AdminSupportPage() {
   const [searchQuery, setSearchQuery] = useState('')
@@ -33,6 +67,15 @@ export default function AdminSupportPage() {
   const [activeMessageModal, setActiveMessageModal] = useState(null)
   const [messageReplyText, setMessageReplyText] = useState('')
   const [activeUsersCount, setActiveUsersCount] = useState(null)
+  const [showNewTicketModal, setShowNewTicketModal] = useState(false)
+  const [savingNewTicket, setSavingNewTicket] = useState(false)
+  const [newTicketForm, setNewTicketForm] = useState({
+    subject: '',
+    clientName: '',
+    priority: 'NORMAL',
+    agentName: 'فريق الدعم',
+    content: ''
+  })
 
   // قراءة تذاكر الدعم الفني والرسائل الموحدة الحقيقية من قاعدة بيانات MongoDB
   useEffect(() => {
@@ -47,19 +90,7 @@ export default function AdminSupportPage() {
     api.get('/admin/support/tickets')
       .then((res) => {
         if (Array.isArray(res?.data)) {
-          const ticketsOnly = res.data.filter(t => t.type === 'ticket').map(t => ({
-            id: t.ticketNum,
-            dbId: t.id,
-            subject: t.subject,
-            priority: t.priority === 'CRITICAL' ? 'حرجة' : t.priority === 'MEDIUM' ? 'متوسطة' : 'عادية',
-            priorityClass: t.priority === 'CRITICAL' ? 'bg-rose-50 text-rose-600 border border-rose-200/80' : t.priority === 'MEDIUM' ? 'bg-amber-50 text-amber-600 border border-amber-200/80' : 'bg-blue-50 text-blue-600 border border-blue-200/80',
-            status: t.status === 'RESOLVED' ? 'تم الحل' : t.status === 'IN_PROGRESS' ? 'قيد المعالجة' : t.status === 'WAITING_CLIENT' ? 'بانتظار العميل' : 'جديدة',
-            statusClass: t.status === 'RESOLVED' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/80' : t.status === 'IN_PROGRESS' ? 'bg-orange-50 text-[#FB8731] border border-orange-200/80' : 'bg-sky-50 text-sky-600 border border-sky-200/80',
-            date: new Date(t.createdAt).toLocaleDateString('ar-SA'),
-            agent: t.agentName || 'فريق الدعم',
-            client: t.clientName || 'عميل المنصة',
-            content: t.content
-          }))
+          const ticketsOnly = res.data.filter(t => t.type === 'ticket').map(mapApiTicket)
           setTickets(ticketsOnly)
 
           const msgsOnly = res.data.filter(t => t.type === 'chat' || t.type === 'call').map((m, idx) => ({
@@ -69,7 +100,12 @@ export default function AdminSupportPage() {
             sender: m.clientName || 'عميل المنصة',
             message: m.subject || m.content,
             status: m.status === 'RESOLVED' ? 'مغلقة' : m.status === 'READ' ? 'مقروءة' : 'جديدة',
-            statusClass: m.status === 'RESOLVED' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/80' : 'bg-rose-50 text-rose-600 border border-rose-200/80',
+            statusClass:
+              m.status === 'RESOLVED'
+                ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/80'
+                : m.status === 'READ'
+                  ? 'bg-slate-100 text-slate-600 border border-slate-200/80'
+                  : 'bg-rose-50 text-rose-600 border border-rose-200/80',
             time: new Date(m.createdAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }),
             priority: m.priority === 'CRITICAL' ? 'حرجة' : 'عادية',
             priorityClass: m.priority === 'CRITICAL' ? 'bg-rose-50 text-rose-600 border border-rose-200/80' : 'bg-blue-50 text-blue-600 border border-blue-200/80'
@@ -219,6 +255,46 @@ export default function AdminSupportPage() {
     setMessageReplyText('')
   }
 
+  // Create New Support Ticket
+  const handleCreateNewTicket = async (e) => {
+    e.preventDefault()
+    if (savingNewTicket) return
+    const subject = newTicketForm.subject.trim()
+    const content = newTicketForm.content.trim()
+    if (!subject || !content) {
+      showToast('يرجى إدخال موضوع التذكرة وتفاصيلها')
+      return
+    }
+
+    setSavingNewTicket(true)
+    try {
+      const res = await api.post('/admin/support/tickets', {
+        subject,
+        content,
+        priority: newTicketForm.priority,
+        clientName: newTicketForm.clientName.trim() || 'عميل المنصة',
+        agentName: newTicketForm.agentName.trim() || 'فريق الدعم',
+        type: 'ticket'
+      })
+      if (res?.data) {
+        setTickets((prev) => [mapApiTicket(res.data), ...prev])
+      }
+      setShowNewTicketModal(false)
+      setNewTicketForm({
+        subject: '',
+        clientName: '',
+        priority: 'NORMAL',
+        agentName: 'فريق الدعم',
+        content: ''
+      })
+      showToast('تم إنشاء تذكرة الدعم الفني بنجاح وحفظها في قاعدة البيانات')
+    } catch (err) {
+      showToast(err?.data?.message || err?.message || 'تعذر إنشاء تذكرة الدعم الجديدة')
+    } finally {
+      setSavingNewTicket(false)
+    }
+  }
+
   // Filtered inbox based on tab
   const filteredInbox = inbox.filter((item) => {
     if (inboxTab === 'call') return item.type === 'call'
@@ -256,7 +332,12 @@ export default function AdminSupportPage() {
 
       {/* Ticket Details & Reply Modal */}
       {activeTicketModal && (
-        <div className="fixed inset-0 bg-[#011222]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="تفاصيل التذكرة والرد عليها"
+          className="fixed inset-0 bg-[#011222]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
+        >
           <div className="bg-white rounded-3xl w-full max-w-lg p-6 lg:p-8 shadow-2xl border border-gray-100 text-right">
             <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
               <div className="flex items-center gap-3">
@@ -272,6 +353,7 @@ export default function AdminSupportPage() {
               </div>
               <button
                 type="button"
+                aria-label="إغلاق النافذة"
                 onClick={() => setActiveTicketModal(null)}
                 className="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors cursor-pointer"
               >
@@ -343,7 +425,12 @@ export default function AdminSupportPage() {
 
       {/* Message / Call Modal */}
       {activeMessageModal && (
-        <div className="fixed inset-0 bg-[#011222]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="تفاصيل الرسالة والرد عليها"
+          className="fixed inset-0 bg-[#011222]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
+        >
           <div className="bg-white rounded-3xl w-full max-w-lg p-6 lg:p-8 shadow-2xl border border-gray-100 text-right">
             <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
               <div className="flex items-center gap-3">
@@ -357,6 +444,7 @@ export default function AdminSupportPage() {
               </div>
               <button
                 type="button"
+                aria-label="إغلاق النافذة"
                 onClick={() => setActiveMessageModal(null)}
                 className="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors cursor-pointer"
               >
@@ -411,6 +499,122 @@ export default function AdminSupportPage() {
                   type="button"
                   onClick={() => setActiveMessageModal(null)}
                   className="px-6 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                >
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Create New Support Ticket Modal */}
+      {showNewTicketModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="إنشاء تذكرة دعم جديدة"
+          className="fixed inset-0 bg-[#011222]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
+          onClick={() => setShowNewTicketModal(false)}
+        >
+          <div
+            className="bg-white rounded-3xl w-full max-w-lg p-6 lg:p-8 shadow-2xl border border-gray-100 text-right"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#FB8731] flex items-center justify-center">
+                  <Ticket className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-[#011222] text-base">إنشاء تذكرة دعم جديدة</h3>
+                  <p className="text-[11px] text-gray-400 font-medium">تسجيل تذكرة دعم فني مباشرة في النظام</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="إغلاق النافذة"
+                onClick={() => setShowNewTicketModal(false)}
+                className="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateNewTicket} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">موضوع التذكرة</label>
+                <input
+                  type="text"
+                  required
+                  value={newTicketForm.subject}
+                  onChange={(e) => setNewTicketForm({ ...newTicketForm, subject: e.target.value })}
+                  placeholder="مثال: استفسار حول تخليص شحنة بحرية"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-[#011222] focus:outline-none focus:border-[#FB8731]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">اسم العميل</label>
+                  <input
+                    type="text"
+                    value={newTicketForm.clientName}
+                    onChange={(e) => setNewTicketForm({ ...newTicketForm, clientName: e.target.value })}
+                    placeholder="مؤسسة الخليج التجارية"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-[#011222] focus:outline-none focus:border-[#FB8731]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">الأولوية</label>
+                  <select
+                    value={newTicketForm.priority}
+                    onChange={(e) => setNewTicketForm({ ...newTicketForm, priority: e.target.value })}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs font-bold text-[#011222] focus:outline-none focus:border-[#FB8731]"
+                  >
+                    <option value="NORMAL">عادية</option>
+                    <option value="MEDIUM">متوسطة</option>
+                    <option value="CRITICAL">حرجة</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">الموظف المسؤول</label>
+                <input
+                  type="text"
+                  value={newTicketForm.agentName}
+                  onChange={(e) => setNewTicketForm({ ...newTicketForm, agentName: e.target.value })}
+                  placeholder="فريق الدعم"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-[#011222] focus:outline-none focus:border-[#FB8731]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">تفاصيل التذكرة</label>
+                <textarea
+                  rows="3"
+                  required
+                  value={newTicketForm.content}
+                  onChange={(e) => setNewTicketForm({ ...newTicketForm, content: e.target.value })}
+                  placeholder="اكتب تفاصيل الطلب أو المشكلة..."
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs text-[#011222] focus:outline-none focus:border-[#FB8731] resize-none"
+                ></textarea>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="submit"
+                  disabled={savingNewTicket}
+                  className="flex-1 bg-[#011222] hover:bg-[#02203d] disabled:opacity-60 text-white py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4 text-[#FB8731]" />
+                  <span>{savingNewTicket ? 'جارٍ الإنشاء...' : 'حفظ وإنشاء التذكرة'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowNewTicketModal(false)}
+                  className="px-6 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl text-xs font-bold cursor-pointer"
                 >
                   إلغاء
                 </button>
@@ -504,11 +708,19 @@ export default function AdminSupportPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Right Column (in RTL - 8 cols): نظام تذاكر الدعم الفني */}
             <div className="lg:col-span-8 min-w-0 space-y-3">
-              {/* Header Dark Pill */}
-              <div className="flex justify-start">
+              {/* Header Dark Pill + New Ticket Button */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="bg-[#011222] text-white px-7 py-2 rounded-2xl text-xs font-black shadow-md shadow-[#011222]/15">
                   نظام تذاكر الدعم الفني
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setShowNewTicketModal(true)}
+                  className="bg-[#FB8731] hover:bg-[#e07525] text-white px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>إنشاء تذكرة دعم جديدة</span>
+                </button>
               </div>
 
               {/* Tickets Table Card */}

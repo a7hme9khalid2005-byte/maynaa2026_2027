@@ -668,7 +668,12 @@ export default function AdminSettingsPage() {
 
       {/* Add FAQ Modal */}
       {showAddFaqModal && (
-        <div className="fixed inset-0 bg-[#011222]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="إضافة سؤال جديد للمساعدة"
+          className="fixed inset-0 bg-[#011222]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
+        >
           <div className="bg-white rounded-3xl w-full max-w-lg p-6 lg:p-8 shadow-2xl border border-gray-100 text-right">
             <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
               <div className="flex items-center gap-3">
@@ -682,6 +687,7 @@ export default function AdminSettingsPage() {
               </div>
               <button
                 type="button"
+                aria-label="إغلاق النافذة"
                 onClick={() => setShowAddFaqModal(false)}
                 className="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors cursor-pointer"
               >
@@ -738,7 +744,12 @@ export default function AdminSettingsPage() {
 
       {/* Live Privacy Policy Preview Modal */}
       {showPreviewModal && (
-        <div className="fixed inset-0 bg-[#011222]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="معاينة سياسة الخصوصية المعتمدة"
+          className="fixed inset-0 bg-[#011222]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
+        >
           <div className="bg-white rounded-3xl w-full max-w-2xl p-6 lg:p-8 shadow-2xl border border-gray-100 text-right">
             <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
               <div className="flex items-center gap-3">
@@ -752,6 +763,7 @@ export default function AdminSettingsPage() {
               </div>
               <button
                 type="button"
+                aria-label="إغلاق النافذة"
                 onClick={() => setShowPreviewModal(false)}
                 className="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-700 flex items-center justify-center transition-colors cursor-pointer"
               >

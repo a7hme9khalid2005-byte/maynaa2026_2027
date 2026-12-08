@@ -649,6 +649,9 @@ export default function AdminFleetPage() {
       {/* 4. MODAL: ALL EMERGENCY ALERTS & LIVE FLEET INCIDENTS */}
       {showAlertsModal && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="سجل كافة تنبيهات الأسطول وحالات الطوارئ"
           className="fixed inset-0 z-50 bg-[#011222]/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 animate-fade-in"
           dir="rtl"
           onClick={(e) => {
@@ -680,6 +683,7 @@ export default function AdminFleetPage() {
 
               <button
                 type="button"
+                aria-label="إغلاق النافذة"
                 onClick={() => setShowAlertsModal(false)}
                 className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 title="إغلاق النافذة"

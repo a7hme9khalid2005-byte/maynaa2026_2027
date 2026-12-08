@@ -116,9 +116,13 @@ export default function Sidebar({ activePath }) {
             </div>
           </div>
           <img
-            src="/images/meynaa-logo.png"
+            src={typeof window !== 'undefined' ? `${window.location.origin}/images/meynaa-logo.png` : '/images/meynaa-logo.png'}
             alt="MEYNAA ميناء"
-            className="w-12 h-12 object-contain"
+            width={48}
+            height={48}
+            loading="eager"
+            decoding="sync"
+            className="w-12 h-12 object-contain shrink-0 block"
           />
         </div>
       </div>

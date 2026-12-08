@@ -91,7 +91,7 @@ export default function AdminSidebar({ activePath = '/admin' }) {
         dir="rtl"
       >
       {/* Top Logo matching screenshot */}
-      <div className="pt-8 px-6 pb-6 flex flex-col items-center justify-center border-b border-white/5 relative">
+      <div className="pt-8 px-6 pb-6 flex flex-col items-center justify-center border-b border-white/5 relative shrink-0">
         <button
           type="button"
           onClick={closeDrawer}
@@ -102,9 +102,20 @@ export default function AdminSidebar({ activePath = '/admin' }) {
         </button>
         <Link to="/admin" className="flex flex-col items-center group">
           <img
-            src="/images/meynaa-logo.png"
+            src={typeof window !== 'undefined' ? `${window.location.origin}/images/meynaa-logo.png` : '/images/meynaa-logo.png'}
             alt="MEYNAA ميناء"
-            className="w-14 h-14 object-contain transition-transform group-hover:scale-105"
+            width={56}
+            height={56}
+            loading="eager"
+            decoding="sync"
+            onError={(e) => {
+              const target = e.currentTarget
+              if (!target.dataset.retried) {
+                target.dataset.retried = '1'
+                target.src = '/images/meynaa-logo.png'
+              }
+            }}
+            className="w-14 h-14 object-contain shrink-0 block transition-transform group-hover:scale-105"
           />
           <div className="text-center mt-2">
             <span className="text-white font-black text-xl tracking-wider block leading-none font-sans">

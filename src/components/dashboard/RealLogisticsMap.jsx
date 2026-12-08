@@ -83,20 +83,21 @@ const MAP_THEMES = {
   dark: {
     label: 'ليلي',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    fallbackUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
-    subdomains: 'abc',
     maxZoom: 16
   },
   satellite: {
     label: 'قمر صناعي',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    fallbackUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; Esri World Imagery',
-    subdomains: 'abc',
-    maxZoom: 18
+    maxZoom: 14
   },
   voyager: {
     label: 'طرق',
     url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    fallbackUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
     attribution: '&copy; OpenStreetMap contributors',
     subdomains: 'abc',
     maxZoom: 19
@@ -186,12 +187,22 @@ export default function RealLogisticsMap({ kpiData = null }) {
       attributionControl: false
     })
 
-    // Tile layer
-    const activeTheme = MAP_THEMES[currentTheme]
-    const tileLayer = L.tileLayer(activeTheme.url, {
-      maxZoom: activeTheme.maxZoom || 18,
-      subdomains: activeTheme.subdomains || 'abc'
-    }).addTo(map)
+    // Tile layer with fallback on error
+    const activeTheme = MAP_THEMES[currentTheme] || MAP_THEMES.dark
+    const tileOpts = {
+      maxZoom: activeTheme.maxZoom || 16
+    }
+    if (activeTheme.subdomains) {
+      tileOpts.subdomains = activeTheme.subdomains
+    }
+    const tileLayer = L.tileLayer(activeTheme.url, tileOpts).addTo(map)
+    let fallbackUsed = false
+    tileLayer.on('tileerror', () => {
+      if (!fallbackUsed && activeTheme.fallbackUrl) {
+        fallbackUsed = true
+        tileLayer.setUrl(activeTheme.fallbackUrl)
+      }
+    })
 
     tileLayerRef.current = tileLayer
 

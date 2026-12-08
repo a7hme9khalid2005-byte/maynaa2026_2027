@@ -139,8 +139,8 @@ export class RFQService {
       throw new Error('عذراً، هذا الطلب مغلق ولا يقبل عروضاً جديدة')
     }
 
-    const taxAmount = params.price * 0.15
-    const totalAmount = params.price + taxAmount
+    const taxAmount = parseFloat((params.price * 0.15).toFixed(2))
+    const totalAmount = parseFloat((params.price + taxAmount).toFixed(2))
 
     const quote = await prisma.quote.create({
       data: {

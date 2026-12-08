@@ -212,7 +212,10 @@ export class FinanceService {
     // فحص الفترة التجريبية للعميل
     const trialStatus = await this.getUserTrialStatus(params.payerId)
     const currency = params.currency || invoice.currency || 'USD'
-    const subtotal = params.subtotalAmount || invoice.subtotal || 1000.0
+    const invoiceSubtotal = Number(invoice.subtotal || params.subtotalAmount || 1000.0)
+    const invoiceTax = Number(invoice.taxAmount ?? parseFloat((invoiceSubtotal * 0.15).toFixed(2)))
+    const invoiceTotal = parseFloat((invoiceSubtotal + invoiceTax).toFixed(2))
+    const subtotal = params.subtotalAmount || invoiceSubtotal
     const commissionRate = trialStatus.commissionRate // 0.0 أو 0.025
     const commissionAmount = parseFloat((subtotal * commissionRate).toFixed(2))
     const totalAmount = params.transferAmount || parseFloat((subtotal + commissionAmount).toFixed(2))
@@ -244,15 +247,17 @@ export class FinanceService {
       },
     })
 
-    // تحديث حالة الفاتورة
+    // تحديث حالة الفاتورة مع الحفاظ على دقة الإجمالي الضريبي (الأساسي + الضريبة)
     await prisma.invoice.update({
       where: { id: invoice.id },
       data: {
         currency,
+        subtotal: invoiceSubtotal,
+        taxAmount: invoiceTax,
+        totalAmount: invoiceTotal,
         isTrialPeriod: trialStatus.isTrialActive,
         commissionRate,
         commissionAmount,
-        totalAmount,
         paymentStatus: 'SUBMITTED_TO_ADMIN',
       },
     })

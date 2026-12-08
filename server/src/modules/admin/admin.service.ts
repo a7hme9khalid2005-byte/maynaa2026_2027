@@ -99,10 +99,15 @@ export class AdminService {
     const onTimeRate = slaTotal > 0 ? Math.round((deliveredShipments / slaTotal) * 100) : 0
 
     const invoices = await prisma.invoice.findMany({
-      select: { totalAmount: true, commissionAmount: true, paymentStatus: true },
+      select: { subtotal: true, taxAmount: true, totalAmount: true, commissionAmount: true, paymentStatus: true },
     })
 
-    const totalRevenue = invoices.reduce((sum, i) => sum + i.totalAmount, 0)
+    const totalRevenue = invoices.reduce((sum, i) => {
+      const sub = Number(i.subtotal || 0)
+      const tax = Number(i.taxAmount || 0)
+      const safeTotal = sub > 0 ? parseFloat((sub + tax).toFixed(2)) : Number(i.totalAmount || 0)
+      return sum + safeTotal
+    }, 0)
     const totalCommissions = invoices.reduce((sum, i) => sum + i.commissionAmount, 0)
     const totalTradingVolume = totalRevenue
 
@@ -525,7 +530,7 @@ export class AdminService {
 
   // 9. الفواتير المعتمدة للإدارة
   static async getInvoices(limit = 20) {
-    return prisma.invoice.findMany({
+    const records = await prisma.invoice.findMany({
       take: limit,
       orderBy: { createdAt: 'desc' },
       include: {
@@ -537,6 +542,18 @@ export class AdminService {
         },
         transfers: true,
       },
+    })
+
+    return records.map((inv) => {
+      const subtotal = Number(inv.subtotal || 0)
+      const taxAmount = Number(inv.taxAmount ?? parseFloat((subtotal * 0.15).toFixed(2)))
+      const safeTotal = subtotal > 0 ? parseFloat((subtotal + taxAmount).toFixed(2)) : Number(inv.totalAmount || 0)
+      return {
+        ...inv,
+        subtotal,
+        taxAmount,
+        totalAmount: safeTotal,
+      }
     })
   }
 }

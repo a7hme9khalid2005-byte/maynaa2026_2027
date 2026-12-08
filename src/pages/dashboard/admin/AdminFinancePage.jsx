@@ -102,8 +102,8 @@ function buildPrintHtml(invoicesList) {
           <p>الرقم الضريبي: 310294857200003 | السجل التجاري: 1010884920</p>
         </div>
         <div class="meta">
-          <p><strong>تاريخ التصدير:</strong> 2026-11-09</p>
-          <p><strong>المشرف المصدر:</strong> أحمد المدير العام</p>
+          <p><strong>تاريخ التصدير:</strong> ${new Date().toISOString().split('T')[0]}</p>
+          <p><strong>المشرف المصدر:</strong> إدارة منصة ميناء</p>
           <p><strong>الحالة:</strong> معتمدة رسمياً ومطابقة لهيئة الزكاة والضريبة والجمارك (ZATCA)</p>
         </div>
       </div>
@@ -198,18 +198,27 @@ export default function AdminFinancePage() {
     api.get('/admin/invoices')
       .then((res) => {
         if (Array.isArray(res?.data)) {
-          const mappedInvoices = res.data.map((inv) => ({
-            id: inv.invoiceNumber,
-            issueDate: new Date(inv.createdAt).toISOString().split('T')[0],
-            status: inv.paymentStatus === 'PAID_TO_PROVIDER' || inv.paymentStatus === 'PAID' ? 'معتمدة' : 'قيد المراجعة',
-            amount: `$${(inv.subtotal || 0).toLocaleString()}`,
-            tax: `$${(inv.taxAmount || 0).toLocaleString()}`,
-            total: `$${(inv.totalAmount || 0).toLocaleString()}`,
-            rawTotal: inv.totalAmount || 0,
-            rawCommission: inv.commissionAmount || 0,
-            client: inv.shipment?.importer?.fullName || 'عميل المنصة',
-            service: `شحنة لوجستية ${inv.shipment?.trackingNumber || ''}`
-          }))
+          const mappedInvoices = res.data.map((inv) => {
+            const rawSubtotal = Number(inv.subtotal || 0)
+            const rawTax = Number(inv.taxAmount ?? parseFloat((rawSubtotal * 0.15).toFixed(2)))
+            const rawTotal =
+              rawSubtotal > 0
+                ? parseFloat((rawSubtotal + rawTax).toFixed(2))
+                : Number(inv.totalAmount || 0)
+
+            return {
+              id: inv.invoiceNumber,
+              issueDate: new Date(inv.createdAt).toISOString().split('T')[0],
+              status: inv.paymentStatus === 'PAID_TO_PROVIDER' || inv.paymentStatus === 'PAID' ? 'معتمدة' : 'قيد المراجعة',
+              amount: `$${rawSubtotal.toLocaleString('en-US', { maximumFractionDigits: 2 })}`,
+              tax: `$${rawTax.toLocaleString('en-US', { maximumFractionDigits: 2 })}`,
+              total: `$${rawTotal.toLocaleString('en-US', { maximumFractionDigits: 2 })}`,
+              rawTotal,
+              rawCommission: inv.commissionAmount || 0,
+              client: inv.shipment?.importer?.fullName || 'عميل المنصة',
+              service: `شحنة لوجستية ${inv.shipment?.trackingNumber || ''}`
+            }
+          })
           setInvoices(mappedInvoices)
         }
       })
@@ -448,15 +457,15 @@ export default function AdminFinancePage() {
               </div>
               <div className="flex justify-between items-center border-t border-gray-200/80 pt-2.5">
                 <span className="text-gray-500 font-medium">المبلغ الأساسي (خاضع للضريبة):</span>
-                <span className="font-bold text-[#011222]">{previewInvoice.amount}</span>
+                <span className="font-bold text-[#011222] font-mono" dir="ltr">{previewInvoice.amount}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-gray-500 font-medium">ضريبة القيمة المضافة (15%):</span>
-                <span className="font-bold text-[#009F65]">{previewInvoice.tax}</span>
+                <span className="font-bold text-[#009F65] font-mono" dir="ltr">{previewInvoice.tax}</span>
               </div>
               <div className="flex justify-between items-center border-t border-gray-200/80 pt-2.5 text-sm">
                 <span className="font-black text-[#011222]">المجموع الإجمالي:</span>
-                <span className="font-black text-xl text-[#FB8731]">{previewInvoice.total}</span>
+                <span className="font-black text-xl text-[#FB8731] font-mono" dir="ltr">{previewInvoice.total}</span>
               </div>
               <div className="flex justify-between items-center pt-2">
                 <span className="text-gray-500 font-medium">حالة الاعتماد:</span>

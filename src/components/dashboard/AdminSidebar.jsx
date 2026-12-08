@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import authService from '../../services/authService'
@@ -29,6 +29,24 @@ export default function AdminSidebar({ activePath = '/admin' }) {
   const navigate = useNavigate()
   const { logout } = useAuth() || {}
   const [isOpen, setIsOpen] = useState(false)
+
+  useEffect(() => {
+    let lastWidth = window.innerWidth
+    const mq = window.matchMedia ? window.matchMedia('(min-width: 1024px)') : null
+    const handleResize = () => {
+      if (window.innerWidth !== lastWidth) {
+        lastWidth = window.innerWidth
+        setIsOpen(false)
+      }
+    }
+    const handleMediaChange = () => setIsOpen(false)
+    mq?.addEventListener?.('change', handleMediaChange)
+    window.addEventListener('resize', handleResize)
+    return () => {
+      mq?.removeEventListener?.('change', handleMediaChange)
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [])
 
   const handleLogout = () => {
     if (logout) {

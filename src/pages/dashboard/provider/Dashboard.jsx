@@ -158,55 +158,59 @@ export default function Dashboard() {
       {/* Main Content Area */}
       <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top Dark Hero Banner */}
-        <section className="relative w-full min-h-[220px] lg:min-h-[240px] rounded-[28px] bg-[#011222] drop-shadow-xl text-white select-none overflow-hidden">
-          {/* Background SVG carrying exact Union 1 and Path 2 curves */}
-          <svg
-            className="absolute inset-0 w-full h-full pointer-events-none z-0"
-            viewBox="0 0 1520 246"
-            preserveAspectRatio="none"
-            fill="none"
-          >
-            <defs>
-              <linearGradient id="union1Gradient" x1="0%" y1="50%" x2="100%" y2="50%">
-                <stop offset="0%" stopColor="#011222" />
-                <stop offset="100%" stopColor="#1C4065" />
-              </linearGradient>
-            </defs>
+        <section className="relative w-full min-h-[220px] lg:min-h-[240px] rounded-[28px] bg-gradient-to-l from-[#1C4065] via-[#0B2540] to-[#011222] drop-shadow-xl text-white select-none">
+          {/* Background SVG carrying exact Union 1 and Path 2 curves (clipped cleanly to card radius) */}
+          <div className="absolute inset-0 rounded-[28px] overflow-hidden pointer-events-none z-0" aria-hidden="true">
+            <svg
+              className="absolute inset-0 w-full h-full pointer-events-none"
+              viewBox="0 0 1520 246"
+              preserveAspectRatio="none"
+              fill="none"
+            >
+              <defs>
+                <linearGradient id="union1Gradient" x1="0%" y1="50%" x2="100%" y2="50%">
+                  <stop offset="0%" stopColor="#011222" />
+                  <stop offset="100%" stopColor="#1C4065" />
+                </linearGradient>
+              </defs>
 
-            {/* Union 1: Banner body with the wavy top-right crest */}
-            <path
-              d="M 35.0 245.2 C 15.7 245.2 0.0 229.5 0.0 210.2 L 0.0 73.2 C 0.0 53.9 15.7 38.2 35.0 38.2 L 911.3 38.2 C 943.8 37.5 993.9 35.9 1053.2 32.2 C 1158.6 25.8 1260.1 17.7 1260.1 17.7 L 1484.4 4.3 C 1484.4 4.3 1520.1 0.0 1519.0 35.1 C 1518.7 42.6 1518.6 54.1 1518.5 67.4 C 1518.8 69.3 1519.0 71.2 1519.0 73.2 L 1519.0 210.2 C 1519.0 229.5 1503.3 245.2 1484.0 245.2 L 35.0 245.2 Z"
-              fill="url(#union1Gradient)"
-            />
+              {/* Union 1: Banner body with the wavy top-right crest */}
+              <path
+                d="M 35.0 245.2 C 15.7 245.2 0.0 229.5 0.0 210.2 L 0.0 73.2 C 0.0 53.9 15.7 38.2 35.0 38.2 L 911.3 38.2 C 943.8 37.5 993.9 35.9 1053.2 32.2 C 1158.6 25.8 1260.1 17.7 1260.1 17.7 L 1484.4 4.3 C 1484.4 4.3 1520.1 0.0 1519.0 35.1 C 1518.7 42.6 1518.6 54.1 1518.5 67.4 C 1518.8 69.3 1519.0 71.2 1519.0 73.2 L 1519.0 210.2 C 1519.0 229.5 1503.3 245.2 1484.0 245.2 L 35.0 245.2 Z"
+                fill="url(#union1Gradient)"
+              />
 
-            {/* Path 2: Orange arch sweeping down from the top edge */}
-            <path
-              d="M 137.0 38.2 C 137.0 38.2 236.1 177.2 333.0 177.2 C 429.8 177.2 531.5 38.2 531.5 38.2 Z"
-              fill="#FB8731"
-            />
-          </svg>
+              {/* Path 2: Orange arch hidden on <lg so stacked welcome text and link stay high-contrast */}
+              <path
+                className="hidden lg:block"
+                d="M 137.0 38.2 C 137.0 38.2 236.1 177.2 333.0 177.2 C 429.8 177.2 531.5 38.2 531.5 38.2 Z"
+                fill="#FB8731"
+              />
+            </svg>
 
-          {/* Mobile scrim to preserve white/orange text contrast over SVG arch */}
-          <div className="absolute inset-0 bg-[#011222]/55 sm:hidden pointer-events-none z-[1]" />
+            {/* Subtle top accent glow on mobile/tablet where orange arch is hidden */}
+            <div className="lg:hidden absolute -top-12 -left-12 w-48 h-48 rounded-full bg-[#FB8731]/15 blur-2xl pointer-events-none" />
+          </div>
 
           {/* Banner Inner Content */}
-          <div className="relative z-10 w-full h-full p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6 pt-14 sm:pt-12 pr-12 sm:pr-10">
+          <div className="relative z-10 w-full h-full p-6 sm:p-8 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6 pt-16 sm:pt-12 pr-12 sm:pr-8 pl-6">
             {/* Right Side: Title & Notice Info (RTL start) */}
-            <div className="flex-1 text-right space-y-3.5">
+            <div className="flex-1 w-full min-w-0 text-right space-y-3.5">
               <div>
                 <h1 className="text-2xl lg:text-3xl font-black text-white tracking-tight">لوحة القيادة</h1>
                 <p className="text-xs text-white/75 font-medium mt-0.5">نظرة شاملة على أداء خدماتك</p>
               </div>
 
               <div className="pt-1 space-y-1.5">
-                <div className="flex items-center justify-start gap-2 text-white font-bold text-base lg:text-lg">
+                <div className="flex items-center justify-start gap-2 text-white font-bold text-base lg:text-lg flex-wrap">
                   <span>{displayName} - {displayCompany}</span>
                   <span className="text-xl">🚢</span>
                 </div>
-                <p className="text-xs text-white/85 flex items-center gap-1 flex-wrap">
+                <p className="text-xs text-white/85 flex items-center gap-x-1.5 gap-y-1 flex-wrap leading-relaxed">
                   <span>أهلاً بك في منصة ميناء كمزود خدمة معتمد! حسابك مفعل ومؤهل لتقديم عروض الأسعار.</span>
-                  <Link to="/dashboard/rfq" className="font-bold text-[#FB8731] hover:underline">
-                    تصفح طلبات التسعير المتاحة ←
+                  <Link to="/dashboard/rfq" className="font-bold text-[#FB8731] hover:underline inline-flex items-center gap-1 whitespace-nowrap">
+                    <span>تصفح طلبات التسعير المتاحة</span>
+                    <span>←</span>
                   </Link>
                 </p>
               </div>

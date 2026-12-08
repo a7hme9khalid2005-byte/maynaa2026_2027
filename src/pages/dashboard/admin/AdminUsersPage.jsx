@@ -256,21 +256,21 @@ export default function AdminUsersPage() {
   })
 
   return (
-    <div className="flex min-h-screen bg-[#F4F6FA] relative overflow-hidden font-almarai" dir="rtl">
+    <div className="flex min-h-screen bg-[#F4F6FA] relative overflow-x-clip font-almarai" dir="rtl">
       {/* Right Fixed Admin Sidebar */}
       <AdminSidebar activePath="/admin/users" />
 
       {/* Main Content Area */}
-      <main className="flex-1 mr-0 lg:mr-[280px] flex flex-col min-h-screen select-none overflow-x-hidden min-w-0">
+      <main className="flex-1 mr-0 lg:mr-[280px] flex flex-col min-h-screen select-none min-w-0">
         
         {/* Top Header Bar pinned edge-to-edge */}
         <AdminHeader searchValue={searchTerm} onSearch={setSearchTerm} />
 
         {/* Inner Content Area */}
-        <div className="p-6 lg:p-8 space-y-6">
+        <div className="p-4 sm:p-6 lg:p-8 space-y-6 min-w-0">
           
           {/* Subheader: إدارة المستخدمين */}
-          <div className="text-right">
+          <div className="text-right pr-2 sm:pr-0">
             <h1 className="text-xl sm:text-2xl font-black text-[#011222] tracking-tight">
               إدارة المستخدمين
             </h1>
@@ -348,10 +348,10 @@ export default function AdminUsersPage() {
           </section>
 
           {/* 2. MAIN WORKSPACE: USER INSPECTION CARD ON RIGHT + TABLE ON LEFT */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start min-w-0">
             
             {/* RIGHT COLUMN (in RTL): Search Bar + Company/User Inspection Card matching screenshot */}
-            <div className="lg:col-span-5 space-y-4">
+            <div className="lg:col-span-5 space-y-4 min-w-0">
               
               {/* Search Bar on top of the Inspection Card matching screenshot */}
               <div className="relative w-full">
@@ -540,7 +540,7 @@ export default function AdminUsersPage() {
             </div>
 
             {/* LEFT COLUMN (in RTL): Filters and Users Table matching screenshot */}
-            <div className="lg:col-span-7 space-y-4">
+            <div className="lg:col-span-7 space-y-4 min-w-0 overflow-hidden">
               
               {/* 3 Dropdown Filter Pills matching screenshot */}
               <div className="flex items-center gap-3 overflow-x-auto pb-1 text-xs font-bold justify-start">
@@ -591,8 +591,8 @@ export default function AdminUsersPage() {
               </div>
 
               {/* Main Users Table matching screenshot */}
-              <div className="bg-white rounded-3xl p-5 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] overflow-hidden">
-                <div className="overflow-x-auto">
+              <div className="bg-white rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] min-w-0 overflow-hidden">
+                <div className="overflow-x-auto max-w-full">
                   <table className="w-full text-right text-xs">
                     <thead>
                       <tr className="border-b border-gray-100 text-gray-400 font-bold pb-3">

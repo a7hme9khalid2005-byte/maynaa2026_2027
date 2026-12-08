@@ -113,7 +113,7 @@ export default function TermsAndConditionsModal({ isOpen, onClose }) {
                     <span className="text-[#FB8731] text-base leading-none mt-0.5">•</span>
                     <div>
                       <strong className="text-[#FB8731]">أهلية المستخدم:</strong>{' '}
-                      <span>يجب أن يكون المستخدم بالغاً السن القانونية لاستخدام المنصة وتحمل المسؤولية الكاملة عن كافة الخدمات والاشتراكات.</span>
+                      <span>يجب أن يكون المستخدم بالغاً السن القانوني لاستخدام المنصة وتحمل المسؤولية الكاملة عن كافة الخدمات والاشتراكات.</span>
                     </div>
                   </div>
 

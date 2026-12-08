@@ -146,7 +146,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
 
                 <div className="flex flex-wrap gap-2.5 mt-4">
                   {[
-                    'توصيل سريع و آمن',
+                    'توصيل سريع وآمن',
                     'متابعة مستمرة',
                     'توصيل لجميع المناطق',
                   ].map((item, idx) => (
@@ -258,7 +258,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                     <ShieldCheck className="w-5 h-5 stroke-[2.2]" />
                   </div>
                   <span className="text-xs font-black text-[#011222]">
-                    أمان و موثوقية عامة
+                    أمان وموثوقية عامة
                   </span>
                   <span className="text-[11px] text-gray-400 font-medium mt-0.5">
                     ضمان سلامة الطرود 100%
@@ -303,7 +303,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                 </div>
 
                 <p className="mt-2 text-white/95 text-xs sm:text-sm md:text-base font-bold leading-relaxed max-w-xl text-shadow-sm">
-                  مساحات تخزين آمنة و ذكية لمنتجاتك مجهزة بأحدث تقنيات السلامة والتحكم
+                  مساحات تخزين آمنة وذكية لمنتجاتك مجهزة بأحدث تقنيات السلامة والتحكم
                 </p>
 
                 <div className="flex flex-wrap gap-2.5 mt-4">
@@ -353,7 +353,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                     <ShieldCheck className="w-5 h-5 stroke-[2.2]" />
                   </div>
                   <span className="text-xs font-black text-[#011222]">
-                    أمان و موثوقية عامة
+                    أمان وموثوقية عامة
                   </span>
                   <span className="text-[10px] text-gray-400 font-medium mt-0.5">
                     كاميرات وحراسة مدار الساعة
@@ -405,7 +405,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                       خدمات إدارة المستودعات
                     </h4>
                     <p className="text-[11px] text-gray-500 font-medium mt-0.5 mb-3.5">
-                      حلول متكاملة لإدارة مخزونك بكفاءة و مرونة
+                      حلول متكاملة لإدارة مخزونك بكفاءة ومرونة
                     </p>
 
                     <div className="flex flex-col gap-2.5">
@@ -457,20 +457,20 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
               <div className="relative z-10 w-full px-6 sm:px-10 py-8 flex flex-col items-start text-right">
                 <div className="inline-block">
                   <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-[#FB8731] tracking-tight">
-                    التخليص الجمركي و الاستشارات
+                    التخليص الجمركي والاستشارات
                   </h2>
                   <div className="h-1.5 w-40 bg-[#FB8731] rounded-full mt-2 shadow-xs"></div>
                 </div>
 
                 <p className="mt-2 text-white/95 text-xs sm:text-sm md:text-base font-bold leading-relaxed max-w-xl text-shadow-sm">
-                  إنهاء الإجراءات الجمركية بكل سهولة و احترافية عبر نخبة من الخبراء المعتمدين
+                  إنهاء الإجراءات الجمركية بكل سهولة واحترافية عبر نخبة من الخبراء المعتمدين
                 </p>
 
                 <div className="flex flex-wrap gap-2.5 mt-4">
                   {[
                     'إجراءات سريعة',
-                    'إستشارات متخصصة',
-                    'تخليص آمن و قانوني',
+                    'استشارات متخصصة',
+                    'تخليص آمن وقانوني',
                   ].map((item, idx) => (
                     <div
                       key={idx}
@@ -719,7 +719,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                       <ShieldCheck className="w-5 h-5 stroke-[2]" />
                     </div>
                     <span className="text-xs font-black text-[#011222]">
-                      أمان و موثوقية عامة
+                      أمان وموثوقية عامة
                     </span>
                   </div>
 
@@ -758,7 +758,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                 </div>
 
                 <p className="mt-2 text-white/95 text-xs sm:text-sm md:text-base font-bold leading-relaxed max-w-xl text-shadow-sm">
-                  حل اقتصادي و موثوق لنقل بضائعك الضخمة عبر أكبر الموانئ العالمية
+                  حل اقتصادي وموثوق لنقل بضائعك الضخمة عبر أكبر الموانئ العالمية
                 </p>
 
                 <div className="flex flex-wrap gap-2.5 mt-4">
@@ -846,7 +846,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                       <ShieldCheck className="w-5 h-5 stroke-[2]" />
                     </div>
                     <span className="text-xs font-black text-[#011222]">
-                      أمان و موثوقية عامة
+                      أمان وموثوقية عامة
                     </span>
                   </div>
 
@@ -885,7 +885,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                 </div>
 
                 <p className="mt-2 text-white/95 text-xs sm:text-sm md:text-base font-bold leading-relaxed max-w-xl text-shadow-sm">
-                  حلول شحن بري موثوقة و سريعة لنقل بضائعك داخل و خارج البلاد بأمان و كفاءة عالية
+                  حلول شحن بري موثوقة وسريعة لنقل بضائعك داخل وخارج البلاد بأمان وكفاءة عالية
                 </p>
 
                 <button
@@ -945,12 +945,12 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
               </div>
             </div>
 
-            {/* 3. "كيف تعمل الخدمة ؟" Section */}
+            {/* 3. "كيف تعمل الخدمة؟" Section */}
             <div className="px-5 sm:px-8 py-8 sm:py-10 pb-12">
               <div className="flex items-center justify-center gap-3 sm:gap-5 mb-8 sm:mb-10">
                 <div className="h-1 w-16 sm:w-28 md:w-36 bg-[#FB8731] rounded-full"></div>
                 <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-[#011222] tracking-tight whitespace-nowrap">
-                  كيف تعمل الخدمة ؟
+                  كيف تعمل الخدمة؟
                 </h3>
                 <div className="h-1 w-16 sm:w-28 md:w-36 bg-[#FB8731] rounded-full"></div>
               </div>

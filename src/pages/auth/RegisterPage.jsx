@@ -648,7 +648,7 @@ export default function RegisterPage() {
                     >
                       الشروط والأحكام
                     </button>{' '}
-                    و{' '}
+                    و
                     <button
                       type="button"
                       onClick={(e) => {

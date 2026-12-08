@@ -323,8 +323,9 @@ export default function HelpCenterPage() {
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-gray-100 text-[11px] text-[#64748B]">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-[#009F65]" />
-                <span className="font-bold text-[#011222]">MEYNAA Logistics</span>
-                <span>2026</span>
+                <span className="font-bold text-[#011222]">MEYNAA Logistics{' '}</span>
+                <span className="text-gray-300" aria-hidden="true">|</span>
+                <span>{' '}2026</span>
               </div>
               <div className="px-3 py-1 rounded-full bg-gray-100 font-bold text-[#FB8731]">
                 مركز المساعدة

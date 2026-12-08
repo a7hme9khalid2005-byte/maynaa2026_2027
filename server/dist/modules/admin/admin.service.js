@@ -206,17 +206,43 @@ class AdminService {
         const matchedRoles = roleKeywords
             .filter(([kws]) => kws.some((k) => normalizedQ.includes(k)))
             .flatMap(([, roles]) => roles);
+        // استعلامات مسطحة دون شروط علاقات متداخلة لتفادي حد 50 مرحلة في MongoDB Atlas M0
+        const flatCompanyOr = searchTerms.flatMap((variant) => [
+            { companyNameAr: { contains: variant, mode: 'insensitive' } },
+            { companyNameEn: { contains: variant, mode: 'insensitive' } },
+        ]);
+        const matchedCompanies = await prisma_js_1.prisma.companyProfile.findMany({
+            where: { OR: flatCompanyOr },
+            select: { userId: true },
+            take: 50,
+        });
+        const companyUserIds = matchedCompanies.map((c) => c.userId);
+        const flatUserOr = searchTerms.flatMap((variant) => [
+            { fullName: { contains: variant, mode: 'insensitive' } },
+            { email: { contains: variant, mode: 'insensitive' } },
+            { phone: { contains: variant, mode: 'insensitive' } },
+        ]);
+        if (matchedRoles.length > 0) {
+            flatUserOr.push({ role: { in: matchedRoles } });
+        }
+        if (companyUserIds.length > 0) {
+            flatUserOr.push({ id: { in: companyUserIds } });
+        }
+        const matchedUserIdRecords = await prisma_js_1.prisma.user.findMany({
+            where: { OR: flatUserOr },
+            select: { id: true },
+            take: 50,
+        });
+        const relatedUserIds = Array.from(new Set([...companyUserIds, ...matchedUserIdRecords.map((u) => u.id)]));
         const shipmentOr = searchTerms.flatMap((variant) => [
             { trackingNumber: { contains: variant, mode: 'insensitive' } },
             { originName: { contains: variant, mode: 'insensitive' } },
             { destName: { contains: variant, mode: 'insensitive' } },
-            { importer: { fullName: { contains: variant, mode: 'insensitive' } } },
-            { importer: { companyProfile: { companyNameAr: { contains: variant, mode: 'insensitive' } } } },
-            { importer: { companyProfile: { companyNameEn: { contains: variant, mode: 'insensitive' } } } },
-            { provider: { fullName: { contains: variant, mode: 'insensitive' } } },
-            { provider: { companyProfile: { companyNameAr: { contains: variant, mode: 'insensitive' } } } },
-            { provider: { companyProfile: { companyNameEn: { contains: variant, mode: 'insensitive' } } } },
         ]);
+        if (relatedUserIds.length > 0) {
+            shipmentOr.push({ importerId: { in: relatedUserIds } });
+            shipmentOr.push({ providerId: { in: relatedUserIds } });
+        }
         if (matchedSectors.length > 0) {
             shipmentOr.push({ sector: { in: matchedSectors } });
         }
@@ -227,17 +253,9 @@ class AdminService {
             { fleetCode: { contains: variant, mode: 'insensitive' } },
             { plateNumber: { contains: variant, mode: 'insensitive' } },
             { currentCity: { contains: variant, mode: 'insensitive' } },
-            { driver: { fullName: { contains: variant, mode: 'insensitive' } } },
         ]);
-        const userOr = searchTerms.flatMap((variant) => [
-            { fullName: { contains: variant, mode: 'insensitive' } },
-            { email: { contains: variant, mode: 'insensitive' } },
-            { phone: { contains: variant, mode: 'insensitive' } },
-            { companyProfile: { companyNameAr: { contains: variant, mode: 'insensitive' } } },
-            { companyProfile: { companyNameEn: { contains: variant, mode: 'insensitive' } } },
-        ]);
-        if (matchedRoles.length > 0) {
-            userOr.push({ role: { in: matchedRoles } });
+        if (relatedUserIds.length > 0) {
+            truckOr.push({ driverId: { in: relatedUserIds } });
         }
         let [shipments, trucks, users] = await Promise.all([
             prisma_js_1.prisma.shipment.findMany({
@@ -249,7 +267,7 @@ class AdminService {
                 take: 5,
             }),
             prisma_js_1.prisma.user.findMany({
-                where: { OR: userOr },
+                where: { OR: flatUserOr },
                 select: {
                     id: true,
                     fullName: true,

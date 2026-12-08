@@ -15,10 +15,21 @@ import {
   Clock,
   Sparkles,
   ArrowLeft,
-  CornerDownLeft
+  CornerDownLeft,
+  Loader2
 } from 'lucide-react'
 import { useNotifications } from '../../context/NotificationContext'
 import api from '../../services/api'
+
+function normalizeArabicQuery(text) {
+  return String(text || '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .toLowerCase()
+    .trim()
+}
 
 // Platform navigation routes for Admin Command Palette
 const PLATFORM_SEARCH_DATABASE = [
@@ -109,6 +120,10 @@ export default function AdminHeader({
   const [isOpen, setIsOpen] = useState(false)
   const [internalQuery, setInternalQuery] = useState('')
   const [liveResults, setLiveResults] = useState([])
+  const [isSearching, setIsSearching] = useState(false)
+  const [searchError, setSearchError] = useState(null)
+  const [completedQuery, setCompletedQuery] = useState('')
+  const searchRequestIdRef = useRef(0)
 
   // Current query is controlled or internal
   const currentQuery = searchValue !== undefined && searchValue !== '' ? searchValue : internalQuery
@@ -118,11 +133,27 @@ export default function AdminHeader({
     if (onSearch) {
       onSearch(val)
     }
+    const nextTrimmed = val.trim().toLowerCase()
+    searchRequestIdRef.current += 1
+    if (!nextTrimmed) {
+      setLiveResults([])
+      setIsSearching(false)
+      setSearchError(null)
+      setCompletedQuery('')
+    } else {
+      setIsSearching(true)
+      setSearchError(null)
+    }
     setIsOpen(true)
   }
 
   const handleClear = () => {
+    searchRequestIdRef.current += 1
     setInternalQuery('')
+    setLiveResults([])
+    setIsSearching(false)
+    setSearchError(null)
+    setCompletedQuery('')
     if (onSearch) {
       onSearch('')
     }
@@ -149,15 +180,26 @@ export default function AdminHeader({
     }
   }, [])
 
-  // Filter items matching query + live backend search
+  // Filter items matching query + live backend search (with stale-response & abort protection)
   const trimmedQuery = currentQuery.trim().toLowerCase()
+  const normalizedQuery = normalizeArabicQuery(currentQuery)
 
   useEffect(() => {
     if (!trimmedQuery) return
+
+    const reqId = ++searchRequestIdRef.current
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+
     const timer = setTimeout(() => {
+      setIsSearching(true)
+      setSearchError(null)
       api
-        .get(`/admin/search?q=${encodeURIComponent(trimmedQuery)}`)
+        .request(`/admin/search?q=${encodeURIComponent(trimmedQuery)}`, {
+          method: 'GET',
+          ...(controller ? { signal: controller.signal } : {})
+        })
         .then((res) => {
+          if (searchRequestIdRef.current !== reqId) return
           const data = res?.data || {}
           const mapped = []
           if (Array.isArray(data.users)) {
@@ -203,21 +245,36 @@ export default function AdminHeader({
             )
           }
           setLiveResults(mapped)
+          setCompletedQuery(trimmedQuery)
+          setSearchError(null)
+          setIsSearching(false)
         })
-        .catch(() => {})
+        .catch((err) => {
+          if (err?.name === 'AbortError' || searchRequestIdRef.current !== reqId) return
+          setLiveResults([])
+          setSearchError(err?.message || 'تعذر تنفيذ البحث حالياً، يرجى المحاولة مرة أخرى')
+          setCompletedQuery(trimmedQuery)
+          setIsSearching(false)
+        })
     }, 250)
-    return () => clearTimeout(timer)
+
+    return () => {
+      clearTimeout(timer)
+      if (controller) controller.abort()
+    }
   }, [trimmedQuery])
 
   const filteredNav = PLATFORM_SEARCH_DATABASE.filter((item) => {
-    if (!trimmedQuery) return false
-    const matchTitle = item.title.toLowerCase().includes(trimmedQuery)
-    const matchDesc = item.desc.toLowerCase().includes(trimmedQuery)
-    const matchCategory = item.category.toLowerCase().includes(trimmedQuery)
-    const matchKeywords = item.keywords.some((kw) => kw.toLowerCase().includes(trimmedQuery))
+    if (!normalizedQuery) return false
+    const matchTitle = normalizeArabicQuery(item.title).includes(normalizedQuery)
+    const matchDesc = normalizeArabicQuery(item.desc).includes(normalizedQuery)
+    const matchCategory = normalizeArabicQuery(item.category).includes(normalizedQuery)
+    const matchKeywords = item.keywords.some((kw) => normalizeArabicQuery(kw).includes(normalizedQuery))
     return matchTitle || matchDesc || matchCategory || matchKeywords
   })
-  const filteredResults = [...filteredNav, ...(trimmedQuery ? liveResults : [])]
+  const visibleLiveResults = trimmedQuery && completedQuery === trimmedQuery ? liveResults : []
+  const isLoadingResults = Boolean(trimmedQuery) && !searchError && (isSearching || completedQuery !== trimmedQuery)
+  const filteredResults = [...filteredNav, ...visibleLiveResults]
 
   // Group filtered results by category
   const groupedResults = filteredResults.reduce((acc, item) => {
@@ -277,10 +334,16 @@ export default function AdminHeader({
             {/* Header / Stats */}
             <div className="p-3 bg-gray-50 flex items-center justify-between text-xs text-gray-500 font-medium">
               <span className="flex items-center gap-1.5 text-[#011222] font-bold">
-                <Sparkles className="w-3.5 h-3.5 text-[#FB8731]" />
-                {trimmedQuery
-                  ? `نتائج البحث عن "${currentQuery}" (${filteredResults.length})`
-                  : 'الاختصارات والصفحات الشائعة'}
+                {isLoadingResults ? (
+                  <Loader2 className="w-3.5 h-3.5 text-[#FB8731] animate-spin" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5 text-[#FB8731]" />
+                )}
+                {!trimmedQuery
+                  ? 'الاختصارات والصفحات الشائعة'
+                  : isLoadingResults
+                    ? `جاري البحث عن "${currentQuery}"...`
+                    : `نتائج البحث عن "${currentQuery}" (${filteredResults.length})`}
               </span>
               <span className="text-[10px] text-gray-400 font-mono">اضغط Esc للإغلاق</span>
             </div>
@@ -366,8 +429,38 @@ export default function AdminHeader({
                 ))
               )}
 
-              {/* When typing & NO matches found */}
-              {trimmedQuery && filteredResults.length === 0 && (
+              {/* When loading initial results for this query */}
+              {trimmedQuery && isLoadingResults && filteredResults.length === 0 && (
+                <div className="text-center py-8 px-4 space-y-2.5">
+                  <div className="w-10 h-10 rounded-full bg-orange-50 text-[#FB8731] mx-auto flex items-center justify-center">
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  </div>
+                  <h4 className="text-xs font-black text-[#011222]">
+                    جاري البحث في بيانات المنصة...
+                  </h4>
+                  <p className="text-[11px] text-gray-400">
+                    يتم البحث في المستخدمين والشحنات والأسطول عن "{currentQuery}"
+                  </p>
+                </div>
+              )}
+
+              {/* When search request failed */}
+              {trimmedQuery && searchError && filteredResults.length === 0 && (
+                <div className="text-center py-8 px-4 space-y-2">
+                  <div className="w-10 h-10 rounded-full bg-red-50 text-red-500 mx-auto flex items-center justify-center">
+                    <Search className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-black text-red-700">
+                    {searchError}
+                  </h4>
+                  <p className="text-[11px] text-gray-400 max-w-xs mx-auto">
+                    تحقق من الاتصال بالخادم أو أعد كتابة عبارة البحث
+                  </p>
+                </div>
+              )}
+
+              {/* When typing & NO matches found after search completes */}
+              {trimmedQuery && !isLoadingResults && !searchError && completedQuery === trimmedQuery && filteredResults.length === 0 && (
                 <div className="text-center py-8 px-4 space-y-2">
                   <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-400 mx-auto flex items-center justify-center">
                     <Search className="w-5 h-5" />
@@ -378,6 +471,14 @@ export default function AdminHeader({
                   <p className="text-[11px] text-gray-400 max-w-xs mx-auto">
                     جرّب البحث باسم شاحنة (مثل 884)، اسم عميل، مسار (مثل جدة أو دبي)، أو صفحة معينة
                   </p>
+                </div>
+              )}
+
+              {/* Subtle status while live backend records are still loading beneath local nav matches */}
+              {trimmedQuery && isLoadingResults && filteredResults.length > 0 && (
+                <div className="px-3 py-2 flex items-center gap-2 text-[11px] font-medium text-gray-500 bg-gray-50/70 rounded-xl">
+                  <Loader2 className="w-3.5 h-3.5 text-[#FB8731] animate-spin shrink-0" />
+                  <span>جاري جلب النتائج المباشرة من قاعدة البيانات...</span>
                 </div>
               )}
             </div>

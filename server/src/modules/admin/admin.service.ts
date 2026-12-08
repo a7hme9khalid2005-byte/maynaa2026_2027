@@ -2,6 +2,81 @@ import crypto from 'crypto'
 import { prisma } from '../../config/prisma.js'
 import { assertValidObjectId } from '../../utils/prisma.util.js'
 
+const ARABIC_DIACRITICS_REGEX = /[\u064B-\u065F\u0670\u0640]/g
+
+/**
+ * تطبيع النص العربي لتوحيد الهمزات والتاء المربوطة والألف المقصورة وحذف التشكيل
+ */
+function normalizeArabicText(text: string): string {
+  return String(text || '')
+    .replace(ARABIC_DIACRITICS_REGEX, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .toLowerCase()
+    .trim()
+}
+
+/**
+ * توليد الصيغ العربية البديلة الشائعة (أ/إ/آ/ا، ة/ه، ى/ي) مع حد أقصى لمنع تضخم الاستعلام
+ */
+function buildArabicSearchTerms(term: string, maxVariants = 16): { terms: string[]; truncated: boolean } {
+  const clean = term.trim()
+  const normalized = normalizeArabicText(clean)
+  const chars = [...clean]
+  const optionsPerIndex: string[][] = chars.map((ch, idx) => {
+    const prev = idx > 0 ? chars[idx - 1] : ''
+    const isWordStart = idx === 0 || /\s/.test(prev)
+    const isAfterAl =
+      idx >= 2 &&
+      prev === 'ل' &&
+      'اأإآ'.includes(chars[idx - 2]) &&
+      (idx === 2 || /\s/.test(chars[idx - 3]))
+
+    if ('أإآٱ'.includes(ch) || (ch === 'ا' && (isWordStart || isAfterAl))) {
+      return ['ا', 'أ', 'إ', 'آ']
+    }
+    if ('ةه'.includes(ch)) {
+      return ['ة', 'ه']
+    }
+    if ('ىي'.includes(ch)) {
+      return ['ي', 'ى']
+    }
+    return [ch]
+  })
+
+  let truncated = false
+  let results: string[] = ['']
+  for (const opts of optionsPerIndex) {
+    if (opts.length === 1) {
+      results = results.map((prefix) => prefix + opts[0])
+      continue
+    }
+    const next: string[] = []
+    for (const prefix of results) {
+      for (const ch of opts) {
+        next.push(prefix + ch)
+        if (next.length >= maxVariants) {
+          truncated = true
+          break
+        }
+      }
+      if (truncated) break
+    }
+    results = next
+    if (truncated) break
+  }
+
+  const unique = new Set<string>([clean, normalized, ...results.map((r) => r.trim())].filter(Boolean))
+  return { terms: Array.from(unique).slice(0, maxVariants), truncated }
+}
+
+function matchesNormalizedTokens(fields: Array<string | null | undefined>, tokens: string[]): boolean {
+  if (tokens.length === 0) return false
+  const normalizedHaystack = fields.map((f) => normalizeArabicText(f || '')).join(' ')
+  return tokens.every((tok) => normalizedHaystack.includes(tok))
+}
+
 export class AdminService {
   // 1. إحصائيات لوحة التحكم العامة (KPIs)
   static async getDashboardKPIs() {
@@ -122,16 +197,18 @@ export class AdminService {
     const q = term.trim()
     if (!q) return { shipments: [], trucks: [], users: [] }
 
-    const lower = q.toLowerCase()
+    const normalizedQ = normalizeArabicText(q)
+    const normalizedTokens = normalizedQ.split(/\s+/).filter(Boolean)
+    const { terms: searchTerms, truncated } = buildArabicSearchTerms(q)
 
     const sectorKeywords: Array<[string[], string]> = [
-      [['بحر', 'بحري', 'بحرية', 'sea'], 'SEA_FREIGHT'],
-      [['بر', 'بري', 'برية', 'land'], 'LAND_TRANSPORT'],
-      [['جو', 'جوي', 'جوية', 'air'], 'AIR_FREIGHT'],
+      [['بحر', 'بحري', 'بحريه', 'sea'], 'SEA_FREIGHT'],
+      [['بر', 'بري', 'بريه', 'land'], 'LAND_TRANSPORT'],
+      [['جو', 'جوي', 'جويه', 'air'], 'AIR_FREIGHT'],
       [['جمرك', 'جمارك', 'تخليص', 'customs'], 'CUSTOMS_CLEARANCE'],
     ]
     const matchedSectors = sectorKeywords
-      .filter(([kws]) => kws.some((k) => lower.includes(k)))
+      .filter(([kws]) => kws.some((k) => normalizedQ.includes(k)))
       .map(([, val]) => val)
 
     const statusKeywords: Array<[string[], string]> = [
@@ -140,32 +217,34 @@ export class AdminService {
       [['طريق', 'شحن', 'جاري', 'نقل', 'transit'], 'IN_TRANSIT'],
       [['احتجاز', 'جمارك', 'معاين', 'hold'], 'CUSTOMS_HOLD'],
       [['مسلم', 'تسليم', 'مكتمل', 'وصل', 'delivered'], 'DELIVERED'],
-      [['متاخر', 'تأخير', 'تاخير', 'مؤجل', 'delayed'], 'DELAYED'],
-      [['ملغي', 'ملغاة', 'cancelled'], 'CANCELLED'],
+      [['متاخر', 'تاخير', 'مؤجل', 'موجه', 'delayed'], 'DELAYED'],
+      [['ملغي', 'ملغاه', 'cancelled'], 'CANCELLED'],
     ]
     const matchedStatuses = statusKeywords
-      .filter(([kws]) => kws.some((k) => lower.includes(k)))
+      .filter(([kws]) => kws.some((k) => normalizedQ.includes(k)))
       .map(([, val]) => val)
 
     const roleKeywords: Array<[string[], string[]]> = [
       [['مستورد', 'importer'], ['IMPORTER']],
       [['مزود', 'ناقل', 'provider'], ['PROVIDER']],
       [['سائق', 'driver'], ['DRIVER']],
-      [['مدير', 'ادارة', 'إدارة', 'ادمن', 'admin'], ['SUPER_ADMIN', 'ADMIN']],
+      [['مدير', 'اداره', 'ادمن', 'admin'], ['SUPER_ADMIN', 'ADMIN']],
     ]
     const matchedRoles = roleKeywords
-      .filter(([kws]) => kws.some((k) => lower.includes(k)))
+      .filter(([kws]) => kws.some((k) => normalizedQ.includes(k)))
       .flatMap(([, roles]) => roles)
 
-    const shipmentOr: any[] = [
-      { trackingNumber: { contains: q, mode: 'insensitive' } },
-      { originName: { contains: q, mode: 'insensitive' } },
-      { destName: { contains: q, mode: 'insensitive' } },
-      { importer: { fullName: { contains: q, mode: 'insensitive' } } },
-      { importer: { companyProfile: { companyNameAr: { contains: q, mode: 'insensitive' } } } },
-      { provider: { fullName: { contains: q, mode: 'insensitive' } } },
-      { provider: { companyProfile: { companyNameAr: { contains: q, mode: 'insensitive' } } } },
-    ]
+    const shipmentOr: any[] = searchTerms.flatMap((variant) => [
+      { trackingNumber: { contains: variant, mode: 'insensitive' } },
+      { originName: { contains: variant, mode: 'insensitive' } },
+      { destName: { contains: variant, mode: 'insensitive' } },
+      { importer: { fullName: { contains: variant, mode: 'insensitive' } } },
+      { importer: { companyProfile: { companyNameAr: { contains: variant, mode: 'insensitive' } } } },
+      { importer: { companyProfile: { companyNameEn: { contains: variant, mode: 'insensitive' } } } },
+      { provider: { fullName: { contains: variant, mode: 'insensitive' } } },
+      { provider: { companyProfile: { companyNameAr: { contains: variant, mode: 'insensitive' } } } },
+      { provider: { companyProfile: { companyNameEn: { contains: variant, mode: 'insensitive' } } } },
+    ])
     if (matchedSectors.length > 0) {
       shipmentOr.push({ sector: { in: matchedSectors } })
     }
@@ -173,31 +252,31 @@ export class AdminService {
       shipmentOr.push({ status: { in: matchedStatuses } })
     }
 
-    const userOr: any[] = [
-      { fullName: { contains: q, mode: 'insensitive' } },
-      { email: { contains: q, mode: 'insensitive' } },
-      { phone: { contains: q, mode: 'insensitive' } },
-      { companyProfile: { companyNameAr: { contains: q, mode: 'insensitive' } } },
-      { companyProfile: { companyNameEn: { contains: q, mode: 'insensitive' } } },
-    ]
+    const truckOr: any[] = searchTerms.flatMap((variant) => [
+      { fleetCode: { contains: variant, mode: 'insensitive' } },
+      { plateNumber: { contains: variant, mode: 'insensitive' } },
+      { currentCity: { contains: variant, mode: 'insensitive' } },
+      { driver: { fullName: { contains: variant, mode: 'insensitive' } } },
+    ])
+
+    const userOr: any[] = searchTerms.flatMap((variant) => [
+      { fullName: { contains: variant, mode: 'insensitive' } },
+      { email: { contains: variant, mode: 'insensitive' } },
+      { phone: { contains: variant, mode: 'insensitive' } },
+      { companyProfile: { companyNameAr: { contains: variant, mode: 'insensitive' } } },
+      { companyProfile: { companyNameEn: { contains: variant, mode: 'insensitive' } } },
+    ])
     if (matchedRoles.length > 0) {
       userOr.push({ role: { in: matchedRoles } })
     }
 
-    const [shipments, trucks, users] = await Promise.all([
+    let [shipments, trucks, users] = await Promise.all([
       prisma.shipment.findMany({
         where: { OR: shipmentOr },
         take: 5,
       }),
       prisma.truck.findMany({
-        where: {
-          OR: [
-            { fleetCode: { contains: q, mode: 'insensitive' } },
-            { plateNumber: { contains: q, mode: 'insensitive' } },
-            { currentCity: { contains: q, mode: 'insensitive' } },
-            { driver: { fullName: { contains: q, mode: 'insensitive' } } },
-          ],
-        },
+        where: { OR: truckOr },
         take: 5,
       }),
       prisma.user.findMany({
@@ -213,6 +292,105 @@ export class AdminService {
         take: 5,
       }),
     ])
+
+    // ملاذ تطبيع عربي عند البحث متعدد الكلمات أو عند اختصار الصيغ البديلة
+    const needsFallback = truncated || normalizedTokens.length > 1
+    if (needsFallback && normalizedTokens.length > 0) {
+      const [fallbackShipments, fallbackTrucks, fallbackUsers] = await Promise.all([
+        shipments.length < 5
+          ? prisma.shipment.findMany({
+              take: 200,
+              orderBy: { createdAt: 'desc' },
+              include: {
+                importer: { select: { fullName: true, companyProfile: { select: { companyNameAr: true, companyNameEn: true } } } },
+                provider: { select: { fullName: true, companyProfile: { select: { companyNameAr: true, companyNameEn: true } } } },
+              },
+            })
+          : Promise.resolve([]),
+        trucks.length < 5
+          ? prisma.truck.findMany({
+              take: 200,
+              include: { driver: { select: { fullName: true } } },
+            })
+          : Promise.resolve([]),
+        users.length < 5
+          ? prisma.user.findMany({
+              take: 200,
+              select: {
+                id: true,
+                fullName: true,
+                email: true,
+                phone: true,
+                role: true,
+                companyProfile: { select: { companyNameAr: true, companyNameEn: true } },
+              },
+            })
+          : Promise.resolve([]),
+      ])
+
+      if (fallbackShipments.length > 0) {
+        const seen = new Set(shipments.map((s) => s.id))
+        for (const s of fallbackShipments) {
+          if (shipments.length >= 5) break
+          if (seen.has(s.id)) continue
+          if (
+            matchesNormalizedTokens(
+              [
+                s.trackingNumber,
+                s.originName,
+                s.destName,
+                s.importer?.fullName,
+                s.importer?.companyProfile?.companyNameAr,
+                s.importer?.companyProfile?.companyNameEn,
+                s.provider?.fullName,
+                s.provider?.companyProfile?.companyNameAr,
+                s.provider?.companyProfile?.companyNameEn,
+              ],
+              normalizedTokens
+            )
+          ) {
+            const { importer: _imp, provider: _prov, ...plainShipment } = s
+            shipments = [...shipments, plainShipment]
+            seen.add(s.id)
+          }
+        }
+      }
+
+      if (fallbackTrucks.length > 0) {
+        const seen = new Set(trucks.map((t) => t.id))
+        for (const t of fallbackTrucks) {
+          if (trucks.length >= 5) break
+          if (seen.has(t.id)) continue
+          if (
+            matchesNormalizedTokens(
+              [t.fleetCode, t.plateNumber, t.currentCity, t.driver?.fullName],
+              normalizedTokens
+            )
+          ) {
+            const { driver: _drv, ...plainTruck } = t
+            trucks = [...trucks, plainTruck]
+            seen.add(t.id)
+          }
+        }
+      }
+
+      if (fallbackUsers.length > 0) {
+        const seen = new Set(users.map((u) => u.id))
+        for (const u of fallbackUsers) {
+          if (users.length >= 5) break
+          if (seen.has(u.id)) continue
+          if (
+            matchesNormalizedTokens(
+              [u.fullName, u.email, u.phone, u.companyProfile?.companyNameAr, u.companyProfile?.companyNameEn],
+              normalizedTokens
+            )
+          ) {
+            users = [...users, { id: u.id, fullName: u.fullName, email: u.email, phone: u.phone, role: u.role, companyProfile: u.companyProfile ? { companyNameAr: u.companyProfile.companyNameAr } : null }]
+            seen.add(u.id)
+          }
+        }
+      }
+    }
 
     return { shipments, trucks, users }
   }

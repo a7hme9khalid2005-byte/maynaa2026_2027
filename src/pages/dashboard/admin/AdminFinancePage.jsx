@@ -142,6 +142,7 @@ function buildPrintHtml(invoicesList) {
 export default function AdminFinancePage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [chartPeriod, setChartPeriod] = useState('30days')
+  const [invoiceFilter, setInvoiceFilter] = useState('الكل')
   const [toastMessage, setToastMessage] = useState('')
   const [invoices, setInvoices] = useState([])
   const [transfers, setTransfers] = useState([])
@@ -284,12 +285,20 @@ export default function AdminFinancePage() {
   }, [])
 
   const totalCommissions = kpiSummary?.totalCommissions ?? invoices.reduce((sum, inv) => sum + (inv.rawCommission || 0), 0)
-  const totalApprovedAmount = invoices
-    .filter(inv => inv.status === 'معتمدة')
-    .reduce((sum, inv) => sum + (inv.rawTotal || 0), 0)
-  const totalPendingAmount = auditTransfers
-    .filter(t => t.status === 'SUBMITTED_TO_ADMIN')
-    .reduce((sum, t) => sum + (t.totalAmount || 0), 0)
+  const approvedInvoices = invoices.filter((inv) => inv.status === 'معتمدة')
+  const pendingInvoices = invoices.filter((inv) => inv.status === 'قيد المراجعة')
+  const pendingAuditTransfers = auditTransfers.filter((t) => t.status === 'SUBMITTED_TO_ADMIN')
+
+  const totalApprovedAmount = approvedInvoices.reduce((sum, inv) => sum + (inv.rawTotal || 0), 0)
+  const pendingInvoicesAmount = pendingInvoices.reduce((sum, inv) => sum + (inv.rawTotal || 0), 0)
+  const pendingTransfersAmount = pendingAuditTransfers.reduce((sum, t) => sum + (t.totalAmount || 0), 0)
+  const totalPendingAmount = pendingInvoicesAmount + pendingTransfersAmount
+  const totalPendingCount = pendingInvoices.length + pendingAuditTransfers.length
+
+  const filteredInvoices = invoices.filter((inv) => {
+    if (invoiceFilter === 'الكل') return true
+    return inv.status === invoiceFilter
+  })
 
   // موافقة الأدمن على الإشعار وتمريره لمزود الخدمة
   const handleApproveAuditTransfer = async (transferId) => {
@@ -378,7 +387,7 @@ export default function AdminFinancePage() {
         return
       }
 
-      const html = buildPrintHtml(invoices)
+      const html = buildPrintHtml(filteredInvoices)
       printWindow.document.open()
       printWindow.document.write(html)
       printWindow.document.close()
@@ -392,7 +401,7 @@ export default function AdminFinancePage() {
   // Handle Export Invoices Excel (CSV)
   const handleExportInvoicesExcel = () => {
     try {
-      const csvContent = buildCsvContent(invoices)
+      const csvContent = buildCsvContent(filteredInvoices)
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -724,10 +733,14 @@ export default function AdminFinancePage() {
             <div className="bg-[#FFF7ED]/80 backdrop-blur-xs rounded-3xl p-5 border border-[#FED7AA]/70 hover:border-[#FB8731]/50 shadow-[0_2px_12px_rgba(251,135,49,0.04)] hover:shadow-md transition-all flex items-center justify-between">
               <div className="text-right">
                 <p className="text-xs font-bold text-[#C2410C] mb-1">المبالغ قيد المراجعة</p>
-                <h3 className="text-2xl lg:text-3xl font-black text-[#011222] tracking-tight font-mono">
+                <h3 className="text-2xl lg:text-3xl font-black text-[#011222] tracking-tight font-mono" dir="ltr">
                   ${totalPendingAmount.toLocaleString()}
                 </h3>
-                <p className="text-xs font-bold text-[#009F65] font-mono mt-1">{auditTransfers.filter((t) => t.status === 'SUBMITTED_TO_ADMIN').length} قيد التدقيق</p>
+                <p className="text-xs font-bold text-[#FB8731] font-mono mt-1">
+                  {pendingAuditTransfers.length > 0
+                    ? `${pendingInvoices.length} فواتير • ${pendingAuditTransfers.length} إشعارات`
+                    : `${totalPendingCount} ${totalPendingCount >= 3 && totalPendingCount <= 10 ? 'فواتير' : 'فاتورة'} قيد المراجعة`}
+                </p>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-white/90 border border-[#FED7AA] text-[#FB8731] flex items-center justify-center shrink-0 shadow-xs">
                 <Clock className="w-6 h-6 stroke-[2]" />
@@ -1174,10 +1187,10 @@ export default function AdminFinancePage() {
 
           {/* Two Tables Row: الفواتير الضريبية المعتمدة + طلبات التحويل وسحب الأرباح matching screenshot */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Right Table (in RTL - 6 cols): الفواتير الضريبية المعتمدة */}
+            {/* Right Table (in RTL - 6 cols): سجل الفواتير الضريبية */}
             <div className="lg:col-span-6 min-w-0 bg-white rounded-2xl p-5 shadow-sm border border-gray-100 overflow-hidden">
-              {/* Header with Export buttons */}
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
+              {/* Header with Export buttons & Filter Tabs */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 mb-3">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -1188,19 +1201,46 @@ export default function AdminFinancePage() {
                     <span className="w-4 h-4 bg-[#E11D48] text-white rounded text-[9px] font-black flex items-center justify-center">
                       PDF
                     </span>
-                    <span>تصدير PDF</span>
+                    <span>تصدير</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleExportInvoicesExcel}
                     className="px-3 py-1.5 bg-[#EAFBF3] hover:bg-[#D7F7E8] text-[#009F65] rounded-xl text-xs font-bold border border-[#B0F0D2] flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
-                    title="تصدير وتحميل الفواتير كـ Excel (XLS)"
+                    title="تصدير وتحميل الفواتير كـ Excel (CSV)"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5 text-[#009F65]" />
                     <span>تصدير كشف</span>
                   </button>
                 </div>
-                <h3 className="text-xs font-black text-[#011222]">الفواتير الضريبية المعتمدة</h3>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-[#0284C7] bg-blue-50 px-2 py-0.5 rounded-full font-mono">
+                    {filteredInvoices.length}
+                  </span>
+                  <h3 className="text-xs font-black text-[#011222]">سجل الفواتير الضريبية</h3>
+                </div>
+              </div>
+
+              {/* Invoices Filter Tabs */}
+              <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                {[
+                  { key: 'الكل', label: `الكل (${invoices.length})` },
+                  { key: 'معتمدة', label: `معتمدة (${approvedInvoices.length})` },
+                  { key: 'قيد المراجعة', label: `قيد المراجعة (${pendingInvoices.length})` }
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setInvoiceFilter(tab.key)}
+                    className={`px-3 py-1 rounded-xl text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      invoiceFilter === tab.key
+                        ? 'bg-[#011222] text-white shadow-xs'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
 
               {/* Invoices Table */}
@@ -1215,15 +1255,19 @@ export default function AdminFinancePage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {invoices.length === 0 ? (
+                    {filteredInvoices.length === 0 ? (
                       <tr>
                         <td colSpan={4} className="py-12 text-center text-gray-400">
                           <FileText className="w-8 h-8 mx-auto mb-2 opacity-40 text-gray-400" />
-                          <p className="font-bold text-xs">لا توجد فواتير ضريبية صادرة حالياً في قاعدة البيانات</p>
+                          <p className="font-bold text-xs">
+                            {invoices.length === 0
+                              ? 'لا توجد فواتير ضريبية صادرة حالياً في قاعدة البيانات'
+                              : `لا توجد فواتير بحالة "${invoiceFilter}"`}
+                          </p>
                         </td>
                       </tr>
                     ) : (
-                      invoices.map((inv) => (
+                      filteredInvoices.map((inv) => (
                         <tr key={inv.id} className="hover:bg-gray-50/50 transition-colors">
                           <td className="py-3 px-3 font-bold text-gray-700 font-mono">{inv.id}</td>
                           <td className="py-3 px-3 text-gray-500 font-medium dir-ltr text-center font-mono">

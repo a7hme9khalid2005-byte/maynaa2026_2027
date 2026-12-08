@@ -3,9 +3,10 @@ import { generateZatcaQR } from '../../utils/zatca.util.js'
 import { isValidObjectId, assertValidObjectId } from '../../utils/prisma.util.js'
 import { ENV } from '../../config/env.js'
 
-const GARBLED_TEST_PATTERN = /^(تكسن|تجرب|njkb|nljn|nbmn|test)/i
+const GARBLED_TEST_PATTERN = /(تكسن|تجرب|njkb|nljn|nbmn|test)/i
+const BIDI_MARKS_REGEX = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g
 function isGarbledFinancialText(value?: string | null): boolean {
-  const clean = String(value || '').trim()
+  const clean = String(value || '').replace(BIDI_MARKS_REGEX, '').trim()
   if (!clean) return false
   return GARBLED_TEST_PATTERN.test(clean)
 }

@@ -232,8 +232,10 @@ export default function AdminFinancePage() {
           setRawDirectTransfers(res.data)
           const mappedTransfers = res.data
             .filter((t) => {
-              const ref = String(t.transferRefNumber || '').trim()
-              return !/^(تكسن|تجرب|njkb|nljn|nbmn|test)/i.test(ref)
+              const ref = String(t.transferRefNumber || '')
+                .replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '')
+                .trim()
+              return !/(تكسن|تجرب|njkb|nljn|nbmn|test)/i.test(ref)
             })
             .map((t) => ({
             id: t.transferRefNumber || t.id.substring(0, 8).toUpperCase(),

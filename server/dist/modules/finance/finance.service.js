@@ -5,9 +5,10 @@ const prisma_js_1 = require("../../config/prisma.js");
 const zatca_util_js_1 = require("../../utils/zatca.util.js");
 const prisma_util_js_1 = require("../../utils/prisma.util.js");
 const env_js_1 = require("../../config/env.js");
-const GARBLED_TEST_PATTERN = /^(تكسن|تجرب|njkb|nljn|nbmn|test)/i;
+const GARBLED_TEST_PATTERN = /(تكسن|تجرب|njkb|nljn|nbmn|test)/i;
+const BIDI_MARKS_REGEX = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 function isGarbledFinancialText(value) {
-    const clean = String(value || '').trim();
+    const clean = String(value || '').replace(BIDI_MARKS_REGEX, '').trim();
     if (!clean)
         return false;
     return GARBLED_TEST_PATTERN.test(clean);

@@ -12,6 +12,12 @@ class ShipmentsService {
         else if (user.role === 'PROVIDER') {
             where.providerId = user.id;
         }
+        else if (user.role === 'DRIVER') {
+            where.truck = { driverId: user.id };
+        }
+        else if (!(0, prisma_util_js_1.isAdminRole)(user.role)) {
+            return [];
+        }
         if (filters?.status) {
             where.status = filters.status;
         }
@@ -28,8 +34,9 @@ class ShipmentsService {
         });
     }
     static async getShipmentById(id, user) {
+        const validId = (0, prisma_util_js_1.assertValidObjectId)(id, 'معرّف الشحنة غير صالح');
         const shipment = await prisma_js_1.prisma.shipment.findUnique({
-            where: { id },
+            where: { id: validId },
             include: {
                 importer: { select: { id: true, fullName: true, phone: true, email: true } },
                 provider: { select: { id: true, fullName: true, phone: true, email: true } },
@@ -49,7 +56,8 @@ class ShipmentsService {
             err.status = 404;
             throw err;
         }
-        if (!(0, prisma_util_js_1.isAdminRole)(user.role) && shipment.importerId !== user.id && shipment.providerId !== user.id) {
+        const isAssignedDriver = user.role === 'DRIVER' && shipment.truck?.driverId === user.id;
+        if (!(0, prisma_util_js_1.isAdminRole)(user.role) && shipment.importerId !== user.id && shipment.providerId !== user.id && !isAssignedDriver) {
             const err = new Error('غير مصرح لك بالوصول إلى بيانات هذه الشحنة');
             err.status = 403;
             throw err;

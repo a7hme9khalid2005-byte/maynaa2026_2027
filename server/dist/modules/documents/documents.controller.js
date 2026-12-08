@@ -10,22 +10,12 @@ class DocumentsController {
             const { shipmentId, docType, status } = req.body;
             if (!req.user)
                 return (0, response_util_js_1.sendError)(res, 'يجب تسجيل الدخول', 401);
-            let fileUrl = '';
-            let fileName = 'مستند_رسمي.pdf';
-            let fileSize = 0;
-            if (req.file) {
-                fileUrl = `/api/v1/uploads/${req.file.filename}`;
-                fileName = req.file.originalname;
-                fileSize = req.file.size;
-            }
-            else if (req.body.fileName) {
-                fileName = String(req.body.fileName).slice(0, 180);
-                const requestedUrl = String(req.body.fileUrl || '');
-                fileUrl = requestedUrl.startsWith('/api/v1/uploads/') || requestedUrl.startsWith('/uploads/') ? requestedUrl : '';
-            }
-            if (!fileUrl) {
+            if (!req.file) {
                 return (0, response_util_js_1.sendError)(res, 'يرجى إرفاق ملف المستند أولاً', 400);
             }
+            const fileUrl = `/api/v1/uploads/${req.file.filename}`;
+            const fileName = req.file.originalname;
+            const fileSize = req.file.size;
             const safeStatus = (0, prisma_util_js_1.isAdminRole)(req.user.role) && status ? String(status) : 'PENDING_REVIEW';
             const doc = await documents_service_js_1.DocumentsService.uploadDocument({
                 shipmentId: shipmentId || undefined,

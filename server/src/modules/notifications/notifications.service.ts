@@ -45,7 +45,7 @@ export class NotificationsService {
     }
 
     return prisma.notification.update({
-      where: { id },
+      where: { id: validId },
       data: { isRead: true },
     })
   }

@@ -71,7 +71,7 @@ export class FleetService {
     }
 
     const truck = await prisma.truck.update({
-      where: { id: params.truckId },
+      where: { id: validTruckId },
       data: {
         lastLatitude: params.latitude,
         lastLongitude: params.longitude,
@@ -85,7 +85,7 @@ export class FleetService {
     if (params.temperature !== undefined && params.temperature > 4.0) {
       await prisma.fleetAlert.create({
         data: {
-          truckId: params.truckId,
+          truckId: validTruckId,
           alertType: 'HIGH_TEMP',
           severity: 'HIGH',
           title: 'ارتفاع حرارة الشاحنة المبردة',

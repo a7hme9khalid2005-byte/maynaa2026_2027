@@ -329,7 +329,7 @@ export class FinanceService {
 
     // تحديث حالة الحوالة إلى معتمدة من الإدارة وبانتظار تأكيد المزود
     const updatedTransfer = await prisma.bankTransferTransaction.update({
-      where: { id: transferId },
+      where: { id: validTransferId },
       data: {
         status: 'APPROVED_BY_ADMIN_PENDING_PROVIDER',
         adminApprovedAt: new Date(),
@@ -389,7 +389,7 @@ export class FinanceService {
     }
 
     const updatedTransfer = await prisma.bankTransferTransaction.update({
-      where: { id: transferId },
+      where: { id: validTransferId },
       data: {
         status: 'REJECTED_BY_ADMIN',
         rejectionReason: reason,
@@ -471,7 +471,7 @@ export class FinanceService {
 
     // تحديث الحوالة كمؤكدة من المزود
     await prisma.bankTransferTransaction.update({
-      where: { id: transferId },
+      where: { id: validTransferId },
       data: {
         status: 'CONFIRMED_BY_PROVIDER',
         providerConfirmedAt: new Date(),
@@ -546,7 +546,7 @@ export class FinanceService {
     }
 
     await prisma.bankTransferTransaction.update({
-      where: { id: transferId },
+      where: { id: validTransferId },
       data: {
         status: 'REJECTED_BY_PROVIDER',
         rejectionReason: reason,

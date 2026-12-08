@@ -97,7 +97,7 @@ class DocumentsService {
             err.status = 403;
             throw err;
         }
-        return prisma_js_1.prisma.document.delete({ where: { id: docId } });
+        return prisma_js_1.prisma.document.delete({ where: { id: validDocId } });
     }
 }
 exports.DocumentsService = DocumentsService;

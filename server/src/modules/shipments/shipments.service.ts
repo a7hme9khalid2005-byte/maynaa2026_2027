@@ -1,5 +1,5 @@
 import { prisma } from '../../config/prisma.js'
-import { isAdminRole, isValidObjectId } from '../../utils/prisma.util.js'
+import { assertValidObjectId, isAdminRole, isValidObjectId } from '../../utils/prisma.util.js'
 
 export class ShipmentsService {
   static async getShipments(user: { id: string; role: string }, filters?: { status?: string }) {
@@ -9,6 +9,10 @@ export class ShipmentsService {
       where.importerId = user.id
     } else if (user.role === 'PROVIDER') {
       where.providerId = user.id
+    } else if (user.role === 'DRIVER') {
+      where.truck = { driverId: user.id }
+    } else if (!isAdminRole(user.role)) {
+      return []
     }
 
     if (filters?.status) {
@@ -29,8 +33,9 @@ export class ShipmentsService {
   }
 
   static async getShipmentById(id: string, user: { id: string; role: string }) {
+    const validId = assertValidObjectId(id, 'معرّف الشحنة غير صالح')
     const shipment = await prisma.shipment.findUnique({
-      where: { id },
+      where: { id: validId },
       include: {
         importer: { select: { id: true, fullName: true, phone: true, email: true } },
         provider: { select: { id: true, fullName: true, phone: true, email: true } },
@@ -52,7 +57,8 @@ export class ShipmentsService {
       throw err
     }
 
-    if (!isAdminRole(user.role) && shipment.importerId !== user.id && shipment.providerId !== user.id) {
+    const isAssignedDriver = user.role === 'DRIVER' && shipment.truck?.driverId === user.id
+    if (!isAdminRole(user.role) && shipment.importerId !== user.id && shipment.providerId !== user.id && !isAssignedDriver) {
       const err: any = new Error('غير مصرح لك بالوصول إلى بيانات هذه الشحنة')
       err.status = 403
       throw err

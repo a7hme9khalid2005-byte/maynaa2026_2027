@@ -116,6 +116,6 @@ export class DocumentsService {
       throw err
     }
 
-    return prisma.document.delete({ where: { id: docId } })
+    return prisma.document.delete({ where: { id: validDocId } })
   }
 }

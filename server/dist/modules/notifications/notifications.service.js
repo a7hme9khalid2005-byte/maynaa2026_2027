@@ -40,7 +40,7 @@ class NotificationsService {
             throw err;
         }
         return prisma_js_1.prisma.notification.update({
-            where: { id },
+            where: { id: validId },
             data: { isRead: true },
         });
     }

@@ -43,7 +43,7 @@ export default function AdminFleetPage() {
   const fetchFleetData = useCallback(() => {
     return Promise.all([
       api.get('/fleet/trucks'),
-      api.get('/fleet/alerts')
+      api.get('/fleet/alerts?includeResolved=true')
     ])
       .then(([trucksRes, alertsRes]) => {
         setLoadError('')
@@ -103,6 +103,12 @@ export default function AdminFleetPage() {
         }
 
         if (Array.isArray(alertsRes?.data)) {
+          const severityLabels = {
+            CRITICAL: 'حرجة',
+            HIGH: 'عالية',
+            MEDIUM: 'متوسطة',
+            LOW: 'منخفضة'
+          }
           const mappedAlerts = alertsRes.data.map((al) => {
             const diffMins = al.createdAt
               ? Math.max(1, Math.round((Date.now() - new Date(al.createdAt).getTime()) / 60000))
@@ -114,6 +120,8 @@ export default function AdminFleetPage() {
                 : diffMins < 1440
                   ? `منذ ${Math.round(diffMins / 60)} ساعة`
                   : new Date(al.createdAt).toLocaleDateString('ar-SA')
+            const normalizedSeverity = String(al.severity || 'HIGH').toUpperCase()
+            const translatedSeverity = severityLabels[normalizedSeverity] || 'عالية'
             return {
               id: al.id,
               truckIdRef: al.truck?.fleetCode || '-',
@@ -123,8 +131,10 @@ export default function AdminFleetPage() {
               truckNumber: al.truck?.fleetCode || '-',
               location: al.truck?.currentCity || 'غير محدد',
               time: formattedTime,
-              severity: al.severity?.toLowerCase() === 'critical' ? 'critical' : 'warning',
-              severityLabel: al.severity || 'حرج',
+              rawSeverity: normalizedSeverity,
+              severity: normalizedSeverity === 'CRITICAL' ? 'critical' : 'warning',
+              severityLabel: al.isResolved ? 'تم الحل' : translatedSeverity,
+              originalSeverityLabel: translatedSeverity,
               status: al.isResolved ? 'resolved' : 'active',
               bg: al.isResolved ? '#F0FDF4' : '#FFF1F2',
               border: al.isResolved ? '#BBF7D0' : '#FDA4AF',
@@ -167,10 +177,15 @@ export default function AdminFleetPage() {
 
   const toggleResolveAlert = async (id) => {
     const target = alerts.find((a) => a.id === id)
-    if (!target || target.status === 'resolved') return
+    if (!target) return
+
+    const isCurrentlyResolved = target.status === 'resolved'
+    const endpoint = isCurrentlyResolved
+      ? `/fleet/alerts/${id}/reopen`
+      : `/fleet/alerts/${id}/resolve`
 
     try {
-      await api.patch(`/fleet/alerts/${id}/resolve`)
+      await api.patch(endpoint)
     } catch (err) {
       showToast(err?.message || 'تعذر تحديث حالة التنبيه في قاعدة البيانات')
       return
@@ -179,19 +194,33 @@ export default function AdminFleetPage() {
     setAlerts((prev) =>
       prev.map((a) =>
         a.id === id
-          ? {
-              ...a,
-              status: 'resolved',
-              severity: 'resolved',
-              severityLabel: 'تم الحل',
-              bg: '#F0FDF4',
-              border: '#BBF7D0',
-              textColor: '#16A34A'
-            }
+          ? isCurrentlyResolved
+            ? {
+                ...a,
+                status: 'active',
+                severity: a.rawSeverity === 'CRITICAL' ? 'critical' : 'warning',
+                severityLabel: a.originalSeverityLabel || 'عالية',
+                bg: '#FFF1F2',
+                border: '#FDA4AF',
+                textColor: '#DC2626'
+              }
+            : {
+                ...a,
+                status: 'resolved',
+                severity: 'resolved',
+                severityLabel: 'تم الحل',
+                bg: '#F0FDF4',
+                border: '#BBF7D0',
+                textColor: '#16A34A'
+              }
           : a
       )
     )
-    showToast('تم حل التنبيه وحفظه في قاعدة البيانات')
+    showToast(
+      isCurrentlyResolved
+        ? 'تمت إعادة فتح التنبيه وتحديث قاعدة البيانات'
+        : 'تم حل التنبيه وحفظه في قاعدة البيانات'
+    )
   }
 
   const markAllAlertsResolved = async () => {
@@ -802,7 +831,17 @@ export default function AdminFleetPage() {
                       {/* Description & Location */}
                       <div className="space-y-1 text-xs text-gray-700">
                         <p className="font-medium text-gray-800 leading-relaxed">
-                          {alert.description}
+                          {String(alert.description || '')
+                            .split(/(-?\d+(?:\.\d+)?°C)/g)
+                            .map((part, idx) =>
+                              /^-?\d+(?:\.\d+)?°C$/.test(part) ? (
+                                <span key={idx} dir="ltr" className="inline-block font-mono font-bold">
+                                  {part}
+                                </span>
+                              ) : (
+                                part
+                              )
+                            )}
                         </p>
                         <div className="flex flex-wrap items-center gap-4 text-[11px] text-gray-500 pt-1">
                           <span className="inline-flex items-center gap-1 font-medium">
@@ -818,7 +857,7 @@ export default function AdminFleetPage() {
                           {alert.driverPhone && (
                             <span className="inline-flex items-center gap-1 font-mono text-gray-600">
                               <Phone className="w-3 h-3 text-[#FB8731]" />
-                              <span>{alert.driverPhone}</span>
+                              <span dir="ltr">{alert.driverPhone}</span>
                             </span>
                           )}
                         </div>

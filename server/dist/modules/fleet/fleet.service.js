@@ -95,9 +95,9 @@ class FleetService {
         }
         return truck;
     }
-    // 3. استرجاع تنبيهات الطوارئ النشطة حسب الصلاحية
-    static async getActiveAlerts(user) {
-        const where = { isResolved: false };
+    // 3. استرجاع تنبيهات الطوارئ (النشطة أو الكاملة) حسب الصلاحية
+    static async getActiveAlerts(user, includeResolved = false) {
+        const where = includeResolved ? {} : { isResolved: false };
         if (!(0, prisma_util_js_1.isAdminRole)(user.role)) {
             where.truck = user.role === 'DRIVER' ? { driverId: user.id } : { providerId: user.id };
         }
@@ -109,8 +109,15 @@ class FleetService {
                         id: true,
                         fleetCode: true,
                         plateNumber: true,
+                        currentCity: true,
                         lastLatitude: true,
                         lastLongitude: true,
+                        driver: {
+                            select: {
+                                fullName: true,
+                                phone: true,
+                            },
+                        },
                     },
                 },
             },
@@ -125,6 +132,17 @@ class FleetService {
             data: {
                 isResolved: true,
                 resolvedAt: new Date(),
+            },
+        });
+    }
+    // 5. إعادة فتح التنبيه بعد حله
+    static async reopenAlert(alertId) {
+        const validAlertId = (0, prisma_util_js_1.assertValidObjectId)(alertId, 'معرّف التنبيه غير صالح');
+        return prisma_js_1.prisma.fleetAlert.update({
+            where: { id: validAlertId },
+            data: {
+                isResolved: false,
+                resolvedAt: null,
             },
         });
     }

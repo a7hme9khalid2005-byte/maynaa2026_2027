@@ -291,6 +291,15 @@ export default function RealFleetMap({
         } else {
           setIsExpandedFallback(true)
         }
+        const enteredNative = !!(
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          document.mozFullScreenElement ||
+          document.msFullscreenElement
+        )
+        if (!enteredNative) {
+          setIsExpandedFallback(true)
+        }
       } catch (err) {
         console.warn('Native requestFullscreen denied, falling back to window expansion:', err)
         setIsExpandedFallback(true)
@@ -328,14 +337,23 @@ export default function RealFleetMap({
 
   const isAnyFullscreen = isFullscreen || isExpandedFallback
 
+  useEffect(() => {
+    const t1 = setTimeout(() => mapInstanceRef.current?.invalidateSize(), 120)
+    const t2 = setTimeout(() => mapInstanceRef.current?.invalidateSize(), 350)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+    }
+  }, [isAnyFullscreen])
+
   return (
     <div
       ref={rootRef}
       id="meynaa-real-fleet-map-container"
-      className={`relative w-full overflow-hidden select-none font-almarai transition-all duration-200 ${
+      className={`overflow-hidden select-none font-almarai transition-all duration-200 ${
         isAnyFullscreen
           ? 'fixed inset-0 z-[99999] w-screen h-screen bg-[#081829] rounded-none border-none shadow-none'
-          : 'h-[380px] sm:h-[420px] rounded-2xl border border-gray-100 shadow-sm'
+          : 'relative w-full h-[380px] sm:h-[420px] rounded-2xl border border-gray-100 shadow-sm'
       }`}
     >
       {/* Map Leaflet Container */}
@@ -528,7 +546,7 @@ export default function RealFleetMap({
                 </span>
                 <span className="flex items-center gap-1">
                   <Phone className="w-3 h-3 text-sky-400" />
-                  <span className="font-mono text-gray-300">{activeTruck.driverPhone}</span>
+                  <span className="font-mono text-gray-300" dir="ltr">{activeTruck.driverPhone}</span>
                 </span>
                 <span className="flex items-center gap-1">
                   <Gauge className="w-3 h-3 text-emerald-400" />

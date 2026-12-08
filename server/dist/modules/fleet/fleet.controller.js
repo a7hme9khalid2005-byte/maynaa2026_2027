@@ -56,8 +56,9 @@ class FleetController {
     }
     static async getActiveAlerts(req, res) {
         try {
-            const alerts = await fleet_service_js_1.FleetService.getActiveAlerts(req.user);
-            return (0, response_util_js_1.sendSuccess)(res, alerts, 'تم استرجاع تنبيهات الطوارئ النشطة');
+            const includeResolved = String(req.query.includeResolved || '').toLowerCase() === 'true';
+            const alerts = await fleet_service_js_1.FleetService.getActiveAlerts(req.user, includeResolved);
+            return (0, response_util_js_1.sendSuccess)(res, alerts, 'تم استرجاع تنبيهات الطوارئ');
         }
         catch (err) {
             return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الأسطول', 400);
@@ -68,6 +69,16 @@ class FleetController {
             const { id } = req.params;
             const alert = await fleet_service_js_1.FleetService.resolveAlert(id);
             return (0, response_util_js_1.sendSuccess)(res, alert, 'تمت معالجة التنبيه بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الأسطول', 400);
+        }
+    }
+    static async reopenAlert(req, res) {
+        try {
+            const { id } = req.params;
+            const alert = await fleet_service_js_1.FleetService.reopenAlert(id);
+            return (0, response_util_js_1.sendSuccess)(res, alert, 'تمت إعادة فتح التنبيه بنجاح');
         }
         catch (err) {
             return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الأسطول', 400);

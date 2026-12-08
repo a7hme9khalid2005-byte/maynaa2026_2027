@@ -65,8 +65,9 @@ export class FleetController {
 
   static async getActiveAlerts(req: AuthRequest, res: Response) {
     try {
-      const alerts = await FleetService.getActiveAlerts(req.user!)
-      return sendSuccess(res, alerts, 'تم استرجاع تنبيهات الطوارئ النشطة')
+      const includeResolved = String(req.query.includeResolved || '').toLowerCase() === 'true'
+      const alerts = await FleetService.getActiveAlerts(req.user!, includeResolved)
+      return sendSuccess(res, alerts, 'تم استرجاع تنبيهات الطوارئ')
     } catch (err: any) {
       return handleControllerError(res, err, 'تعذر معالجة طلب الأسطول', 400)
     }
@@ -77,6 +78,16 @@ export class FleetController {
       const { id } = req.params
       const alert = await FleetService.resolveAlert(id)
       return sendSuccess(res, alert, 'تمت معالجة التنبيه بنجاح')
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر معالجة طلب الأسطول', 400)
+    }
+  }
+
+  static async reopenAlert(req: AuthRequest, res: Response) {
+    try {
+      const { id } = req.params
+      const alert = await FleetService.reopenAlert(id)
+      return sendSuccess(res, alert, 'تمت إعادة فتح التنبيه بنجاح')
     } catch (err: any) {
       return handleControllerError(res, err, 'تعذر معالجة طلب الأسطول', 400)
     }

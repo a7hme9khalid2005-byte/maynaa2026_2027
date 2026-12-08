@@ -34,5 +34,11 @@ router.patch(
   requireRole('SUPER_ADMIN', 'ADMIN'),
   FleetController.resolveAlert
 )
+router.patch(
+  '/alerts/:id/reopen',
+  authenticate,
+  requireRole('SUPER_ADMIN', 'ADMIN'),
+  FleetController.reopenAlert
+)
 
 export default router

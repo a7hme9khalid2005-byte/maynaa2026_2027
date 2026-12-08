@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -171,6 +171,12 @@ export default function TruckTrackingMap({
   const [fetchedTrucks, setFetchedTrucks] = useState([])
   const [loadingTrucks, setLoadingTrucks] = useState(shouldFetchFleet)
 
+  const fetchLatestTrucks = useCallback(async () => {
+    if (!shouldFetchFleet) return []
+    const res = await api.get('/fleet/trucks')
+    return Array.isArray(res?.data) ? res.data.map(mapApiTruck) : []
+  }, [shouldFetchFleet])
+
   useEffect(() => {
     if (!shouldFetchFleet) return
     let mounted = true
@@ -319,7 +325,7 @@ export default function TruckTrackingMap({
           <div style="font-weight: bold; font-size: 11px; margin-bottom: 4px;">🚚 ${truck.model}</div>
           <div style="font-size: 11px; color: #64748B; margin-bottom: 3px;">👤 السائق: <strong>${truck.driver}</strong></div>
           <div style="font-size: 11px; color: #64748B; margin-bottom: 3px;">📍 اللوحة: <strong style="font-family: monospace;">${truck.plate}</strong></div>
-          <div style="font-size: 11px; color: #64748B; margin-bottom: 6px;">⚡ السرعة: <strong style="color: #009F65; font-family: monospace;">${typeof truck.speed === 'number' ? `${truck.speed} كم/س` : '-'}</strong> | ❄️ <strong style="font-family: monospace;">${typeof truck.temp === 'number' ? `${truck.temp}°C` : '-'}</strong></div>
+          <div style="font-size: 11px; color: #64748B; margin-bottom: 6px;">⚡ السرعة: <strong style="color: #009F65; font-family: monospace;">${typeof truck.speed === 'number' ? `${truck.speed} كم/س` : '-'}</strong> | ❄️ <strong dir="ltr" style="font-family: monospace; display: inline-block;">${typeof truck.temp === 'number' ? `${truck.temp}°C` : '-'}</strong></div>
           <div style="background: #FFF7ED; border: 1px solid rgba(251, 135, 49, 0.3); border-radius: 8px; padding: 6px; font-size: 10px; color: #9A3412;">
             📦 شحنة: <strong style="font-family: monospace;">${truck.linkedShipment}</strong>
           </div>
@@ -393,15 +399,28 @@ export default function TruckTrackingMap({
   const handleZoomIn = () => mapInstanceRef.current?.zoomIn()
   const handleZoomOut = () => mapInstanceRef.current?.zoomOut()
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
+    if (isRefreshing) return
     setIsRefreshing(true)
-    setTimeout(() => {
-      setIsRefreshing(false)
-      setLastRefreshedTime('الآن')
-      if (mapInstanceRef.current && selectedTruck) {
-        mapInstanceRef.current.flyTo([selectedTruck.lat, selectedTruck.lng], 11)
+    try {
+      let latestList = trucksList
+      if (shouldFetchFleet) {
+        const mapped = await fetchLatestTrucks()
+        if (mapped.length > 0) {
+          setFetchedTrucks(mapped)
+          latestList = mapped
+        }
       }
-    }, 600)
+      setLastRefreshedTime('الآن')
+      const targetTruck = latestList.find((t) => t.id === selectedTruck?.id) || selectedTruck
+      if (mapInstanceRef.current && targetTruck) {
+        mapInstanceRef.current.flyTo([targetTruck.lat, targetTruck.lng], 11)
+      }
+    } catch {
+      // الاحتفاظ بآخر مواقع الشاحنات إذا تعذر التحديث
+    } finally {
+      setIsRefreshing(false)
+    }
   }
 
   const handleSelectTruckFromSearch = (truckId) => {

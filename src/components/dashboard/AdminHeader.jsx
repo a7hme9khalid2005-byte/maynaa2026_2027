@@ -289,7 +289,7 @@ export default function AdminHeader({
   }
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-6 bg-white pr-14 pl-4 sm:pr-14 lg:px-8 py-3.5 border-b border-gray-100 font-almarai sticky top-0 z-30" dir="rtl">
+    <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-6 bg-white pr-14 pl-4 sm:pr-14 lg:px-8 py-3.5 border-b border-gray-100 font-almarai sticky top-0 z-[1100]" dir="rtl">
       
       {/* 1. Right Side in RTL: Interactive Search Bar with Live Command Dropdown */}
       <div ref={searchWrapperRef} className="relative flex-1 min-w-[160px] max-w-md">
@@ -329,7 +329,7 @@ export default function AdminHeader({
         {/* LIVE SEARCH RESULTS DROPDOWN (COMMAND PALETTE) */}
         {/* ============================================================== */}
         {isOpen && (
-          <div className="absolute top-full mt-2 right-0 w-full sm:w-[500px] bg-white rounded-2xl shadow-[0_20px_50px_rgba(1,18,34,0.22)] border border-gray-200 z-50 overflow-hidden text-right animate-fade-in divide-y divide-gray-100">
+          <div className="absolute top-full mt-2 right-0 w-full sm:w-[500px] bg-white rounded-2xl shadow-[0_20px_50px_rgba(1,18,34,0.22)] border border-gray-200 z-[1200] overflow-hidden text-right animate-fade-in divide-y divide-gray-100">
             
             {/* Header / Stats */}
             <div className="p-3 bg-gray-50 flex items-center justify-between text-xs text-gray-500 font-medium">

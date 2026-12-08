@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import {
   ResponsiveContainer,
-  BarChart,
+  ComposedChart,
   Bar,
   Line,
   XAxis,
@@ -29,6 +29,20 @@ import {
   Pie,
   Cell
 } from 'recharts'
+
+function formatCompactUsd(amount) {
+  const numeric = Number(amount || 0)
+  if (!Number.isFinite(numeric) || numeric === 0) return '$0'
+  if (Math.abs(numeric) >= 1000) {
+    const kVal = numeric / 1000
+    const formattedK = kVal.toLocaleString('en-US', {
+      minimumFractionDigits: Number.isInteger(kVal) ? 0 : 1,
+      maximumFractionDigits: 2
+    })
+    return `$${formattedK}K`
+  }
+  return `$${numeric.toLocaleString('en-US', { maximumFractionDigits: 2 })}`
+}
 
 export default function AdminDashboard() {
   const [searchTerm, setSearchTerm] = useState('')
@@ -59,15 +73,34 @@ export default function AdminDashboard() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const revenueTotalK = Math.round((kpiData?.totalRevenue ?? 0) / 1000)
+  const isWeekly = timeFilter === 'أسبوعي'
+  const totalRevenueUsd = Number(kpiData?.totalRevenue ?? 0)
+  const rawSeries = isWeekly
+    ? (Array.isArray(kpiData?.weeklyRevenueChart) ? kpiData.weeklyRevenueChart : [])
+    : (Array.isArray(kpiData?.monthlyRevenueChart)
+        ? kpiData.monthlyRevenueChart
+        : Array.isArray(kpiData?.revenueChart)
+          ? kpiData.revenueChart
+          : [])
+
   const currentRevenueData =
-    Array.isArray(kpiData?.revenueChart) && kpiData.revenueChart.length > 0
-      ? kpiData.revenueChart
-      : revenueTotalK > 0
-        ? [{ label: timeFilter === 'أسبوعي' ? 'الأسبوع الحالي' : 'الشهر الحالي', barVal: revenueTotalK, lineVal: revenueTotalK }]
+    rawSeries.length > 0
+      ? rawSeries
+      : totalRevenueUsd > 0
+        ? [{ label: isWeekly ? 'الأسبوع الحالي' : 'الشهر الحالي', fullLabel: isWeekly ? 'الأسبوع الحالي' : 'الشهر الحالي', barVal: totalRevenueUsd, lineVal: totalRevenueUsd }]
         : []
-  const peakRevenueBadge = `$${revenueTotalK.toLocaleString()}K`
-  const slaRate = kpiData?.onTimeRate ?? 0
+
+  const seriesTotalUsd = isWeekly
+    ? Number(kpiData?.weeklyRevenueTotal ?? currentRevenueData.reduce((sum, item) => sum + Number(item.barVal || 0), 0))
+    : Number(kpiData?.monthlyRevenueTotal ?? currentRevenueData.reduce((sum, item) => sum + Number(item.barVal || 0), 0))
+
+  const hasChartRevenue = totalRevenueUsd > 0 || currentRevenueData.some((item) => Number(item.barVal || 0) > 0)
+  const peakRevenueBadge = `${isWeekly ? 'أسبوعي (7 أيام)' : 'شهري (6 أشهر)'}: ${formatCompactUsd(seriesTotalUsd)}`
+  const slaRate = Math.min(100, Math.max(0, Number(kpiData?.onTimeRate ?? 0)))
+  const deliveredShipmentsCount = Number(kpiData?.deliveredShipments ?? 0)
+  const delayedShipmentsCount = Number(kpiData?.delayedShipments ?? 0)
+  const slaEvaluatedCount = deliveredShipmentsCount + delayedShipmentsCount
+  const activeShipmentsCount = Number(kpiData?.activeShipments ?? 0)
 
   const activeActivities = Array.isArray(kpiData?.recentActivities)
     ? kpiData.recentActivities.map((act, idx) => ({
@@ -308,7 +341,11 @@ export default function AdminDashboard() {
               {/* Bottom Comparison */}
               <div className="text-center pt-2 border-t border-gray-100">
                 <span className="text-[11px] text-gray-500 font-bold block mt-0.5">
-                  مؤشر الأداء التشغيلي المباشر
+                  {slaEvaluatedCount > 0
+                    ? `مكتملة: ${deliveredShipmentsCount} · متأخرة: ${delayedShipmentsCount}`
+                    : activeShipmentsCount > 0
+                      ? `0 تأخير من أصل ${activeShipmentsCount} شحنة نشطة`
+                      : 'مؤشر الأداء التشغيلي المباشر'}
                 </span>
               </div>
             </div>
@@ -395,23 +432,34 @@ export default function AdminDashboard() {
 
               {/* Recharts Combo Chart dynamically reflecting real revenues */}
               <div className="h-48 w-full">
-                {currentRevenueData.length === 0 ? (
+                {currentRevenueData.length === 0 || !hasChartRevenue ? (
                   <div className="h-full flex flex-col items-center justify-center text-center text-gray-400 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
                     <TrendingUp className="w-6 h-6 mb-1.5 opacity-40" />
                     <span className="text-xs font-bold">لا توجد إيرادات مسجلة في قاعدة البيانات بعد</span>
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={currentRevenueData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#011222', fontWeight: 700 }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fontSize: 10, fill: '#475569', fontWeight: 700 }} axisLine={false} tickLine={false} tickFormatter={(val) => `${val ? val + 'K' : 0}`} />
+                    <ComposedChart data={currentRevenueData} margin={{ top: 5, right: 5, left: -12, bottom: 0 }}>
+                      <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#011222', fontWeight: 700 }} axisLine={false} tickLine={false} interval={0} />
+                      <YAxis
+                        tick={{ fontSize: 10, fill: '#475569', fontWeight: 700 }}
+                        axisLine={false}
+                        tickLine={false}
+                        tickFormatter={(val) => {
+                          const num = Number(val || 0)
+                          if (num === 0) return '0'
+                          if (num >= 1000) return `${(num / 1000).toFixed(num % 1000 === 0 ? 0 : 1)}K`
+                          return `${num}`
+                        }}
+                      />
                       <Tooltip
                         contentStyle={{ borderRadius: 12, border: '1px solid #E2E8F0', fontSize: 11, textAlign: 'right', direction: 'rtl' }}
-                        formatter={(val) => [`$${val},000`, 'الإيرادات']}
+                        labelFormatter={(_label, payload) => payload?.[0]?.payload?.fullLabel || _label}
+                        formatter={(val) => [`$${Number(val || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`, 'الإيرادات']}
                       />
-                      <Bar dataKey="barVal" fill="#FB8731" radius={[8, 8, 0, 0]} maxBarSize={32} />
-                      <Line type="monotone" dataKey="lineVal" stroke="#011222" strokeWidth={2.8} dot={{ r: 4.5, fill: '#011222' }} />
-                    </BarChart>
+                      <Bar dataKey="barVal" name="الإيرادات" fill="#FB8731" radius={[8, 8, 0, 0]} maxBarSize={32} />
+                      <Line type="monotone" dataKey="lineVal" tooltipType="none" stroke="#011222" strokeWidth={2.8} dot={{ r: 4.5, fill: '#011222' }} />
+                    </ComposedChart>
                   </ResponsiveContainer>
                 )}
               </div>

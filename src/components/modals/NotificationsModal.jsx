@@ -1,9 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../services/api'
 import authService from '../../services/authService'
 import { useAuth } from '../../context/AuthContext'
+import { useNotifications } from '../../context/NotificationContext'
 import {
   Bell,
   X,
@@ -18,6 +19,15 @@ import {
   UserCheck
 } from 'lucide-react'
 
+const TYPE_CONFIGS = {
+  REGISTRATION: { category: 'alerts', icon: UserCheck, iconBg: 'bg-[#EBF5FE]', iconColor: 'text-[#0284C7]' },
+  SHIPMENT: { category: 'shipments', icon: Ship, iconBg: 'bg-[#E6F9F0]', iconColor: 'text-[#009F65]' },
+  RFQ: { category: 'rfq', icon: FileText, iconBg: 'bg-[#FFF3EA]', iconColor: 'text-[#FB8731]' },
+  PAYMENT: { category: 'payments', icon: DollarSign, iconBg: 'bg-[#E6F9F0]', iconColor: 'text-[#009F65]' },
+  ALERT: { category: 'alerts', icon: AlertTriangle, iconBg: 'bg-[#FEF3C7]', iconColor: 'text-[#D97706]' },
+  INFO: { category: 'alerts', icon: Bell, iconBg: 'bg-[#F1F5F9]', iconColor: 'text-[#011222]' },
+}
+
 const getSettingsPathByRole = (role) => {
   const normalized = String(role || '').toUpperCase()
   if (normalized === 'SUPER_ADMIN' || normalized === 'ADMIN') return '/admin/settings'
@@ -28,70 +38,74 @@ const getSettingsPathByRole = (role) => {
 export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
   const navigate = useNavigate()
   const { user } = useAuth() || {}
-  const [notifications, setNotifications] = useState([])
+  const {
+    notifications: rawNotifications,
+    unreadCount,
+    refreshNotifications,
+    setNotifications: setSharedNotifications
+  } = useNotifications()
   const [activeFilter, setActiveFilter] = useState('all')
   const [errorMessage, setErrorMessage] = useState('')
   const [deletingId, setDeletingId] = useState(null)
   const [isClearingAll, setIsClearingAll] = useState(false)
+  const [referenceNow, setReferenceNow] = useState(() => Date.now())
 
   useEffect(() => {
     if (!isOpen) return
-    api.get('/notifications')
-      .then((res) => {
+    const syncFn = onRefresh || refreshNotifications
+    Promise.resolve(syncFn?.())
+      .then(() => {
         setErrorMessage('')
-        if (Array.isArray(res?.data)) {
-          const typeConfigs = {
-            REGISTRATION: { category: 'alerts', icon: UserCheck, iconBg: 'bg-[#EBF5FE]', iconColor: 'text-[#0284C7]' },
-            SHIPMENT: { category: 'shipments', icon: Ship, iconBg: 'bg-[#E6F9F0]', iconColor: 'text-[#009F65]' },
-            RFQ: { category: 'rfq', icon: FileText, iconBg: 'bg-[#FFF3EA]', iconColor: 'text-[#FB8731]' },
-            PAYMENT: { category: 'payments', icon: DollarSign, iconBg: 'bg-[#E6F9F0]', iconColor: 'text-[#009F65]' },
-            ALERT: { category: 'alerts', icon: AlertTriangle, iconBg: 'bg-[#FEF3C7]', iconColor: 'text-[#D97706]' },
-            INFO: { category: 'alerts', icon: Bell, iconBg: 'bg-[#F1F5F9]', iconColor: 'text-[#011222]' },
-          }
-
-          const mapped = res.data.map((n) => {
-            const conf = typeConfigs[n.type] || typeConfigs.INFO
-            const diffMin = Math.round((Date.now() - new Date(n.createdAt).getTime()) / 60000)
-            const timeStr = diffMin < 1 ? 'الآن' : diffMin < 60 ? `منذ ${diffMin} دقيقة` : `منذ ${Math.round(diffMin / 60)} ساعة`
-
-            return {
-              id: n.id,
-              category: conf.category,
-              title: n.title,
-              message: n.message,
-              time: timeStr,
-              date: new Date(n.createdAt).toLocaleDateString('ar-SA'),
-              unread: !n.isRead,
-              icon: conf.icon,
-              iconBg: conf.iconBg,
-              iconColor: conf.iconColor,
-              link: n.link || null,
-            }
-          })
-          setNotifications(mapped)
-        }
+        setReferenceNow(Date.now())
       })
       .catch(() => {})
-  }, [isOpen])
+  }, [isOpen, onRefresh, refreshNotifications])
+
+  const notifications = useMemo(() => {
+    const list = Array.isArray(rawNotifications) ? rawNotifications : []
+    return list.map((n) => {
+      const conf = TYPE_CONFIGS[n.type] || TYPE_CONFIGS.INFO
+      const createdTime = new Date(n.createdAt).getTime()
+      const diffMin = Number.isFinite(createdTime)
+        ? Math.max(0, Math.round((referenceNow - createdTime) / 60000))
+        : 0
+      const timeStr =
+        diffMin < 1 ? 'الآن' : diffMin < 60 ? `منذ ${diffMin} دقيقة` : `منذ ${Math.round(diffMin / 60)} ساعة`
+
+      return {
+        id: n.id,
+        category: conf.category,
+        title: n.title,
+        message: n.message,
+        time: timeStr,
+        date: n.createdAt ? new Date(n.createdAt).toLocaleDateString('ar-SA') : '',
+        unread: !n.isRead,
+        icon: conf.icon,
+        iconBg: conf.iconBg,
+        iconColor: conf.iconColor,
+        link: n.link || null,
+      }
+    })
+  }, [rawNotifications, referenceNow])
 
   if (!isOpen) return null
 
-  const unreadCount = notifications.filter((n) => n.unread).length
+  const syncAfterAction = () => (onRefresh || refreshNotifications)?.()
 
   const markAllAsRead = () => {
-    setNotifications(notifications.map((n) => ({ ...n, unread: false })))
+    setSharedNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
     api.post('/notifications/read-all')
-      .then(() => onRefresh?.())
-      .catch(() => {})
+      .then(() => syncAfterAction())
+      .catch(() => syncAfterAction())
   }
 
   const markAsRead = (id) => {
-    setNotifications(
-      notifications.map((n) => (n.id === id ? { ...n, unread: false } : n))
+    setSharedNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
     )
     api.patch(`/notifications/${id}/read`)
-      .then(() => onRefresh?.())
-      .catch(() => {})
+      .then(() => syncAfterAction())
+      .catch(() => syncAfterAction())
   }
 
   const deleteNotification = async (e, id) => {
@@ -101,10 +115,10 @@ export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
     setDeletingId(id)
     try {
       await api.delete(`/notifications/${id}`)
-      setNotifications((prev) => prev.filter((n) => n.id !== id))
-      onRefresh?.()
+      setSharedNotifications((prev) => prev.filter((n) => n.id !== id))
+      syncAfterAction()
     } catch (err) {
-      setErrorMessage(err?.message || 'تعذر حذف الإشعار، يرجى المحاولة مرة أخرى')
+      setErrorMessage(err?.data?.message || err?.message || 'تعذر حذف الإشعار، يرجى المحاولة مرة أخرى')
     } finally {
       setDeletingId(null)
     }
@@ -116,10 +130,10 @@ export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
     setIsClearingAll(true)
     try {
       await api.delete('/notifications')
-      setNotifications([])
-      onRefresh?.()
+      setSharedNotifications([])
+      syncAfterAction()
     } catch (err) {
-      setErrorMessage(err?.message || 'تعذر مسح الإشعارات، يرجى المحاولة مرة أخرى')
+      setErrorMessage(err?.data?.message || err?.message || 'تعذر مسح الإشعارات، يرجى المحاولة مرة أخرى')
     } finally {
       setIsClearingAll(false)
     }
@@ -143,7 +157,10 @@ export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center sm:justify-start sm:pr-80 pt-16 sm:pt-20 px-4 bg-[#011222]/50 backdrop-blur-xs transition-opacity animate-fade-in font-almarai"
+      role="dialog"
+      aria-modal="true"
+      aria-label="مركز الإشعارات"
+      className="fixed inset-0 z-[1300] flex items-start justify-center sm:justify-start sm:pr-80 pt-16 sm:pt-20 px-4 bg-[#011222]/50 backdrop-blur-xs transition-opacity animate-fade-in font-almarai"
       dir="rtl"
       onClick={onClose}
     >
@@ -163,7 +180,9 @@ export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
           {/* Left Actions: Close Button & Mark All */}
           <div className="flex items-center gap-2 relative z-10">
             <button
+              type="button"
               onClick={onClose}
+              aria-label="إغلاق مركز الإشعارات"
               className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
               title="إغلاق"
             >

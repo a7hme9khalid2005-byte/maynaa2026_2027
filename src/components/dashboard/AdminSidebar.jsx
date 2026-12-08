@@ -63,7 +63,7 @@ export default function AdminSidebar({ activePath = '/admin' }) {
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label="فتح القائمة الجانبية"
-        className="lg:hidden fixed top-4 right-4 z-40 p-2.5 rounded-xl bg-[#011222] text-white border border-white/20 shadow-lg hover:bg-[#0E2841] transition-colors cursor-pointer"
+        className="lg:hidden fixed top-4 right-4 z-[1150] p-2.5 rounded-xl bg-[#011222] text-white border border-white/20 shadow-lg hover:bg-[#0E2841] transition-colors cursor-pointer"
       >
         <Menu className="w-5 h-5" />
       </button>
@@ -71,7 +71,7 @@ export default function AdminSidebar({ activePath = '/admin' }) {
       {isOpen && (
         <div
           onClick={() => setIsOpen(false)}
-          className="fixed inset-0 bg-[#011222]/60 backdrop-blur-[2px] z-40 lg:hidden"
+          className="fixed inset-0 bg-[#011222]/60 backdrop-blur-[2px] z-[1140] lg:hidden"
         />
       )}
 
@@ -79,7 +79,7 @@ export default function AdminSidebar({ activePath = '/admin' }) {
         onClick={(e) => {
           if (e.target.closest('a')) setIsOpen(false)
         }}
-        className={`w-[280px] shrink-0 h-screen bg-[#011222] flex flex-col fixed right-0 top-0 bottom-0 z-50 lg:z-40 shadow-2xl border-l border-white/5 select-none font-almarai overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] transition-all duration-300 ${
+        className={`w-[280px] shrink-0 h-screen bg-[#011222] flex flex-col fixed right-0 top-0 bottom-0 z-[1150] lg:z-[1050] shadow-2xl border-l border-white/5 select-none font-almarai overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] transition-all duration-300 ${
           isOpen
             ? 'translate-x-0 visible pointer-events-auto'
             : 'translate-x-full invisible pointer-events-none lg:translate-x-0 lg:visible lg:pointer-events-auto'

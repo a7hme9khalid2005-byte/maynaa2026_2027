@@ -1,61 +1,87 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react'
 import NotificationsModal from '../components/modals/NotificationsModal'
 import api from '../services/api'
 import { useAuth } from './AuthContext'
 
 const NotificationContext = createContext({
   isOpen: false,
+  notifications: [],
   unreadCount: 0,
   openNotifications: () => {},
   closeNotifications: () => {},
   toggleNotifications: () => {},
-  refreshNotifications: () => {}
+  refreshNotifications: async () => [],
+  setNotifications: () => {}
 })
 
 export function NotificationProvider({ children }) {
   const { isAuthenticated, token } = useAuth()
   const [isOpen, setIsOpen] = useState(false)
-  const [unreadCount, setUnreadCount] = useState(0)
+  const [notifications, setNotifications] = useState([])
 
   const openNotifications = () => setIsOpen(true)
   const closeNotifications = () => setIsOpen(false)
   const toggleNotifications = () => setIsOpen((prev) => !prev)
 
-  const refreshNotifications = useCallback(() => {
-    if (!isAuthenticated || !token) return
-    api.get('/notifications')
-      .then((res) => {
-        if (Array.isArray(res?.data)) {
-          const count = res.data.filter((n) => !n.isRead).length
-          setUnreadCount(count)
-        }
-      })
-      .catch(() => {})
+  const refreshNotifications = useCallback(async () => {
+    if (!isAuthenticated || !token) {
+      setNotifications([])
+      return []
+    }
+    try {
+      const res = await api.get('/notifications')
+      if (Array.isArray(res?.data)) {
+        setNotifications(res.data)
+        return res.data
+      }
+      return []
+    } catch {
+      return []
+    }
   }, [isAuthenticated, token])
 
   useEffect(() => {
     if (!isAuthenticated || !token) return undefined
-    refreshNotifications()
+    const kickoff = setTimeout(() => {
+      refreshNotifications()
+    }, 0)
     const interval = setInterval(refreshNotifications, 15000)
-    return () => clearInterval(interval)
+    return () => {
+      clearTimeout(kickoff)
+      clearInterval(interval)
+    }
   }, [refreshNotifications, isAuthenticated, token])
 
-  const effectiveUnreadCount = isAuthenticated && token ? unreadCount : 0
+  const activeNotifications = useMemo(
+    () => (isAuthenticated && token ? notifications : []),
+    [isAuthenticated, token, notifications]
+  )
+
+  const unreadCount = useMemo(
+    () => activeNotifications.filter((n) => !n?.isRead).length,
+    [activeNotifications]
+  )
 
   return (
     <NotificationContext.Provider
       value={{
         isOpen,
-        unreadCount: effectiveUnreadCount,
+        notifications: activeNotifications,
+        unreadCount,
         openNotifications,
         closeNotifications,
         toggleNotifications,
-        refreshNotifications
+        refreshNotifications,
+        setNotifications
       }}
     >
       {children}
-      <NotificationsModal isOpen={isOpen} onClose={closeNotifications} onRefresh={refreshNotifications} />
+      <NotificationsModal
+        isOpen={isOpen}
+        onClose={closeNotifications}
+        onRefresh={refreshNotifications}
+      />
     </NotificationContext.Provider>
   )
 }

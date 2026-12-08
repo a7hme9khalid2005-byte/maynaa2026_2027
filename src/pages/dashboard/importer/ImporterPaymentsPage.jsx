@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import ImporterSidebar from '../../../components/dashboard/ImporterSidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import { useNotifications } from '../../../context/NotificationContext'
@@ -38,12 +38,49 @@ export default function ImporterPaymentsPage() {
   const [selectedReceiptFile, setSelectedReceiptFile] = useState(null)
   const [submittingTransfer, setSubmittingTransfer] = useState(false)
   const [shipmentsList, setShipmentsList] = useState([])
+  const [loadingBankDetails, setLoadingBankDetails] = useState(false)
+  const [bankDetailsError, setBankDetailsError] = useState('')
   const [providerBankDetails, setProviderBankDetails] = useState({
     providerName: 'يُحدد حسب الشحنة المختارة',
     bankName: 'يُحدد تلقائياً عند اختيار الشحنة',
     iban: '',
     crNumber: '',
   })
+
+  const fetchProviderBankDetails = useCallback((shipmentRef, notifyOnError = false) => {
+    return financeService.getProviderBankDetails(shipmentRef)
+      .then((bankRes) => {
+        setBankDetailsError('')
+        if (bankRes?.data) {
+          setProviderBankDetails({
+            providerName: bankRes.data.companyName || 'مزود الخدمة المعتمد',
+            bankName: bankRes.data.bankName || '-',
+            iban: bankRes.data.ibanNumber || '-',
+            crNumber: bankRes.data.crNumber || '',
+          })
+        }
+      })
+      .catch((err) => {
+        const msg =
+          err?.response?.data?.message ||
+          err?.message ||
+          'تعذر جلب بيانات الحساب البنكي لمزود الخدمة لهذه الشحنة'
+        setBankDetailsError(msg)
+        setProviderBankDetails({
+          providerName: '-',
+          bankName: '-',
+          iban: '',
+          crNumber: '',
+        })
+        if (notifyOnError) {
+          setToastMessage(msg)
+          setTimeout(() => setToastMessage(null), 5000)
+        }
+      })
+      .finally(() => {
+        setLoadingBankDetails(false)
+      })
+  }, [])
 
   // حالة الفترة التجريبية (3 أيام مجانية) للمستخدم الحالي
   const [trialInfo, setTrialInfo] = useState({
@@ -132,36 +169,32 @@ export default function ImporterPaymentsPage() {
             ...prev,
             shipmentNumber: prev.shipmentNumber || first.trackingNumber || first.id,
           }))
-          financeService.getProviderBankDetails(first.id)
-            .then((bankRes) => {
-              if (bankRes?.data) {
-                setProviderBankDetails({
-                  providerName: bankRes.data.companyName || 'مزود الخدمة المعتمد',
-                  bankName: bankRes.data.bankName || '-',
-                  iban: bankRes.data.ibanNumber || '-',
-                  crNumber: bankRes.data.crNumber || '',
-                })
-              }
-            })
-            .catch(() => {})
+          fetchProviderBankDetails(first.id, false)
         } else {
           financeService.getPlatformBankAccounts()
             .then((accRes) => {
               const firstAcc = Array.isArray(accRes?.data) ? accRes.data[0] : null
               if (firstAcc) {
+                setBankDetailsError('')
                 setProviderBankDetails({
                   providerName: firstAcc.accountName || 'حساب منصة MEYNAA المعتمد',
-                  bankName: firstAcc.bankName || '-',
+                  bankName: firstAcc.bankNameAr || firstAcc.bankName || '-',
                   iban: firstAcc.ibanNumber || '-',
                   crNumber: '',
                 })
               }
             })
-            .catch(() => {})
+            .catch((err) => {
+              setBankDetailsError(
+                err?.response?.data?.message ||
+                  err?.message ||
+                  'تعذر جلب الحسابات البنكية المعتمدة للمنصة'
+              )
+            })
         }
       })
       .catch(() => {})
-  }, [])
+  }, [fetchProviderBankDetails])
 
   const copyIban = () => {
     if (!providerBankDetails.iban || providerBankDetails.iban === '-') return
@@ -173,21 +206,22 @@ export default function ImporterPaymentsPage() {
   const handleShipmentChange = (val) => {
     setTransferData((prev) => ({ ...prev, shipmentNumber: val }))
     const trimmed = val.trim()
-    if (!trimmed) return
+    if (!trimmed) {
+      setBankDetailsError('')
+      setLoadingBankDetails(false)
+      setProviderBankDetails({
+        providerName: 'يُحدد حسب الشحنة المختارة',
+        bankName: 'يُحدد تلقائياً عند اختيار الشحنة',
+        iban: '',
+        crNumber: '',
+      })
+      return
+    }
     const matched = shipmentsList.find((s) => s.trackingNumber === trimmed || s.id === trimmed)
     const targetRef = matched ? matched.id : trimmed
-    financeService.getProviderBankDetails(targetRef)
-      .then((bankRes) => {
-        if (bankRes?.data) {
-          setProviderBankDetails({
-            providerName: bankRes.data.companyName || 'مزود الخدمة المعتمد',
-            bankName: bankRes.data.bankName || '-',
-            iban: bankRes.data.ibanNumber || '-',
-            crNumber: bankRes.data.crNumber || '',
-          })
-        }
-      })
-      .catch(() => {})
+    setBankDetailsError('')
+    setLoadingBankDetails(true)
+    fetchProviderBankDetails(targetRef, true)
   }
 
   // حساب العمولة والإجمالي بناء على العملة والفترة التجريبية
@@ -580,16 +614,24 @@ export default function ImporterPaymentsPage() {
               <div className="bg-[#011222] text-white rounded-2xl p-4 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
                   <span className="text-gray-400 shrink-0">المستفيد:</span>
-                  <span className="font-bold text-white truncate">{providerBankDetails.providerName}</span>
+                  <span className="font-bold text-white truncate">
+                    {loadingBankDetails ? 'جاري التحميل...' : providerBankDetails.providerName}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
                   <span className="text-gray-400 shrink-0">البنك المستلم:</span>
-                  <span className="font-bold text-white truncate">{providerBankDetails.bankName}</span>
+                  <span className="font-bold text-white truncate">
+                    {loadingBankDetails ? 'جاري التحميل...' : providerBankDetails.bankName}
+                  </span>
                 </div>
                 <div className="bg-white/10 rounded-xl p-3 border border-white/15 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <span className="text-[10px] text-gray-300 block">رقم الآيبان الرسمي (IBAN):</span>
-                    {providerBankDetails.iban && providerBankDetails.iban !== '-' ? (
+                    {loadingBankDetails ? (
+                      <span className="text-xs font-bold text-white/80 block mt-0.5 tracking-normal">
+                        جاري جلب بيانات الحساب...
+                      </span>
+                    ) : providerBankDetails.iban && providerBankDetails.iban !== '-' ? (
                       <span
                         dir="ltr"
                         className="font-mono text-xs sm:text-sm font-bold text-white tracking-wider block mt-0.5 break-all text-left"
@@ -598,11 +640,11 @@ export default function ImporterPaymentsPage() {
                       </span>
                     ) : (
                       <span className="text-xs font-bold text-white/90 block mt-0.5 tracking-normal">
-                        سيظهر عند اختيار الشحنة
+                        {bankDetailsError ? 'تعذر استرجاع الآيبان لهذه الشحنة' : 'سيظهر عند اختيار الشحنة'}
                       </span>
                     )}
                   </div>
-                  {providerBankDetails.iban && providerBankDetails.iban !== '-' && (
+                  {!loadingBankDetails && providerBankDetails.iban && providerBankDetails.iban !== '-' && (
                     <button
                       type="button"
                       onClick={copyIban}
@@ -613,6 +655,12 @@ export default function ImporterPaymentsPage() {
                     </button>
                   )}
                 </div>
+                {bankDetailsError && (
+                  <div className="bg-rose-500/20 border border-rose-400/40 text-rose-100 rounded-xl px-3 py-2 text-[11px] font-bold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-rose-300 shrink-0" />
+                    <span>{bankDetailsError}</span>
+                  </div>
+                )}
               </div>
 
               {shipmentsList.length === 0 && (

@@ -12,8 +12,12 @@ export const financeService = {
   },
 
   // 2. جلب بيانات الحساب البنكي لمزود الخدمة الخاص بالشحنة (الآيبان)
+  async getProviderBankDetails(shipmentId) {
+    return api.get(`/finance/provider-bank/${encodeURIComponent(shipmentId)}`)
+  },
+
   async getProviderBank(shipmentId) {
-    return api.get(`/finance/provider-bank/${shipmentId}`)
+    return this.getProviderBankDetails(shipmentId)
   },
 
   // 3. رفع المستورد لإشعار التحويل البنكي الخارجي لتدقيق الأدمن أولاً
@@ -54,6 +58,10 @@ export const financeService = {
   // 10. جلب الحسابات البنكية للمنصة
   async getPlatformAccounts() {
     return api.get('/finance/platform-accounts')
+  },
+
+  async getPlatformBankAccounts() {
+    return this.getPlatformAccounts()
   },
 }
 

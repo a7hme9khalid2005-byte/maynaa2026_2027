@@ -2,6 +2,8 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../services/api'
+import authService from '../../services/authService'
+import { useAuth } from '../../context/AuthContext'
 import {
   Bell,
   X,
@@ -16,15 +18,27 @@ import {
   UserCheck
 } from 'lucide-react'
 
+const getSettingsPathByRole = (role) => {
+  const normalized = String(role || '').toUpperCase()
+  if (normalized === 'SUPER_ADMIN' || normalized === 'ADMIN') return '/admin/settings'
+  if (normalized === 'IMPORTER') return '/importer/settings'
+  return '/dashboard/settings'
+}
+
 export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
   const navigate = useNavigate()
+  const { user } = useAuth() || {}
   const [notifications, setNotifications] = useState([])
   const [activeFilter, setActiveFilter] = useState('all')
+  const [errorMessage, setErrorMessage] = useState('')
+  const [deletingId, setDeletingId] = useState(null)
+  const [isClearingAll, setIsClearingAll] = useState(false)
 
   useEffect(() => {
     if (!isOpen) return
     api.get('/notifications')
       .then((res) => {
+        setErrorMessage('')
         if (Array.isArray(res?.data)) {
           const typeConfigs = {
             REGISTRATION: { category: 'alerts', icon: UserCheck, iconBg: 'bg-[#EBF5FE]', iconColor: 'text-[#0284C7]' },
@@ -80,9 +94,35 @@ export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
       .catch(() => {})
   }
 
-  const deleteNotification = (e, id) => {
+  const deleteNotification = async (e, id) => {
     e.stopPropagation()
-    setNotifications(notifications.filter((n) => n.id !== id))
+    if (deletingId || isClearingAll) return
+    setErrorMessage('')
+    setDeletingId(id)
+    try {
+      await api.delete(`/notifications/${id}`)
+      setNotifications((prev) => prev.filter((n) => n.id !== id))
+      onRefresh?.()
+    } catch (err) {
+      setErrorMessage(err?.message || 'تعذر حذف الإشعار، يرجى المحاولة مرة أخرى')
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  const clearAllNotifications = async () => {
+    if (isClearingAll || deletingId) return
+    setErrorMessage('')
+    setIsClearingAll(true)
+    try {
+      await api.delete('/notifications')
+      setNotifications([])
+      onRefresh?.()
+    } catch (err) {
+      setErrorMessage(err?.message || 'تعذر مسح الإشعارات، يرجى المحاولة مرة أخرى')
+    } finally {
+      setIsClearingAll(false)
+    }
   }
 
   const handleNotificationClick = (notif) => {
@@ -199,6 +239,21 @@ export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
           })}
         </div>
 
+        {/* Error Feedback */}
+        {errorMessage && (
+          <div className="mx-4 mt-3 px-3.5 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center justify-between gap-2">
+            <span>{errorMessage}</span>
+            <button
+              type="button"
+              onClick={() => setErrorMessage('')}
+              className="text-red-500 hover:text-red-700 cursor-pointer"
+              aria-label="إغلاق التنبيه"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Notifications List */}
         <div className="flex-1 overflow-y-auto divide-y divide-gray-100 p-2 space-y-1">
           {filteredNotifications.length === 0 ? (
@@ -222,10 +277,11 @@ export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
                       : 'hover:bg-gray-50 border border-transparent'
                   }`}
                 >
-                  {/* Delete Button (visible on hover) */}
+                  {/* Delete Button */}
                   <button
                     onClick={(e) => deleteNotification(e, notif.id)}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 shrink-0"
+                    disabled={deletingId === notif.id || isClearingAll}
+                    className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 shrink-0 disabled:opacity-40 cursor-pointer"
                     title="حذف الإشعار"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -276,8 +332,9 @@ export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
         <div className="bg-[#F8FAFC] border-t border-gray-100 p-3 px-5 flex items-center justify-between text-xs font-bold text-[#64748B]">
           <button
             onClick={() => {
+              const role = user?.role || authService.getCurrentUser()?.role
               onClose()
-              navigate('/dashboard/settings')
+              navigate(getSettingsPathByRole(role))
             }}
             className="flex items-center gap-1.5 text-xs text-[#64748B] hover:text-[#011222] transition-colors cursor-pointer"
           >
@@ -287,10 +344,11 @@ export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
 
           {notifications.length > 0 && (
             <button
-              onClick={() => setNotifications([])}
-              className="text-xs text-red-500 hover:text-red-600 transition-colors cursor-pointer"
+              onClick={clearAllNotifications}
+              disabled={isClearingAll}
+              className="text-xs text-red-500 hover:text-red-600 transition-colors cursor-pointer disabled:opacity-50"
             >
-              مسح الكل
+              {isClearingAll ? 'جاري المسح...' : 'مسح الكل'}
             </button>
           )}
         </div>

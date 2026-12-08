@@ -9,5 +9,7 @@ router.use(authenticate)
 router.get('/', NotificationsController.getMyNotifications)
 router.patch('/:id/read', NotificationsController.markAsRead)
 router.post('/read-all', NotificationsController.markAllAsRead)
+router.delete('/:id', NotificationsController.deleteNotification)
+router.delete('/', NotificationsController.clearAllNotifications)
 
 export default router

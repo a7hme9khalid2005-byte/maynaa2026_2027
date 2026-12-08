@@ -41,5 +41,30 @@ class NotificationsController {
             return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
         }
     }
+    static async deleteNotification(req, res) {
+        try {
+            if (!req.user?.id) {
+                return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
+            }
+            const { id } = req.params;
+            const deleted = await notifications_service_js_1.NotificationsService.deleteNotification(id, req.user);
+            return (0, response_util_js_1.sendSuccess)(res, deleted, 'تم حذف الإشعار بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+        }
+    }
+    static async clearAllNotifications(req, res) {
+        try {
+            if (!req.user?.id) {
+                return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
+            }
+            const result = await notifications_service_js_1.NotificationsService.clearAllNotifications(req.user);
+            return (0, response_util_js_1.sendSuccess)(res, result, 'تم مسح كافة الإشعارات بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+        }
+    }
 }
 exports.NotificationsController = NotificationsController;

@@ -40,4 +40,29 @@ export class NotificationsController {
       return sendError(res, err.message, err.status || 400)
     }
   }
+
+  static async deleteNotification(req: AuthRequest, res: Response) {
+    try {
+      if (!req.user?.id) {
+        return sendError(res, 'غير مصرح', 401)
+      }
+      const { id } = req.params
+      const deleted = await NotificationsService.deleteNotification(id, req.user)
+      return sendSuccess(res, deleted, 'تم حذف الإشعار بنجاح')
+    } catch (err: any) {
+      return sendError(res, err.message, err.status || 400)
+    }
+  }
+
+  static async clearAllNotifications(req: AuthRequest, res: Response) {
+    try {
+      if (!req.user?.id) {
+        return sendError(res, 'غير مصرح', 401)
+      }
+      const result = await NotificationsService.clearAllNotifications(req.user)
+      return sendSuccess(res, result, 'تم مسح كافة الإشعارات بنجاح')
+    } catch (err: any) {
+      return sendError(res, err.message, err.status || 400)
+    }
+  }
 }

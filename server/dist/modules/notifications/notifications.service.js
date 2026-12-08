@@ -21,7 +21,7 @@ class NotificationsService {
             take: 50,
         });
     }
-    static async markAsRead(id, user) {
+    static async assertNotificationAccess(id, user, unauthorizedMsg) {
         const validId = (0, prisma_util_js_1.assertValidObjectId)(id, 'معرّف الإشعار غير صالح');
         const notification = await prisma_js_1.prisma.notification.findUnique({ where: { id: validId } });
         if (!notification) {
@@ -35,10 +35,14 @@ class NotificationsService {
             notification.userId === user.id ||
             (notification.userId === null && notification.targetRole === role);
         if (!ownsNotification) {
-            const err = new Error('غير مصرح لك بتعديل هذا الإشعار');
+            const err = new Error(unauthorizedMsg);
             err.status = 403;
             throw err;
         }
+        return validId;
+    }
+    static async markAsRead(id, user) {
+        const validId = await this.assertNotificationAccess(id, user, 'غير مصرح لك بتعديل هذا الإشعار');
         return prisma_js_1.prisma.notification.update({
             where: { id: validId },
             data: { isRead: true },
@@ -53,6 +57,25 @@ class NotificationsService {
                 ],
             },
             data: { isRead: true },
+        });
+    }
+    static async deleteNotification(id, user) {
+        const validId = await this.assertNotificationAccess(id, user, 'غير مصرح لك بحذف هذا الإشعار');
+        return prisma_js_1.prisma.notification.delete({
+            where: { id: validId },
+        });
+    }
+    static async clearAllNotifications(user) {
+        const role = (user.role || '').toUpperCase();
+        const orConditions = [{ userId: user.id }];
+        if (role) {
+            orConditions.push({ userId: null, targetRole: role });
+        }
+        if (role === 'SUPER_ADMIN') {
+            orConditions.push({ userId: null, targetRole: null });
+        }
+        return prisma_js_1.prisma.notification.deleteMany({
+            where: { OR: orConditions },
         });
     }
     static async createNotification(data) {

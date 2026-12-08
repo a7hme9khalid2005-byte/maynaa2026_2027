@@ -22,7 +22,11 @@ export class NotificationsService {
     })
   }
 
-  static async markAsRead(id: string, user: { id: string; role: string }) {
+  private static async assertNotificationAccess(
+    id: string,
+    user: { id: string; role: string },
+    unauthorizedMsg: string
+  ) {
     const validId = assertValidObjectId(id, 'معرّف الإشعار غير صالح')
     const notification = await prisma.notification.findUnique({ where: { id: validId } })
     if (!notification) {
@@ -39,10 +43,16 @@ export class NotificationsService {
       (notification.userId === null && notification.targetRole === role)
 
     if (!ownsNotification) {
-      const err: any = new Error('غير مصرح لك بتعديل هذا الإشعار')
+      const err: any = new Error(unauthorizedMsg)
       err.status = 403
       throw err
     }
+
+    return validId
+  }
+
+  static async markAsRead(id: string, user: { id: string; role: string }) {
+    const validId = await this.assertNotificationAccess(id, user, 'غير مصرح لك بتعديل هذا الإشعار')
 
     return prisma.notification.update({
       where: { id: validId },
@@ -59,6 +69,29 @@ export class NotificationsService {
         ],
       },
       data: { isRead: true },
+    })
+  }
+
+  static async deleteNotification(id: string, user: { id: string; role: string }) {
+    const validId = await this.assertNotificationAccess(id, user, 'غير مصرح لك بحذف هذا الإشعار')
+
+    return prisma.notification.delete({
+      where: { id: validId },
+    })
+  }
+
+  static async clearAllNotifications(user: { id: string; role: string }) {
+    const role = (user.role || '').toUpperCase()
+    const orConditions: any[] = [{ userId: user.id }]
+    if (role) {
+      orConditions.push({ userId: null, targetRole: role })
+    }
+    if (role === 'SUPER_ADMIN') {
+      orConditions.push({ userId: null, targetRole: null })
+    }
+
+    return prisma.notification.deleteMany({
+      where: { OR: orConditions },
     })
   }
 

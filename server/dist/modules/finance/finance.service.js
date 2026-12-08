@@ -327,7 +327,7 @@ class FinanceService {
                     title: 'تم تدقيق التحويل البنكي بنجاح',
                     message: `تم تدقيق واعتماد إشعار التحويل (${transfer.transferRefNumber}) من قِبل الإدارة`,
                     type: 'PAYMENT',
-                    link: '/dashboard/payments',
+                    link: '/importer/payments',
                 },
             });
         }
@@ -452,7 +452,7 @@ class FinanceService {
                     title: 'تم تأكيد وصول الدفعة وانطلاق الشحنة',
                     message: `أكد مزود الخدمة استلام الحوالة (${transfer.transferRefNumber}) والشحنة جاهزة للتحميل`,
                     type: 'SHIPMENT',
-                    link: '/dashboard/shipments',
+                    link: '/importer/shipments',
                 },
             });
             await prisma_js_1.prisma.notification.create({

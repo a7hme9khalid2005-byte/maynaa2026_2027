@@ -166,7 +166,7 @@ export class RFQService {
           title: 'عرض سعر جديد لطلبك',
           message: `قدم مزود خدمة عرض سعر بقيمة $${totalAmount.toLocaleString()} لطلبك (${quote.rfq.rfqNumber})`,
           type: 'RFQ',
-          link: '/dashboard/rfq',
+          link: '/importer/rfq',
         },
       })
     } catch {}

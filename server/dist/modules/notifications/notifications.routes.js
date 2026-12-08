@@ -8,4 +8,6 @@ router.use(auth_middleware_js_1.authenticate);
 router.get('/', notifications_controller_js_1.NotificationsController.getMyNotifications);
 router.patch('/:id/read', notifications_controller_js_1.NotificationsController.markAsRead);
 router.post('/read-all', notifications_controller_js_1.NotificationsController.markAllAsRead);
+router.delete('/:id', notifications_controller_js_1.NotificationsController.deleteNotification);
+router.delete('/', notifications_controller_js_1.NotificationsController.clearAllNotifications);
 exports.default = router;

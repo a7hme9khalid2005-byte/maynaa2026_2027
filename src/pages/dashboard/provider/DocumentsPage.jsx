@@ -30,10 +30,18 @@ const mapApiDocument = (d) => {
     id: d.id,
     name: d.fileName || translateDocType(d.docType) || 'مستند شحن',
     type: translateDocType(d.docType) || 'مستند',
-    refNo: d.id?.slice(-6)?.toUpperCase() || '-',
+    refNo: d.refNo || d.id?.slice(-6)?.toUpperCase() || '-',
+    docDate: d.docDate || (d.createdAt ? String(d.createdAt).split('T')[0] : ''),
+    notes: d.notes || '',
     shipment: d.shipment?.trackingNumber || d.shipmentId || 'عام',
-    date: d.createdAt ? String(d.createdAt).split('T')[0] : new Date().toISOString().split('T')[0],
-    size: d.fileSize ? `${(d.fileSize / (1024 * 1024)).toFixed(1)} MB` : '1.0 MB',
+    originName: d.shipment?.originName || '',
+    destName: d.shipment?.destName || '',
+    cargoWeight: d.shipment?.cargoWeight ?? null,
+    importerName: d.shipment?.importer?.companyProfile?.companyNameAr || d.shipment?.importer?.fullName || '',
+    providerName: d.shipment?.provider?.companyProfile?.companyNameAr || d.shipment?.provider?.fullName || '',
+    uploadedBy: d.user?.companyProfile?.companyNameAr || d.user?.fullName || '',
+    date: d.docDate || (d.createdAt ? String(d.createdAt).split('T')[0] : new Date().toISOString().split('T')[0]),
+    size: d.fileSize ? `${(d.fileSize / (1024 * 1024)).toFixed(1)} MB` : '—',
     status: isApproved ? 'مُعتمد' : isReview ? 'قيد المراجعة' : 'مراجعة مطلوبة',
     statusBg: isApproved ? '#D0FAE4' : isReview ? '#FEEBDF' : '#DCEEFD',
     statusColor: isApproved ? '#009F65' : isReview ? '#FB8731' : '#0894ED',
@@ -125,32 +133,48 @@ export default function DocumentsPage() {
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0]
-    if (file) {
-      setSelectedFile(file)
-      const sizeInMb = (file.size / (1024 * 1024)).toFixed(1) + ' MB'
-      setFormData({
-        ...formData,
-        fileName: file.name,
-        fileSize: sizeInMb,
-        name: formData.name || file.name.replace(/\.[^/.]+$/, '')
-      })
+    if (!file) return
+    if (file.size > 10 * 1024 * 1024) {
+      setToastMessage('الحد الأقصى لحجم الملف المسموح به هو 10 ميجابايت')
+      setTimeout(() => setToastMessage(null), 4500)
+      return
     }
+    setSelectedFile(file)
+    const sizeInMb = (file.size / (1024 * 1024)).toFixed(1) + ' MB'
+    setFormData({
+      ...formData,
+      fileName: file.name,
+      fileSize: sizeInMb,
+      name: formData.name || file.name.replace(/\.[^/.]+$/, '')
+    })
   }
 
   const handleUploadSubmit = async (e) => {
     e.preventDefault()
     if (!formData.name || uploading) return
+    if (!selectedFile) {
+      setToastMessage('يرجى إرفاق ملف المستند أولاً (PDF أو صورة بحد أقصى 10 ميجابايت)')
+      setTimeout(() => setToastMessage(null), 4000)
+      return
+    }
     setUploading(true)
     try {
+      const uploadedTitle = formData.name.trim()
       const payload = new FormData()
-      if (selectedFile) {
-        payload.append('file', selectedFile)
-      } else {
-        payload.append('fileName', formData.name)
-      }
+      payload.append('file', selectedFile)
+      payload.append('fileName', uploadedTitle)
       payload.append('docType', formData.type || 'BILL_OF_LADING')
       if (formData.shipment) {
         payload.append('shipmentId', formData.shipment)
+      }
+      if (formData.refNo?.trim()) {
+        payload.append('refNo', formData.refNo.trim())
+      }
+      if (formData.date) {
+        payload.append('docDate', formData.date)
+      }
+      if (formData.notes?.trim()) {
+        payload.append('notes', formData.notes.trim())
       }
 
       const res = await api.postFormData('/documents/upload', payload)
@@ -170,10 +194,10 @@ export default function DocumentsPage() {
         fileName: '',
         fileSize: ''
       })
-      setToastMessage(`تم رفع المستند "${formData.name}" بنجاح وحفظه في المنصة!`)
+      setToastMessage(`تم رفع المستند "${uploadedTitle}" بنجاح وحفظه في المنصة!`)
       setTimeout(() => setToastMessage(null), 4000)
     } catch (err) {
-      setToastMessage(err?.message || 'تعذر رفع المستند حالياً، يرجى المحاولة مرة أخرى.')
+      setToastMessage(err?.data?.message || err?.message || 'تعذر رفع المستند حالياً، يرجى المحاولة مرة أخرى.')
       setTimeout(() => setToastMessage(null), 4000)
     } finally {
       setUploading(false)
@@ -205,6 +229,9 @@ export default function DocumentsPage() {
             title="مستنداتي"
             subtitle="وثائق الشحن والجمارك والتأمين"
             icon={<FileText className="w-6 h-6" />}
+            searchPlaceholder="ابحث باسم المستند أو رقم الشحنة..."
+            searchValue={searchTerm}
+            onSearch={setSearchTerm}
           />
 
           <main className="p-4 sm:p-8 space-y-6 min-w-0">
@@ -507,6 +534,9 @@ export default function DocumentsPage() {
       {/* ========================================================= */}
       {showUploadModal && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="رفع مستند شحن جديد"
           className="fixed inset-0 z-50 bg-[#011222]/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-fade-in font-almarai"
           dir="rtl"
           onClick={() => setShowUploadModal(false)}
@@ -519,6 +549,7 @@ export default function DocumentsPage() {
             <div className="flex items-center justify-between pb-4 border-b border-gray-100">
               <button
                 type="button"
+                aria-label="إغلاق النافذة"
                 onClick={() => setShowUploadModal(false)}
                 className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition-colors cursor-pointer"
               >
@@ -647,7 +678,7 @@ export default function DocumentsPage() {
                         اسحب وأفلت الملف هنا أو انقر لاختياره من جهازك
                       </span>
                       <span className="text-[10px] text-[#64748B] block mt-1 font-sans">
-                        الملفات المدعومة: PDF, JPG, PNG (الحد الأقصى 15 ميجابايت)
+                        الملفات المدعومة: PDF, JPG, PNG (الحد الأقصى 10 ميجابايت)
                       </span>
                     </div>
                   )}

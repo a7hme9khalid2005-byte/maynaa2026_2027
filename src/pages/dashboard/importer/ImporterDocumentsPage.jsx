@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 
 export default function ImporterDocumentsPage() {
-  const { openNotifications } = useNotifications()
+  const { openNotifications, unreadCount } = useNotifications()
 
   const [searchTerm, setSearchTerm] = useState('')
   const fileInputRef = useRef(null)
@@ -50,9 +50,18 @@ export default function ImporterDocumentsPage() {
             iconColor: isApproved ? 'text-[#009F65]' : 'text-[#FB8731]',
             iconBg: isApproved ? 'bg-[#E6F9F0] border-[#009F65]/30' : 'bg-[#FFF7ED] border-[#FB8731]/30',
             typeBadge: translateDocType(d.docType) || 'مستند',
+            refNo: d.refNo || d.id?.slice(-6)?.toUpperCase() || '',
+            docDate: d.docDate || (d.createdAt ? d.createdAt.split('T')[0] : ''),
+            notes: d.notes || '',
             shipment: d.shipment?.trackingNumber || 'عام',
-            date: d.createdAt ? d.createdAt.split('T')[0] : new Date().toISOString().split('T')[0],
-            size: d.fileSize ? `${(d.fileSize / (1024 * 1024)).toFixed(1)} MB` : '1.0 MB',
+            originName: d.shipment?.originName || '',
+            destName: d.shipment?.destName || '',
+            cargoWeight: d.shipment?.cargoWeight ?? null,
+            importerName: d.shipment?.importer?.companyProfile?.companyNameAr || d.shipment?.importer?.fullName || '',
+            providerName: d.shipment?.provider?.companyProfile?.companyNameAr || d.shipment?.provider?.fullName || '',
+            uploadedBy: d.user?.companyProfile?.companyNameAr || d.user?.fullName || '',
+            date: d.docDate || (d.createdAt ? d.createdAt.split('T')[0] : new Date().toISOString().split('T')[0]),
+            size: d.fileSize ? `${(d.fileSize / (1024 * 1024)).toFixed(1)} MB` : '—',
             status: isApproved ? 'مُعتمد' : isReview ? 'قيد المراجعة' : 'تتطلب تعديل',
             statusType: isApproved ? 'approved' : isReview ? 'review' : 'edit',
             statusBg: isApproved ? '#E6F9F0' : isReview ? '#FFF3EA' : '#FEECEC',
@@ -75,6 +84,7 @@ export default function ImporterDocumentsPage() {
   const [newDocType, setNewDocType] = useState('BILL_OF_LADING')
   const [newDocRef, setNewDocRef] = useState('')
   const [newDocDate, setNewDocDate] = useState(() => new Date().toISOString().split('T')[0])
+  const [newDocNotes, setNewDocNotes] = useState('')
   const [uploadedFileName, setUploadedFileName] = useState('')
   const [uploadedFileSize, setUploadedFileSize] = useState('')
   const [toastMessage, setToastMessage] = useState(null)
@@ -115,14 +125,18 @@ export default function ImporterDocumentsPage() {
 
   const handleFileSelect = (e) => {
     const file = e.target.files?.[0]
-    if (file) {
-      setSelectedFile(file)
-      const sizeStr = (file.size / (1024 * 1024)).toFixed(1) + ' MB'
-      setUploadedFileName(file.name)
-      setUploadedFileSize(sizeStr)
-      if (!newDocName) {
-        setNewDocName(file.name.replace(/\.[^/.]+$/, ''))
-      }
+    if (!file) return
+    if (file.size > 10 * 1024 * 1024) {
+      setToastMessage('الحد الأقصى لحجم الملف المسموح به هو 10 ميجابايت')
+      setTimeout(() => setToastMessage(null), 4500)
+      return
+    }
+    setSelectedFile(file)
+    const sizeStr = (file.size / (1024 * 1024)).toFixed(1) + ' MB'
+    setUploadedFileName(file.name)
+    setUploadedFileSize(sizeStr)
+    if (!newDocName) {
+      setNewDocName(file.name.replace(/\.[^/.]+$/, ''))
     }
   }
 
@@ -144,17 +158,28 @@ export default function ImporterDocumentsPage() {
   const handleUploadSubmit = async (e) => {
     e.preventDefault()
     if (!newDocName || uploading) return
+    if (!selectedFile) {
+      setToastMessage('يرجى إرفاق ملف المستند أولاً (PDF أو صورة بحد أقصى 10 ميجابايت)')
+      setTimeout(() => setToastMessage(null), 4000)
+      return
+    }
     setUploading(true)
     try {
       const payload = new FormData()
-      if (selectedFile) {
-        payload.append('file', selectedFile)
-      } else {
-        payload.append('fileName', newDocName)
-      }
+      payload.append('file', selectedFile)
+      payload.append('fileName', newDocName.trim())
       payload.append('docType', newDocType || 'BILL_OF_LADING')
       if (newDocShipment) {
         payload.append('shipmentId', newDocShipment)
+      }
+      if (newDocRef.trim()) {
+        payload.append('refNo', newDocRef.trim())
+      }
+      if (newDocDate) {
+        payload.append('docDate', newDocDate)
+      }
+      if (newDocNotes.trim()) {
+        payload.append('notes', newDocNotes.trim())
       }
 
       const res = await api.postFormData('/documents/upload', payload)
@@ -168,9 +193,18 @@ export default function ImporterDocumentsPage() {
         iconColor: 'text-[#0284C7]',
         iconBg: 'bg-[#EBF5FE] border-[#0284C7]/30',
         typeBadge: translateDocType(savedDoc?.docType || newDocType),
-        shipment: matchedShipment?.trackingNumber || newDocShipment || 'عام',
-        date: savedDoc?.createdAt ? savedDoc.createdAt.split('T')[0] : newDocDate,
-        size: uploadedFileSize || '1.0 MB',
+        refNo: savedDoc?.refNo || newDocRef.trim() || '',
+        docDate: savedDoc?.docDate || newDocDate,
+        notes: savedDoc?.notes || newDocNotes.trim(),
+        shipment: savedDoc?.shipment?.trackingNumber || matchedShipment?.trackingNumber || newDocShipment || 'عام',
+        originName: savedDoc?.shipment?.originName || matchedShipment?.originName || '',
+        destName: savedDoc?.shipment?.destName || matchedShipment?.destName || '',
+        cargoWeight: savedDoc?.shipment?.cargoWeight ?? matchedShipment?.cargoWeight ?? null,
+        importerName: savedDoc?.shipment?.importer?.companyProfile?.companyNameAr || savedDoc?.shipment?.importer?.fullName || '',
+        providerName: savedDoc?.shipment?.provider?.companyProfile?.companyNameAr || savedDoc?.shipment?.provider?.fullName || '',
+        uploadedBy: savedDoc?.user?.companyProfile?.companyNameAr || savedDoc?.user?.fullName || '',
+        date: savedDoc?.docDate || (savedDoc?.createdAt ? savedDoc.createdAt.split('T')[0] : newDocDate),
+        size: uploadedFileSize || '—',
         status: 'قيد المراجعة',
         statusType: 'review',
         statusBg: '#FFF3EA',
@@ -185,12 +219,13 @@ export default function ImporterDocumentsPage() {
       setNewDocName('')
       setNewDocShipment('')
       setNewDocRef('')
+      setNewDocNotes('')
       setUploadedFileName('')
       setUploadedFileSize('')
       setToastMessage(`تم حفظ مستند "${newDoc.name}" في قاعدة البيانات بنجاح وهو الآن قيد التدقيق الجمركي!`)
       setTimeout(() => setToastMessage(null), 4000)
     } catch (err) {
-      setToastMessage(err?.message || 'تعذر رفع المستند حالياً، يرجى التأكد من البيانات والمحاولة مرة أخرى.')
+      setToastMessage(err?.data?.message || err?.message || 'تعذر رفع المستند حالياً، يرجى التأكد من البيانات والمحاولة مرة أخرى.')
       setTimeout(() => setToastMessage(null), 4500)
     } finally {
       setUploading(false)
@@ -248,7 +283,11 @@ export default function ImporterDocumentsPage() {
               className="w-10 h-10 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200/60 flex items-center justify-center text-gray-500 relative transition-colors cursor-pointer"
             >
               <Bell className="w-4 h-4" />
-              <span className="w-2 h-2 rounded-full bg-[#FB8731] absolute top-2.5 right-2.5 ring-2 ring-white"></span>
+              {unreadCount > 0 && (
+                <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#FB8731] text-white text-[9px] font-black flex items-center justify-center absolute -top-1 -right-1 ring-2 ring-white font-mono">
+                  {unreadCount}
+                </span>
+              )}
             </button>
           </div>
         </header>
@@ -533,6 +572,9 @@ export default function ImporterDocumentsPage() {
       {/* Modal: رفع مستند جديد */}
       {showUploadModal && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="رفع مستند شحن جديد"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#011222]/60 backdrop-blur-xs p-4 overflow-y-auto animate-fade-in font-almarai"
           dir="rtl"
           onClick={() => setShowUploadModal(false)}
@@ -545,6 +587,7 @@ export default function ImporterDocumentsPage() {
             <div className="flex items-center justify-between pb-4 border-b border-gray-100">
               <button
                 type="button"
+                aria-label="إغلاق النافذة"
                 onClick={() => setShowUploadModal(false)}
                 className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center transition-colors cursor-pointer"
               >
@@ -668,11 +711,22 @@ export default function ImporterDocumentsPage() {
                         اسحب وأفلت الملف هنا أو انقر للاختيار من جهازك
                       </span>
                       <span className="text-[10px] text-[#64748B] block mt-1 font-sans">
-                        الملفات المدعومة: PDF, JPG, PNG (الحد الأقصى 15 ميجابايت)
+                        الملفات المدعومة: PDF, JPG, PNG (الحد الأقصى 10 ميجابايت)
                       </span>
                     </div>
                   )}
                 </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-[#011222]">ملاحظات وتفاصيل إضافية</label>
+                <textarea
+                  rows="2"
+                  placeholder="أي ملاحظات جمركية أو شروط خاصة بالمستند..."
+                  value={newDocNotes}
+                  onChange={(e) => setNewDocNotes(e.target.value)}
+                  className="w-full px-4 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-xs font-medium text-right focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
+                ></textarea>
               </div>
 
               <div className="flex items-center gap-3 pt-3 border-t border-gray-100">

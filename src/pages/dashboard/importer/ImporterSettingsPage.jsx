@@ -9,7 +9,6 @@ import { getRealClientSessionInfo } from '../../../utils/deviceDetector'
 import { getInitials } from '../../../utils/formatters'
 import {
   Settings as SettingsIcon,
-  Search,
   Bell,
   Building2,
   MapPin,
@@ -443,17 +442,8 @@ export default function ImporterSettingsPage() {
             </div>
           </div>
 
-          {/* Left: Search input & Notifications bell */}
+          {/* Left: Notifications bell */}
           <div className="flex items-center gap-3">
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="...ابحث"
-                className="w-56 bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs text-right pr-9 focus:outline-none focus:border-[#FB8731]"
-              />
-              <Search className="w-4 h-4 text-gray-400 absolute right-3 top-2.5" />
-            </div>
-
             <button
               onClick={openNotifications}
               title="الإشعارات"

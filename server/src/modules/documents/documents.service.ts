@@ -10,6 +10,9 @@ export class DocumentsService {
     fileUrl: string
     fileSize?: number
     status?: string
+    refNo?: string
+    docDate?: string
+    notes?: string
   }) {
     let resolvedShipmentId: string | null = null
     if (params.shipmentId) {
@@ -44,6 +47,28 @@ export class DocumentsService {
         fileUrl: params.fileUrl,
         fileSize: params.fileSize,
         status: params.status || 'PENDING_REVIEW',
+        refNo: params.refNo ? params.refNo.trim().slice(0, 120) : null,
+        docDate: params.docDate ? params.docDate.trim().slice(0, 40) : null,
+        notes: params.notes ? params.notes.trim().slice(0, 1000) : null,
+      },
+      include: {
+        shipment: {
+          select: {
+            id: true,
+            trackingNumber: true,
+            originName: true,
+            destName: true,
+            cargoWeight: true,
+            importer: { select: { fullName: true, companyProfile: { select: { companyNameAr: true } } } },
+            provider: { select: { fullName: true, companyProfile: { select: { companyNameAr: true } } } },
+          },
+        },
+        user: {
+          select: {
+            fullName: true,
+            companyProfile: { select: { companyNameAr: true } },
+          },
+        },
       },
     })
   }
@@ -62,6 +87,17 @@ export class DocumentsService {
           select: {
             id: true,
             trackingNumber: true,
+            originName: true,
+            destName: true,
+            cargoWeight: true,
+            importer: { select: { fullName: true, companyProfile: { select: { companyNameAr: true } } } },
+            provider: { select: { fullName: true, companyProfile: { select: { companyNameAr: true } } } },
+          },
+        },
+        user: {
+          select: {
+            fullName: true,
+            companyProfile: { select: { companyNameAr: true } },
           },
         },
       },

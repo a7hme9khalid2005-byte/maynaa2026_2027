@@ -7,7 +7,7 @@ import { AuthRequest } from '../../middlewares/auth.middleware.js'
 export class DocumentsController {
   static async uploadDocument(req: AuthRequest, res: Response) {
     try {
-      const { shipmentId, docType, status } = req.body
+      const { shipmentId, docType, status, fileName: rawTitle, refNo, docDate, notes } = req.body
       if (!req.user) return sendError(res, 'يجب تسجيل الدخول', 401)
 
       if (!req.file) {
@@ -15,7 +15,10 @@ export class DocumentsController {
       }
 
       const fileUrl = `/api/v1/uploads/${req.file.filename}`
-      const fileName = req.file.originalname
+      const fileName =
+        typeof rawTitle === 'string' && rawTitle.trim().length > 0
+          ? rawTitle.trim().slice(0, 180)
+          : req.file.originalname
       const fileSize = req.file.size
 
       const safeStatus = isAdminRole(req.user.role) && status ? String(status) : 'PENDING_REVIEW'
@@ -28,6 +31,9 @@ export class DocumentsController {
         fileUrl,
         fileSize,
         status: safeStatus,
+        refNo: typeof refNo === 'string' ? refNo : undefined,
+        docDate: typeof docDate === 'string' ? docDate : undefined,
+        notes: typeof notes === 'string' ? notes : undefined,
       })
 
       return sendSuccess(res, doc, 'تم حفظ المستند بنجاح', 201)

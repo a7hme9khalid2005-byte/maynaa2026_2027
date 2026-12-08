@@ -6,9 +6,12 @@ export default function DashboardHeader({
   subtitle,
   icon,
   searchPlaceholder = 'ابحث...',
+  searchValue = '',
+  onSearch,
   children,
 }) {
   const { openNotifications, unreadCount } = useNotifications()
+  const hasSearch = typeof onSearch === 'function'
   return (
     <header className="bg-white border-b border-[#E2E8F0] pr-14 pl-4 sm:pr-14 lg:px-8 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-0 z-20 shadow-xs">
       {/* Title & Subtitle */}
@@ -29,15 +32,19 @@ export default function DashboardHeader({
         {/* Custom Actions if provided */}
         {children}
 
-        {/* Search Input matching XD Rectangle 77 */}
-        <div className="relative flex-1 md:flex-initial">
-          <input
-            type="text"
-            placeholder={searchPlaceholder}
-            className="w-full md:w-56 lg:w-64 pl-4 pr-10 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-sm text-[#011222] placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#FB8731] focus:border-transparent transition-all text-right shadow-xs"
-          />
-          <Search className="w-4 h-4 text-[#94A3B8] absolute right-3.5 top-1/2 -translate-y-1/2" />
-        </div>
+        {/* Controlled Search Input when page supports search */}
+        {hasSearch && (
+          <div className="relative flex-1 md:flex-initial">
+            <input
+              type="text"
+              value={searchValue}
+              onChange={(e) => onSearch(e.target.value)}
+              placeholder={searchPlaceholder}
+              className="w-full md:w-56 lg:w-64 pl-4 pr-10 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-sm text-[#011222] placeholder-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#FB8731] focus:border-transparent transition-all text-right shadow-xs"
+            />
+            <Search className="w-4 h-4 text-[#94A3B8] absolute right-3.5 top-1/2 -translate-y-1/2" />
+          </div>
+        )}
 
         {/* Notification Bell matching XD bell (1) */}
         <button

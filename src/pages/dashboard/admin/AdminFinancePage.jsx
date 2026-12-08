@@ -746,23 +746,23 @@ export default function AdminFinancePage() {
             <div className="lg:col-span-4 bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col justify-between">
               <h3 className="text-xs font-black text-[#011222] mb-3 text-right">ملخص العمولات</h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+              <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-3.5 items-center">
                 {/* Wallet illustration & Balance box on the left */}
-                <div className="bg-slate-50/70 rounded-2xl p-4 border border-gray-100 flex flex-col items-center justify-center text-center">
-                  <div className="w-12 h-12 rounded-2xl bg-[#011222] flex items-center justify-center text-[#FB8731] mb-2 shadow-sm">
-                    <Wallet className="w-6 h-6" />
+                <div className="bg-slate-50/70 rounded-2xl p-3.5 border border-gray-100 flex flex-col items-center justify-center text-center">
+                  <div className="w-11 h-11 rounded-2xl bg-[#011222] flex items-center justify-center text-[#FB8731] mb-2 shadow-sm">
+                    <Wallet className="w-5 h-5" />
                   </div>
-                  <span className="text-[11px] font-semibold text-gray-500 mb-0.5">الرصيد المستحق حالياً</span>
-                  <span className="text-xl font-black text-[#0284C7] font-mono">${totalCommissions.toLocaleString()}</span>
+                  <span className="text-[10px] font-semibold text-gray-500 mb-0.5 leading-snug">الرصيد المستحق حالياً</span>
+                  <span className="text-lg font-black text-[#0284C7] font-mono" dir="ltr">${totalCommissions.toLocaleString()}</span>
                 </div>
 
                 {/* Commission Breakdown list on the right */}
-                <div className="space-y-3 text-xs">
+                <div className="space-y-3 text-xs min-w-0">
                   {/* Total */}
                   <div className="flex items-center justify-between gap-3 pb-1.5 border-b border-gray-100">
                     <span className="font-bold text-[#011222] text-[11px] font-mono shrink-0" dir="ltr">${totalCommissions.toLocaleString()}</span>
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-gray-600 font-semibold text-[11px] truncate">إجمالي العمولات</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-gray-600 font-semibold text-[11px] whitespace-nowrap">إجمالي العمولات</span>
                       <span className="w-2.5 h-2.5 rounded-full bg-[#0284C7] shrink-0"></span>
                     </div>
                   </div>
@@ -770,8 +770,8 @@ export default function AdminFinancePage() {
                   {/* Transport Operations */}
                   <div className="flex items-center justify-between gap-3 pb-1.5 border-b border-gray-100">
                     <span className="font-bold text-[#011222] text-[11px] font-mono shrink-0" dir="ltr">${Math.round(totalCommissions * 0.85).toLocaleString()}</span>
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-gray-600 font-semibold text-[11px] truncate">عمولات عملية النقل</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-gray-600 font-semibold text-[11px] whitespace-nowrap">عمولات عملية النقل</span>
                       <span className="w-2.5 h-2.5 rounded-full bg-[#009F65] shrink-0"></span>
                     </div>
                   </div>
@@ -779,8 +779,8 @@ export default function AdminFinancePage() {
                   {/* Management */}
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-bold text-[#011222] text-[11px] font-mono shrink-0" dir="ltr">${Math.round(totalCommissions * 0.15).toLocaleString()}</span>
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-gray-600 font-semibold text-[11px] truncate">عمولات الإدارة</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-gray-600 font-semibold text-[11px] whitespace-nowrap">عمولات الإدارة</span>
                       <span className="w-2.5 h-2.5 rounded-full bg-[#FB8731] shrink-0"></span>
                     </div>
                   </div>
@@ -911,7 +911,7 @@ export default function AdminFinancePage() {
                     <h3 className="text-xs font-black text-[#011222]">التحويلات البنكية الخارجية</h3>
                   </div>
 
-                  <div className="flex items-center justify-between gap-5 py-2">
+                  <div className="flex flex-col items-center justify-between gap-5 py-1">
                     {/* Donut Gauge */}
                     <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
                       <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
@@ -941,13 +941,13 @@ export default function AdminFinancePage() {
                     </div>
 
                     {/* Dynamic Percentage Breakdown */}
-                    <div className="space-y-2.5 text-xs flex-1 min-w-0">
+                    <div className="space-y-2 text-xs w-full">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0" dir="ltr">
                           {approvedPct}%
                         </span>
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[11px] font-bold text-gray-700 truncate">حوالات معتمدة</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-bold text-gray-700 whitespace-nowrap">حوالات معتمدة</span>
                           <span className="w-2 h-2 rounded-full bg-[#009F65] shrink-0"></span>
                         </div>
                       </div>
@@ -956,8 +956,8 @@ export default function AdminFinancePage() {
                         <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0" dir="ltr">
                           {trialCount > 0 ? trialPct : standardPct}%
                         </span>
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[11px] font-bold text-gray-700 truncate">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-bold text-gray-700 whitespace-nowrap">
                             {trialCount > 0 ? 'عمولة تجريبية (0%)' : 'عمولة قياسية (2.5%)'}
                           </span>
                           <span className="w-2 h-2 rounded-full bg-[#0284C7] shrink-0"></span>
@@ -968,8 +968,8 @@ export default function AdminFinancePage() {
                         <span className="text-[11px] font-bold text-gray-700 font-mono shrink-0" dir="ltr">
                           {pendingCount > 0 ? pendingPct : standardPct}%
                         </span>
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[11px] font-bold text-gray-700 truncate">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-bold text-gray-700 whitespace-nowrap">
                             {pendingCount > 0 ? 'معلقة للتدقيق' : 'عمولة قياسية (2.5%)'}
                           </span>
                           <span className="w-2 h-2 rounded-full bg-[#FB8731] shrink-0"></span>

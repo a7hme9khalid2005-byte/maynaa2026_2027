@@ -17,6 +17,7 @@ router.post('/support/public', publicContactLimiter, AdminController.createPubli
 router.get('/kpis', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.getKPIs)
 router.get('/users', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.getUsers)
 router.patch('/users/:id/status', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.updateUserStatus)
+router.patch('/users/:id/permissions', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.updateUserPermissions)
 router.delete('/users/:id', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.deleteUser)
 router.get('/config', authenticate, AdminController.getConfig)
 router.put('/commissions', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.updateCommissions)

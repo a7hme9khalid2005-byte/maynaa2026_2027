@@ -382,21 +382,55 @@ class AdminService {
                 fullName: true,
                 role: true,
                 status: true,
+                permissions: true,
+                rejectionReason: true,
+                rejectedAt: true,
                 avatarUrl: true,
                 trialEndsAt: true,
                 createdAt: true,
                 updatedAt: true,
                 companyProfile: true,
+                documents: {
+                    select: {
+                        id: true,
+                        docType: true,
+                        status: true,
+                        fileUrl: true,
+                        fileName: true,
+                        createdAt: true,
+                    },
+                    orderBy: { createdAt: 'desc' },
+                    take: 20,
+                },
             },
             orderBy: { createdAt: 'desc' },
         });
     }
-    // 5. تعديل حالة المستخدم (ACTIVE, BLOCKED, SUSPENDED)
-    static async updateUserStatus(userId, status) {
+    // 5. تعديل حالة المستخدم (ACTIVE, BLOCKED, SUSPENDED, PENDING_VERIFICATION)
+    static async updateUserStatus(userId, status, options) {
         const validId = (0, prisma_util_js_1.assertValidObjectId)(userId, 'معرّف المستخدم غير صالح');
-        return prisma_js_1.prisma.user.update({
+        const allowedStatuses = ['ACTIVE', 'BLOCKED', 'SUSPENDED', 'PENDING_VERIFICATION'];
+        const normalizedStatus = String(status || '').toUpperCase().trim();
+        if (!allowedStatuses.includes(normalizedStatus)) {
+            const err = new Error('حالة المستخدم المطلوبة غير صالحة');
+            err.status = 400;
+            throw err;
+        }
+        const reasonText = typeof options?.rejectionReason === 'string' ? options.rejectionReason.trim().slice(0, 500) : '';
+        const updateData = { status: normalizedStatus };
+        if (normalizedStatus === 'BLOCKED') {
+            if (reasonText) {
+                updateData.rejectionReason = reasonText;
+            }
+            updateData.rejectedAt = new Date();
+        }
+        else if (normalizedStatus === 'ACTIVE') {
+            updateData.rejectionReason = null;
+            updateData.rejectedAt = null;
+        }
+        const updated = await prisma_js_1.prisma.user.update({
             where: { id: validId },
-            data: { status: status },
+            data: updateData,
             select: {
                 id: true,
                 email: true,
@@ -404,11 +438,64 @@ class AdminService {
                 fullName: true,
                 role: true,
                 status: true,
+                permissions: true,
+                rejectionReason: true,
+                rejectedAt: true,
                 avatarUrl: true,
                 trialEndsAt: true,
                 createdAt: true,
                 updatedAt: true,
                 companyProfile: true,
+                documents: {
+                    select: {
+                        id: true,
+                        docType: true,
+                        status: true,
+                        fileUrl: true,
+                        fileName: true,
+                        createdAt: true,
+                    },
+                    orderBy: { createdAt: 'desc' },
+                    take: 20,
+                },
+            },
+        });
+        if (normalizedStatus === 'BLOCKED' && options?.sendNotification !== false) {
+            try {
+                await prisma_js_1.prisma.notification.create({
+                    data: {
+                        userId: updated.id,
+                        targetRole: updated.role,
+                        title: 'تحديث حالة الحساب',
+                        message: reasonText
+                            ? `تم رفض أو تعليق تفعيل الحساب للسبب التالي: ${reasonText}`
+                            : 'تم رفض طلب تفعيل الحساب من قِبل إدارة المنصة، يرجى مراجعة البيانات والمستندات',
+                        type: 'ALERT',
+                        link: updated.role === 'IMPORTER' ? '/importer/settings' : '/dashboard/settings',
+                    },
+                });
+            }
+            catch { }
+        }
+        return updated;
+    }
+    // 5b. تحديث وحفظ صلاحيات المستخدم في قاعدة البيانات
+    static async updateUserPermissions(userId, permissions) {
+        const validId = (0, prisma_util_js_1.assertValidObjectId)(userId, 'معرّف المستخدم غير صالح');
+        if (!Array.isArray(permissions)) {
+            const err = new Error('صيغة الصلاحيات غير صالحة');
+            err.status = 400;
+            throw err;
+        }
+        const cleanedPermissions = Array.from(new Set(permissions
+            .map((p) => String(p || '').trim())
+            .filter((p) => p.length > 0 && p.length <= 64))).slice(0, 20);
+        return prisma_js_1.prisma.user.update({
+            where: { id: validId },
+            data: { permissions: cleanedPermissions },
+            select: {
+                id: true,
+                permissions: true,
             },
         });
     }

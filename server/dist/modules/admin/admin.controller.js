@@ -122,12 +122,26 @@ class AdminController {
     static async updateUserStatus(req, res) {
         try {
             const { id } = req.params;
-            const { status } = req.body;
-            const updated = await admin_service_js_1.AdminService.updateUserStatus(id, status);
+            const { status, rejectionReason, sendNotification } = req.body;
+            const updated = await admin_service_js_1.AdminService.updateUserStatus(id, status, {
+                rejectionReason,
+                sendNotification,
+            });
             return (0, response_util_js_1.sendSuccess)(res, updated, 'تم تحديث حالة المستخدم بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تحديث نسب العمولات', 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تحديث حالة المستخدم', 400);
+        }
+    }
+    static async updateUserPermissions(req, res) {
+        try {
+            const { id } = req.params;
+            const { permissions } = req.body;
+            const updated = await admin_service_js_1.AdminService.updateUserPermissions(id, permissions);
+            return (0, response_util_js_1.sendSuccess)(res, updated, 'تم حفظ صلاحيات المستخدم بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر حفظ صلاحيات المستخدم', 400);
         }
     }
     static async deleteUser(req, res) {
@@ -137,7 +151,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, null, 'تم حذف المستخدم من قاعدة البيانات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تحديث نسب العمولات', 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر حذف المستخدم', 400);
         }
     }
     static async getSupportTickets(req, res) {

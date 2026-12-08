@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import AdminSidebar from '../../../components/dashboard/AdminSidebar'
 import AdminHeader from '../../../components/dashboard/AdminHeader'
 import api from '../../../services/api'
@@ -10,7 +10,6 @@ import {
   Building2,
   ChevronDown,
   Eye,
-  EyeOff,
   Download,
   CheckCircle2,
   Check,
@@ -28,6 +27,130 @@ import {
   UserCheck,
   Copy
 } from 'lucide-react'
+
+const SERVICE_TYPE_LABELS = {
+  SEA_FREIGHT: 'شحن بحري',
+  AIR_FREIGHT: 'شحن جوي',
+  LAND_TRANSPORT: 'نقل بري',
+  CUSTOMS_CLEARANCE: 'تخليص جمركي',
+  FREIGHT_FORWARDER: 'وكيل شحن',
+  CUSTOMS_BROKER: 'مخلص جمركي',
+  SHIPPING_COMPANY: 'شركة شحن'
+}
+
+function resolveProviderType(u) {
+  const role = String(u?.role || '').toUpperCase()
+  const rawServices = u?.companyProfile?.offeredServices
+  let parsedServices = []
+  if (Array.isArray(rawServices)) {
+    parsedServices = rawServices
+  } else if (typeof rawServices === 'string' && rawServices.trim()) {
+    try {
+      const json = JSON.parse(rawServices)
+      if (Array.isArray(json)) parsedServices = json
+    } catch {
+      parsedServices = rawServices.split(',').map((s) => s.trim()).filter(Boolean)
+    }
+  }
+  const translatedServices = parsedServices
+    .map((s) => SERVICE_TYPE_LABELS[String(s).toUpperCase()] || s)
+    .filter(Boolean)
+
+  if (role === 'PROVIDER') {
+    if (translatedServices.length > 0) return translatedServices.join(' • ')
+    return u?.companyProfile?.businessSector || 'مزود خدمات لوجستية'
+  }
+  if (role === 'IMPORTER') {
+    return u?.companyProfile?.businessSector || 'مستورد بضائع'
+  }
+  if (role === 'DRIVER') return 'سائق نقل أسطول'
+  return 'إدارة المنصة'
+}
+
+function getKycStatusMeta(status) {
+  if (status === 'مقبول') {
+    return {
+      textColor: '#009F65',
+      badgeClass: 'text-[#009F65]',
+      cardClass: 'bg-white border-emerald-200/80 hover:border-emerald-300',
+      Icon: CheckCircle2
+    }
+  }
+  if (status === 'مرفوض' || status === 'يتطلب تعديل') {
+    return {
+      textColor: '#DC2626',
+      badgeClass: 'text-[#DC2626]',
+      cardClass: 'bg-red-50/40 border-red-200/80 hover:border-red-300',
+      Icon: AlertTriangle
+    }
+  }
+  return {
+    textColor: '#D97706',
+    badgeClass: 'text-[#D97706]',
+    cardClass: 'bg-amber-50/50 border-amber-200/90 hover:border-amber-300',
+    Icon: Clock
+  }
+}
+
+function mapDocStatusLabel(docStatus, fallbackApproved) {
+  const s = String(docStatus || '').toUpperCase()
+  if (s === 'APPROVED') return 'مقبول'
+  if (s === 'REJECTED' || s === 'NEEDS_UPDATE') return 'يتطلب تعديل'
+  if (s === 'PENDING_REVIEW' || s === 'UNDER_REVIEW') return 'قيد التدقيق'
+  return fallbackApproved ? 'مقبول' : 'قيد التدقيق'
+}
+
+function buildKycDocuments(u) {
+  const rawDocs = Array.isArray(u?.documents) ? u.documents : []
+  const matchDoc = (patterns) =>
+    rawDocs.find((d) => {
+      const hay = `${d.docType || ''} ${d.fileName || ''}`.toUpperCase()
+      return patterns.some((p) => hay.includes(p))
+    }) || null
+
+  const crDoc = matchDoc(['COMMERCIAL_REGISTER', 'CR_', 'السجل'])
+  const vatDoc = matchDoc(['VAT', 'TAX', 'الضريب', 'الزكاة'])
+  const licenseDoc = matchDoc(['LICENSE', 'TRANSPORT', 'CUSTOMS', 'ترخيص', 'هيئة'])
+
+  const slots = [
+    {
+      name: 'السجل التجاري',
+      matched: crDoc,
+      fallbackApproved: Boolean(u?.companyProfile?.crNumber),
+      referenceCode: u?.companyProfile?.crNumber ? `رقم السجل: ${u.companyProfile.crNumber}` : ''
+    },
+    {
+      name: 'الشهادة الضريبية',
+      matched: vatDoc,
+      fallbackApproved: Boolean(u?.companyProfile?.vatNumber || u?.companyProfile?.crNumber),
+      referenceCode: u?.companyProfile?.vatNumber ? `الرقم الضريبي: ${u.companyProfile.vatNumber}` : ''
+    },
+    {
+      name: 'ترخيص هيئة النقل والجمارك',
+      matched: licenseDoc,
+      fallbackApproved: Boolean(u?.companyProfile?.isVerified),
+      referenceCode: u?.companyProfile?.isVerified ? 'توثيق إداري معتمد' : 'بانتظار مراجعة الترخيص'
+    }
+  ]
+
+  return slots.map((slot) => {
+    const status = slot.matched
+      ? mapDocStatusLabel(slot.matched.status, slot.fallbackApproved)
+      : slot.fallbackApproved
+        ? 'مقبول'
+        : 'قيد التدقيق'
+    const meta = getKycStatusMeta(status)
+    return {
+      name: slot.name,
+      status,
+      statusColor: meta.textColor,
+      fileUrl: slot.matched?.fileUrl || null,
+      fileName: slot.matched?.fileName || null,
+      uploadedAt: slot.matched?.createdAt || null,
+      referenceCode: slot.referenceCode
+    }
+  })
+}
 
 // Helper function outside component to generate user TXT report
 function generateUserTxt(user) {
@@ -88,6 +211,30 @@ export default function AdminUsersPage() {
   const [filterAccountType, setFilterAccountType] = useState('جميع الحسابات')
   const [filterStatus, setFilterStatus] = useState('جميع الحالات')
   const [actionFeedback, setActionFeedback] = useState('')
+  const [isSavingPermissions, setIsSavingPermissions] = useState(false)
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false)
+  const [previewDocModal, setPreviewDocModal] = useState(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewError, setPreviewError] = useState('')
+  const previewUrlRef = useRef(null)
+
+  const closePreviewDocModal = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current)
+      previewUrlRef.current = null
+    }
+    setPreviewDocModal(null)
+    setPreviewError('')
+    setPreviewLoading(false)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current)
+      }
+    }
+  }, [])
 
   // قراءة المستخدمين المسجلين الفعليين من قاعدة بيانات MongoDB الحية
   useEffect(() => {
@@ -100,10 +247,10 @@ export default function AdminUsersPage() {
             name: u.fullName || u.companyProfile?.companyNameAr || 'مستخدم المنصة',
             email: u.email,
             phone: u.phone || '+966 50 000 0000',
-            passwordPlain: '••••••••',
             company: u.companyProfile?.companyNameAr || (u.role === 'IMPORTER' ? 'مؤسسة استيراد' : u.role === 'PROVIDER' ? 'شركة لوجستية' : 'إدارة ميناء'),
             role: u.role === 'IMPORTER' ? 'مستورد' : u.role === 'PROVIDER' ? 'مزود خدمة' : 'مدير النظام',
             category: u.role === 'IMPORTER' ? 'مستورد' : u.role === 'PROVIDER' ? 'مزود خدمات' : 'إدارة',
+            providerType: resolveProviderType(u),
             accountType: u.companyProfile?.companyNameAr ? 'شركة' : 'مستخدم فردي',
             status: u.status === 'ACTIVE' ? 'مفعل' : u.status === 'BLOCKED' ? 'مرفوض' : u.status === 'SUSPENDED' ? 'معلق مؤقتاً' : 'قيد المراجعة',
             statusBg: u.status === 'ACTIVE' ? '#E6F9F0' : u.status === 'BLOCKED' ? '#FEEAEA' : u.status === 'SUSPENDED' ? '#FFF0E6' : '#FFF4E8',
@@ -111,15 +258,21 @@ export default function AdminUsersPage() {
             avatar: (u.fullName || 'مي').slice(0, 2),
             regDate: new Date(u.createdAt || Date.now()).toLocaleDateString('ar-SA'),
             crNumber: u.companyProfile?.crNumber || 'CR:1010000000',
-            permissions: u.role === 'SUPER_ADMIN' ? ['Super Admin'] : ['Customs Officer'],
-            documents: [
-              { name: 'السجل التجاري', status: 'مقبول', statusColor: '#009F65' },
-              { name: 'الشهادة الضريبية', status: 'مقبول', statusColor: '#009F65' },
-              { name: 'ترخيص هيئة النقل والجمارك', status: u.companyProfile?.isVerified ? 'مقبول' : 'قيد التدقيق', statusColor: u.companyProfile?.isVerified ? '#009F65' : '#EA580C' }
-            ],
+            permissions:
+              Array.isArray(u.permissions) && u.permissions.length > 0
+                ? u.permissions
+                : u.role === 'SUPER_ADMIN'
+                  ? ['Super Admin']
+                  : u.role === 'ADMIN'
+                    ? ['Financial Auditor', 'Support Specialist']
+                    : ['Customs Officer'],
+            rejectionReason: u.rejectionReason || '',
+            documents: buildKycDocuments(u),
             authorizedPerson: u.fullName,
             supervisor: 'أحمد المدير العام',
-            address: u.companyProfile?.companyNameAr ? `${u.companyProfile.companyNameAr} - المملكة العربية السعودية` : 'المملكة العربية السعودية'
+            address:
+              u.companyProfile?.headquarters ||
+              (u.companyProfile?.companyNameAr ? `${u.companyProfile.companyNameAr} - المملكة العربية السعودية` : 'المملكة العربية السعودية')
           }))
           setUsersList(mapped)
           if (mapped.length > 0) {
@@ -142,7 +295,6 @@ export default function AdminUsersPage() {
 
   // Modal 2: View User & Credentials Modal State (عند النقر على أيقونة العين)
   const [viewUserModal, setViewUserModal] = useState(null)
-  const [showPassword, setShowPassword] = useState(false)
   const [copiedKey, setCopiedKey] = useState(null)
 
   // Rejection reasons list matching screenshot
@@ -164,6 +316,7 @@ export default function AdminUsersPage() {
 
   const handleTogglePermission = (perm) => {
     setSelectedUser((prev) => {
+      if (!prev) return prev
       const hasPerm = prev.permissions.includes(perm)
       const nextPerms = hasPerm
         ? prev.permissions.filter((p) => p !== perm)
@@ -172,44 +325,131 @@ export default function AdminUsersPage() {
     })
   }
 
+  // Persist selected user permissions to backend database
+  const handleSavePermissions = async () => {
+    if (!selectedUser?.id || isSavingPermissions) return
+    setIsSavingPermissions(true)
+    try {
+      const res = await api.patch(`/admin/users/${selectedUser.id}/permissions`, {
+        permissions: selectedUser.permissions
+      })
+      const savedPerms = Array.isArray(res?.data?.permissions)
+        ? res.data.permissions
+        : selectedUser.permissions
+      const updated = { ...selectedUser, permissions: savedPerms }
+      setSelectedUser(updated)
+      setUsersList((prev) => prev.map((u) => (u.id === selectedUser.id ? updated : u)))
+      setViewUserModal((prev) => (prev?.id === selectedUser.id ? updated : prev))
+      setActionFeedback(`تم حفظ صلاحيات (${selectedUser.name}) في قاعدة البيانات بنجاح`)
+    } catch (err) {
+      setActionFeedback(err?.data?.message || err?.message || 'تعذر حفظ الصلاحيات في الخادم')
+    } finally {
+      setIsSavingPermissions(false)
+    }
+    setTimeout(() => setActionFeedback(''), 3500)
+  }
+
+  // Inspect real KYC document file or show verification status clearly
+  const handleInspectKycDoc = async (doc, userObj) => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current)
+      previewUrlRef.current = null
+    }
+    setPreviewError('')
+    setPreviewDocModal({
+      ...doc,
+      ownerName: userObj?.name || '',
+      blobUrl: null,
+      mimeType: ''
+    })
+
+    if (!doc?.fileUrl) return
+
+    setPreviewLoading(true)
+    try {
+      const blob = await api.fetchProtectedBlob(doc.fileUrl)
+      const objectUrl = URL.createObjectURL(blob)
+      previewUrlRef.current = objectUrl
+      setPreviewDocModal((prev) =>
+        prev
+          ? {
+              ...prev,
+              blobUrl: objectUrl,
+              mimeType: blob.type || ''
+            }
+          : null
+      )
+    } catch (err) {
+      setPreviewError(err?.data?.message || err?.message || 'تعذر تحميل ملف المستند للمعاينة')
+    } finally {
+      setPreviewLoading(false)
+    }
+  }
+
   // Action status changes (اعتماد وتفعيل / إيقاف مؤقت / رفض)
   const handleUpdateStatus = async (newStatus, bg, color) => {
-    if (!selectedUser?.id) return
-    const dbStatus = (newStatus === 'مفعل' || newStatus === 'نشط') ? 'ACTIVE' : (newStatus === 'مرفوض' || newStatus === 'إيقاف') ? 'BLOCKED' : 'PENDING_VERIFICATION'
+    if (!selectedUser?.id || isUpdatingStatus) return
+    const dbStatus =
+      newStatus === 'مفعل' || newStatus === 'نشط'
+        ? 'ACTIVE'
+        : newStatus === 'مرفوض' || newStatus === 'إيقاف'
+          ? 'BLOCKED'
+          : newStatus === 'معلق مؤقتاً' || newStatus === 'معلق'
+            ? 'SUSPENDED'
+            : 'PENDING_VERIFICATION'
+    setIsUpdatingStatus(true)
     try {
       await api.patch(`/admin/users/${selectedUser.id}/status`, { status: dbStatus })
       const updated = {
         ...selectedUser,
         status: newStatus,
         statusBg: bg,
-        statusColor: color
+        statusColor: color,
+        ...(dbStatus === 'ACTIVE' ? { rejectionReason: '' } : {})
       }
       setSelectedUser(updated)
       setUsersList((prev) => prev.map((u) => (u.id === selectedUser.id ? updated : u)))
+      setViewUserModal((prev) => (prev?.id === selectedUser.id ? updated : prev))
       setActionFeedback(`تم تحديث حالة الحساب إلى: ${newStatus} وحفظها في قاعدة البيانات`)
     } catch (err) {
-      setActionFeedback(err?.message || 'تعذر تحديث حالة الحساب في الخادم، يرجى المحاولة لاحقاً')
+      setActionFeedback(err?.data?.message || err?.message || 'تعذر تحديث حالة الحساب في الخادم، يرجى المحاولة لاحقاً')
+    } finally {
+      setIsUpdatingStatus(false)
     }
     setTimeout(() => setActionFeedback(''), 3500)
   }
 
   // Confirm Rejection from Modal
   const handleConfirmRejection = async () => {
-    if (!selectedUser?.id) return
+    if (!selectedUser?.id || isUpdatingStatus) return
+    const detailsText = rejectDetails.trim()
+    const fullReason = detailsText
+      ? `${selectedRejectReason}: ${detailsText}`
+      : selectedRejectReason
+    setIsUpdatingStatus(true)
     try {
-      await api.patch(`/admin/users/${selectedUser.id}/status`, { status: 'BLOCKED' })
+      await api.patch(`/admin/users/${selectedUser.id}/status`, {
+        status: 'BLOCKED',
+        rejectionReason: fullReason,
+        sendNotification
+      })
       const updated = {
         ...selectedUser,
         status: 'مرفوض',
         statusBg: '#FEEAEA',
-        statusColor: '#DC2626'
+        statusColor: '#DC2626',
+        rejectionReason: fullReason
       }
       setSelectedUser(updated)
       setUsersList((prev) => prev.map((u) => (u.id === selectedUser.id ? updated : u)))
+      setViewUserModal((prev) => (prev?.id === selectedUser.id ? updated : prev))
       setShowRejectModal(false)
+      setRejectDetails('')
       setActionFeedback(`تم رفض طلب تسجيل (${selectedUser.name}) بنجاح${sendNotification ? ' وإرسال إشعار للشركة' : ''}`)
     } catch (err) {
-      setActionFeedback(err?.message || 'تعذر حفظ رفض الحساب في الخادم، يرجى المحاولة لاحقاً')
+      setActionFeedback(err?.data?.message || err?.message || 'تعذر حفظ رفض الحساب في الخادم، يرجى المحاولة لاحقاً')
+    } finally {
+      setIsUpdatingStatus(false)
     }
     setTimeout(() => setActionFeedback(''), 4000)
   }
@@ -335,10 +575,15 @@ export default function AdminUsersPage() {
               <div>
                 <span className="text-xs font-bold text-[#9A3412] block mb-1">الشركات المفعلة</span>
                 <div className="text-2xl sm:text-3xl font-black text-[#011222] font-mono leading-none">
-                  {usersList.filter((u) => u.accountType === 'شركة').length}
+                  {usersList.filter((u) => u.accountType === 'شركة' && u.status === 'مفعل').length}
                 </div>
                 <span className="text-xs font-bold text-[#009F65] font-mono block mt-2">
-                  {Math.round((usersList.filter((u) => u.accountType === 'شركة').length / (usersList.length || 1)) * 100)}%
+                  {Math.round(
+                    (usersList.filter((u) => u.accountType === 'شركة' && u.status === 'مفعل').length /
+                      (usersList.length || 1)) *
+                      100
+                  )}
+                  %
                 </span>
               </div>
               <div className="w-12 h-12 rounded-2xl bg-white/90 border border-[#FED7AA] text-[#FB8731] flex items-center justify-center shrink-0 shadow-xs">
@@ -397,22 +642,29 @@ export default function AdminUsersPage() {
                   </div>
 
                   <div className="grid grid-cols-3 gap-2 text-center">
-                    {selectedUser.documents.map((doc, idx) => (
-                      <div
-                        key={idx}
-                        className="p-2.5 rounded-2xl bg-white border border-gray-200/80 shadow-2xs flex flex-col justify-between"
-                      >
-                        <span className="text-[10px] font-bold text-gray-700 block line-clamp-2 h-7 leading-snug">
-                          {doc.name}
-                        </span>
-                        <div className="mt-2 flex items-center justify-center gap-1">
-                          <CheckCircle2 className="w-3 h-3 text-[#009F65]" />
-                          <span className="text-[10px] font-bold text-[#009F65]">
-                            {doc.status}
+                    {selectedUser.documents.map((doc, idx) => {
+                      const meta = getKycStatusMeta(doc.status)
+                      const StatusIcon = meta.Icon
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => handleInspectKycDoc(doc, selectedUser)}
+                          className={`p-2.5 rounded-2xl border shadow-2xs flex flex-col justify-between transition-all cursor-pointer text-center hover:shadow-sm ${meta.cardClass}`}
+                          title={doc.fileUrl ? 'انقر لمعاينة المستند المرفوع' : 'انقر لعرض حالة التوثيق'}
+                        >
+                          <span className="text-[10px] font-bold text-gray-700 block line-clamp-2 h-7 leading-snug">
+                            {doc.name}
                           </span>
-                        </div>
-                      </div>
-                    ))}
+                          <div className="mt-2 flex items-center justify-center gap-1">
+                            <StatusIcon className="w-3 h-3 shrink-0" style={{ color: meta.textColor }} />
+                            <span className="text-[10px] font-bold" style={{ color: meta.textColor }}>
+                              {doc.status}
+                            </span>
+                          </div>
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
 
@@ -465,6 +717,15 @@ export default function AdminUsersPage() {
                           )
                         })}
                       </div>
+                      <button
+                        type="button"
+                        onClick={handleSavePermissions}
+                        disabled={isSavingPermissions}
+                        className="mt-2.5 w-full py-1.5 px-3 rounded-xl bg-[#011222] hover:bg-[#0a2540] text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#FB8731]" />
+                        <span>{isSavingPermissions ? 'جاري حفظ الصلاحيات...' : 'حفظ الصلاحيات'}</span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -761,35 +1022,17 @@ export default function AdminUsersPage() {
                     </div>
                   </div>
 
-                  {/* Password */}
+                  {/* Password Security Status */}
                   <div className="bg-white/5 border border-white/10 rounded-xl p-3">
                     <div className="flex items-center justify-between text-[11px] text-gray-300 mb-1">
                       <span className="flex items-center gap-1.5 font-bold">
                         <Lock className="w-3.5 h-3.5 text-[#FB8731]" />
-                        كلمة المرور
+                        حالة كلمة المرور
                       </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="text-[10px] text-gray-300 hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
-                          title={showPassword ? 'إخفاء' : 'إظهار'}
-                        >
-                          {showPassword ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(viewUserModal.password, 'password')}
-                          className="text-[10px] font-mono font-bold text-[#FB8731] hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
-                          title="نسخ كلمة المرور"
-                        >
-                          {copiedKey === 'password' ? <Check className="w-3 h-3 text-[#009F65]" /> : <Copy className="w-3 h-3" />}
-                          <span>{copiedKey === 'password' ? 'تم النسخ!' : 'نسخ'}</span>
-                        </button>
-                      </div>
+                      <span className="text-[10px] font-bold text-emerald-400">مشفرة بالكامل</span>
                     </div>
-                    <div className="font-mono text-xs font-black text-white select-all text-left" dir="ltr">
-                      {showPassword ? viewUserModal.password : '••••••••••••••••'}
+                    <div className="text-xs font-bold text-gray-200 leading-relaxed">
+                      محمية بتشفير أحادي الاتجاه (غير قابلة للعرض أو النسخ)
                     </div>
                   </div>
                 </div>
@@ -850,18 +1093,41 @@ export default function AdminUsersPage() {
                   <span className="font-bold">العنوان المعتمد:</span>
                   <span className="font-medium">{viewUserModal.address}</span>
                 </div>
+
+                {viewUserModal.rejectionReason && (
+                  <div className="pt-2 border-t border-gray-200/60 flex items-center gap-1.5 text-xs text-red-600">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <span className="font-bold">سبب الرفض المسجل:</span>
+                    <span className="font-medium">{viewUserModal.rejectionReason}</span>
+                  </div>
+                )}
               </div>
 
               {/* 3. KYC DOCUMENTS STATUS */}
               <div className="mb-6">
                 <span className="text-xs font-black text-[#011222] block mb-2">مستندات التحقق المعتمدة (KYC)</span>
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  {viewUserModal.documents.map((doc, idx) => (
-                    <div key={idx} className="p-2.5 rounded-xl bg-white border border-gray-200/80 shadow-2xs">
-                      <span className="text-[10px] font-bold text-gray-700 block line-clamp-1">{doc.name}</span>
-                      <span className="text-[10px] font-bold text-[#009F65] block mt-1">✓ {doc.status}</span>
-                    </div>
-                  ))}
+                  {viewUserModal.documents.map((doc, idx) => {
+                    const meta = getKycStatusMeta(doc.status)
+                    const StatusIcon = meta.Icon
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleInspectKycDoc(doc, viewUserModal)}
+                        className={`p-2.5 rounded-xl border shadow-2xs transition-all cursor-pointer text-center hover:shadow-sm ${meta.cardClass}`}
+                      >
+                        <span className="text-[10px] font-bold text-gray-700 block line-clamp-1">{doc.name}</span>
+                        <span
+                          className="text-[10px] font-bold inline-flex items-center justify-center gap-1 mt-1"
+                          style={{ color: meta.textColor }}
+                        >
+                          <StatusIcon className="w-3 h-3 shrink-0" />
+                          <span>{doc.status}</span>
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
 
@@ -1049,6 +1315,87 @@ export default function AdminUsersPage() {
                   <span>إلغاء</span>
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* 5. MODAL: KYC DOCUMENT PREVIEW */}
+        {previewDocModal && (
+          <div
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fade-in"
+            onClick={closePreviewDocModal}
+          >
+            <div
+              className="bg-white rounded-[24px] border border-gray-200 shadow-2xl w-full max-w-xl p-6 text-right font-almarai relative"
+              dir="rtl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={closePreviewDocModal}
+                className="absolute top-5 left-5 text-gray-400 hover:text-[#011222] p-1 rounded-lg cursor-pointer"
+                title="إغلاق"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="flex items-center gap-2 mb-4">
+                <FileText className="w-5 h-5 text-[#FB8731]" />
+                <div>
+                  <h3 className="text-base font-black text-[#011222]">{previewDocModal.name}</h3>
+                  <p className="text-[11px] text-gray-500 font-bold">
+                    {previewDocModal.ownerName} • الحالة: <span style={{ color: previewDocModal.statusColor }}>{previewDocModal.status}</span>
+                  </p>
+                </div>
+              </div>
+
+              {previewLoading ? (
+                <div className="py-12 text-center text-xs font-bold text-gray-500">
+                  جاري تحميل معاينة المستند...
+                </div>
+              ) : previewError ? (
+                <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+                  {previewError}
+                </div>
+              ) : previewDocModal.blobUrl ? (
+                <div className="space-y-3">
+                  {previewDocModal.mimeType?.startsWith('image/') ? (
+                    <img
+                      src={previewDocModal.blobUrl}
+                      alt={previewDocModal.fileName || previewDocModal.name}
+                      className="max-h-[60vh] w-full object-contain rounded-xl border border-gray-200 bg-gray-50"
+                    />
+                  ) : (
+                    <iframe
+                      src={previewDocModal.blobUrl}
+                      title={previewDocModal.fileName || previewDocModal.name}
+                      className="w-full h-[55vh] rounded-xl border border-gray-200 bg-gray-50"
+                    />
+                  )}
+                  <div className="flex items-center justify-between text-xs text-gray-600 pt-1">
+                    <span className="font-mono truncate max-w-[70%]">{previewDocModal.fileName}</span>
+                    <a
+                      href={previewDocModal.blobUrl}
+                      download={previewDocModal.fileName || `${previewDocModal.name}.pdf`}
+                      className="px-3.5 py-1.5 rounded-xl bg-[#011222] text-white font-bold inline-flex items-center gap-1.5 hover:bg-[#0a2540]"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#FB8731]" />
+                      <span>تنزيل</span>
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-5 rounded-2xl bg-[#F8FAFC] border border-gray-200 text-center space-y-2">
+                  <Clock className="w-8 h-8 text-[#D97706] mx-auto" />
+                  <p className="text-xs font-black text-[#011222]">
+                    حالة المستند الحالية: {previewDocModal.status}
+                  </p>
+                  <p className="text-xs text-gray-500 font-medium leading-relaxed">
+                    لم يقم المستخدم برفع ملف مرفق لهذا المستند بعد.
+                    {previewDocModal.referenceCode ? ` (${previewDocModal.referenceCode})` : ''}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         )}

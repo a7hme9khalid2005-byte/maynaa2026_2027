@@ -18,6 +18,7 @@ router.post('/support/public', publicContactLimiter, admin_controller_js_1.Admin
 router.get('/kpis', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.getKPIs);
 router.get('/users', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.getUsers);
 router.patch('/users/:id/status', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.updateUserStatus);
+router.patch('/users/:id/permissions', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.updateUserPermissions);
 router.delete('/users/:id', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.deleteUser);
 router.get('/config', auth_middleware_js_1.authenticate, admin_controller_js_1.AdminController.getConfig);
 router.put('/commissions', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.updateCommissions);

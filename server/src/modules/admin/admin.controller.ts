@@ -133,11 +133,25 @@ export class AdminController {
   static async updateUserStatus(req: Request, res: Response) {
     try {
       const { id } = req.params
-      const { status } = req.body
-      const updated = await AdminService.updateUserStatus(id, status)
+      const { status, rejectionReason, sendNotification } = req.body
+      const updated = await AdminService.updateUserStatus(id, status, {
+        rejectionReason,
+        sendNotification,
+      })
       return sendSuccess(res, updated, 'تم تحديث حالة المستخدم بنجاح')
     } catch (err: any) {
-      return handleControllerError(res, err, 'تعذر تحديث نسب العمولات', 400)
+      return handleControllerError(res, err, 'تعذر تحديث حالة المستخدم', 400)
+    }
+  }
+
+  static async updateUserPermissions(req: Request, res: Response) {
+    try {
+      const { id } = req.params
+      const { permissions } = req.body
+      const updated = await AdminService.updateUserPermissions(id, permissions)
+      return sendSuccess(res, updated, 'تم حفظ صلاحيات المستخدم بنجاح')
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر حفظ صلاحيات المستخدم', 400)
     }
   }
 
@@ -147,7 +161,7 @@ export class AdminController {
       await AdminService.deleteUser(id)
       return sendSuccess(res, null, 'تم حذف المستخدم من قاعدة البيانات بنجاح')
     } catch (err: any) {
-      return handleControllerError(res, err, 'تعذر تحديث نسب العمولات', 400)
+      return handleControllerError(res, err, 'تعذر حذف المستخدم', 400)
     }
   }
 

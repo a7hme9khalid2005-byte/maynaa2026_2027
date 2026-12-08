@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import Sidebar from '../../../components/dashboard/Sidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
@@ -16,7 +16,9 @@ import {
   Activity,
   Bell,
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  AlertCircle,
+  RefreshCw
 } from 'lucide-react'
 
 export default function Dashboard() {
@@ -29,21 +31,24 @@ export default function Dashboard() {
   const [paidShipmentsThisMonth, setPaidShipmentsThisMonth] = useState(0)
   const [totalPaidRevenue, setTotalPaidRevenue] = useState(0)
   const [quoteStats, setQuoteStats] = useState({ submitted: 0, accepted: 0, rejected: 0 })
+  const [revenueError, setRevenueError] = useState(null)
+  const [quotesError, setQuotesError] = useState(null)
 
-  useEffect(() => {
+  const loadDashboardData = useCallback((isActive = () => true) => {
     // 1. قراءة بيانات مزود الخدمة من قاعدة البيانات
     authService.getProfile()
       .then((res) => {
-        if (res?.data) {
-          setDbUser(res.data)
-          if (setUser) setUser(res.data)
-        }
+        if (!isActive() || !res?.data) return
+        setDbUser(res.data)
+        if (setUser) setUser(res.data)
       })
       .catch(() => {})
 
     // 2. قراءة شحنات المزود وإيراداته الشهرية من قاعدة البيانات
     api.get('/shipments')
       .then((res) => {
+        if (!isActive()) return
+        setRevenueError(null)
         if (Array.isArray(res?.data)) {
           const shipments = res.data
           setLiveShipmentsCount(
@@ -65,8 +70,8 @@ export default function Dashboard() {
             const amount = Number(inv.providerPayoutNet ?? inv.totalAmount ?? 0)
             if (!Number.isFinite(amount)) return
             allPaidSum += amount
-            const dt = new Date(inv.createdAt || s.createdAt)
-            if (dt.getMonth() === curMonth && dt.getFullYear() === curYear) {
+            const dt = new Date(inv.updatedAt || inv.createdAt || s.createdAt)
+            if (!Number.isNaN(dt.getTime()) && dt.getMonth() === curMonth && dt.getFullYear() === curYear) {
               monthSum += amount
               monthCount += 1
             }
@@ -77,11 +82,15 @@ export default function Dashboard() {
           setTotalPaidRevenue(allPaidSum)
         }
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!isActive()) return
+        setRevenueError(err?.message || 'تعذر تحميل بيانات الشحنات والإيرادات حالياً')
+      })
 
     // 3. قراءة عروض الأسعار المتاحة في السوق
     api.get('/rfq/market')
       .then((res) => {
+        if (!isActive()) return
         if (Array.isArray(res?.data)) {
           setLiveRfqCount(res.data.length)
         }
@@ -91,18 +100,41 @@ export default function Dashboard() {
     // 4. قراءة إحصائيات العروض المقدمة من المزود
     api.get('/rfq/provider/my-quotes')
       .then((res) => {
+        if (!isActive()) return
+        setQuotesError(null)
         if (Array.isArray(res?.data)) {
           const quotes = res.data
           const submitted = quotes.length
-          const accepted = quotes.filter((q) => q.isAccepted).length
+          const accepted = quotes.filter((q) => Boolean(q?.isAccepted)).length
           const rejected = quotes.filter(
-            (q) => !q.isAccepted && q.rfq?.status && q.rfq.status !== 'OPEN'
+            (q) => !q?.isAccepted && q?.rfq?.status && q.rfq.status !== 'OPEN'
           ).length
           setQuoteStats({ submitted, accepted, rejected })
         }
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (!isActive()) return
+        setQuotesError(
+          err?.status === 404
+            ? 'خدمة إحصائيات العروض غير متاحة مؤقتاً على الخادم'
+            : err?.message || 'تعذر تحميل إحصائيات العروض حالياً'
+        )
+      })
   }, [setUser])
+
+  useEffect(() => {
+    let mounted = true
+    loadDashboardData(() => mounted)
+    return () => {
+      mounted = false
+    }
+  }, [loadDashboardData])
+
+  const handleRetryStats = () => {
+    setRevenueError(null)
+    setQuotesError(null)
+    loadDashboardData(() => true)
+  }
 
   const currentUser = dbUser || authUser || authService.getCurrentUser()
   const displayName = currentUser?.fullName || currentUser?.name || 'مزود الخدمة'
@@ -223,9 +255,15 @@ export default function Dashboard() {
               </div>
               <div className="text-sm font-bold text-[#475569] mt-1">إيرادات الشهر</div>
               <div className="text-xs font-semibold text-[#94A3B8] mt-0.5">
-                {paidShipmentsThisMonth > 0
-                  ? `من ${paidShipmentsThisMonth} شحنات مؤكدة هذا الشهر`
-                  : 'لا توجد إيرادات مسجلة لهذا الشهر بعد'}
+                {revenueError ? (
+                  <span className="text-red-500">{revenueError}</span>
+                ) : paidShipmentsThisMonth > 0 ? (
+                  `من ${paidShipmentsThisMonth} شحنات مؤكدة هذا الشهر`
+                ) : totalPaidRevenue > 0 ? (
+                  `إجمالي المؤكد: $${totalPaidRevenue.toLocaleString('en-US', { maximumFractionDigits: 2 })}`
+                ) : (
+                  'لا توجد إيرادات مسجلة لهذا الشهر بعد'
+                )}
               </div>
             </div>
 
@@ -393,6 +431,23 @@ export default function Dashboard() {
                 <Activity className="w-4 h-4" />
               </div>
             </div>
+
+            {quotesError && (
+              <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                <div className="flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
+                  <span>{quotesError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRetryStats}
+                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors cursor-pointer shrink-0"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>إعادة المحاولة</span>
+                </button>
+              </div>
+            )}
 
             <div className="grid grid-cols-3 gap-3.5 my-2">
               <div className="bg-[#E8F4FD] rounded-xl p-3 text-center">

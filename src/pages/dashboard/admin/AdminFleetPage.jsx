@@ -468,8 +468,12 @@ export default function AdminFleetPage() {
                 trucks={fleetList}
                 selectedTruckId={selectedTruck?.id}
                 onSelectTruck={(truckData) => {
+                  if (!truckData?.id) {
+                    setSelectedTruck(null)
+                    return
+                  }
                   const match = fleetList.find((f) => f.id === truckData.id)
-                  if (match) setSelectedTruck(match)
+                  setSelectedTruck(match || null)
                 }}
                 statusFilter={statusFilter}
                 onStatusFilterChange={setStatusFilter}

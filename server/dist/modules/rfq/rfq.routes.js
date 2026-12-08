@@ -18,4 +18,6 @@ router.get('/provider/my-quotes', auth_middleware_js_1.authenticate, (0, role_mi
 router.post('/quote', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN'), rfq_controller_js_1.RFQController.submitQuote);
 // قبول العرض (خاص بالمستورد)
 router.post('/quote/:id/accept', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('IMPORTER', 'SUPER_ADMIN'), rfq_controller_js_1.RFQController.acceptQuote);
+// رفض العرض (خاص بالمستورد)
+router.post('/quote/:id/reject', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('IMPORTER', 'SUPER_ADMIN'), rfq_controller_js_1.RFQController.rejectQuote);
 exports.default = router;

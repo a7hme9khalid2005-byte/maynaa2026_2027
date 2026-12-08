@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import authService from '../../services/authService.js'
+import api from '../../services/api.js'
 import {
   ShieldCheck,
   Zap,
@@ -164,6 +165,22 @@ export default function OtpVerificationPage() {
       if (refreshToken) localStorage.setItem('meynaa_refresh_token', refreshToken)
       localStorage.setItem('meynaa_user', JSON.stringify(registeredUser))
       if (setUser) setUser(registeredUser)
+
+      // رفع المستند الثبوتي المرفق عند التسجيل (إن وُجد) بعد توثيق الحساب
+      const uploadedDoc = location.state?.uploadedFile
+      if (uploadedDoc instanceof File) {
+        try {
+          const docPayload = new FormData()
+          docPayload.append('file', uploadedDoc)
+          docPayload.append('fileName', uploadedDoc.name)
+          docPayload.append('docType', 'COMMERCIAL_LICENSE')
+          if (registrationPayload.crNumber) docPayload.append('refNo', registrationPayload.crNumber)
+          docPayload.append('notes', 'مستند إثبات النشاط المرفق أثناء التسجيل')
+          await api.postFormData('/documents/upload', docPayload)
+        } catch {
+          // عدم تعطيل تفعيل الحساب إذا تعذر رفع المستند المرفق في تلك اللحظة
+        }
+      }
 
       // إشعار التطبيق بتحديث الجلسة
       window.dispatchEvent(new Event('storage'))

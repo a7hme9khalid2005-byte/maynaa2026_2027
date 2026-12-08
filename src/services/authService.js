@@ -1,16 +1,33 @@
 import api from './api.js'
 
+const getActiveAuthStorage = () => {
+  if (localStorage.getItem('meynaa_token')) return localStorage
+  if (sessionStorage.getItem('meynaa_token')) return sessionStorage
+  return localStorage
+}
+
+const clearAllAuthStorage = () => {
+  localStorage.removeItem('meynaa_token')
+  localStorage.removeItem('meynaa_refresh_token')
+  localStorage.removeItem('meynaa_user')
+  sessionStorage.removeItem('meynaa_token')
+  sessionStorage.removeItem('meynaa_refresh_token')
+  sessionStorage.removeItem('meynaa_user')
+}
+
 export const authService = {
-  // تسجيل الدخول
-  async login(email, password) {
+  // تسجيل الدخول مع دعم خيار "تذكرني" (localStorage أو sessionStorage)
+  async login(email, password, remember = true) {
     const res = await api.post('/auth/login', { usernameOrEmail: email, email, password })
     const token = res?.data?.accessToken || res?.data?.token?.accessToken
     const refreshToken = res?.data?.refreshToken || res?.data?.token?.refreshToken
     const user = res?.data?.user
     if (token) {
-      localStorage.setItem('meynaa_token', token)
-      if (refreshToken) localStorage.setItem('meynaa_refresh_token', refreshToken)
-      if (user) localStorage.setItem('meynaa_user', JSON.stringify(user))
+      clearAllAuthStorage()
+      const storage = remember ? localStorage : sessionStorage
+      storage.setItem('meynaa_token', token)
+      if (refreshToken) storage.setItem('meynaa_refresh_token', refreshToken)
+      if (user) storage.setItem('meynaa_user', JSON.stringify(user))
     }
     return res
   },
@@ -22,6 +39,7 @@ export const authService = {
     const refreshToken = res?.data?.refreshToken || res?.data?.token?.refreshToken
     const user = res?.data?.user
     if (token) {
+      clearAllAuthStorage()
       localStorage.setItem('meynaa_token', token)
       if (refreshToken) localStorage.setItem('meynaa_refresh_token', refreshToken)
       if (user) localStorage.setItem('meynaa_user', JSON.stringify(user))
@@ -50,7 +68,7 @@ export const authService = {
     if (user) {
       const current = this.getCurrentUser() || {}
       const merged = { ...current, ...user }
-      localStorage.setItem('meynaa_user', JSON.stringify(merged))
+      getActiveAuthStorage().setItem('meynaa_user', JSON.stringify(merged))
       window.dispatchEvent(new Event('storage'))
     }
     return res
@@ -58,15 +76,13 @@ export const authService = {
 
   // تسجيل الخروج
   logout() {
-    localStorage.removeItem('meynaa_token')
-    localStorage.removeItem('meynaa_refresh_token')
-    localStorage.removeItem('meynaa_user')
+    clearAllAuthStorage()
   },
 
   // المستخدم المخزن محلياً
   getCurrentUser() {
     try {
-      const userStr = localStorage.getItem('meynaa_user')
+      const userStr = localStorage.getItem('meynaa_user') || sessionStorage.getItem('meynaa_user')
       return userStr ? JSON.parse(userStr) : null
     } catch {
       return null
@@ -75,7 +91,7 @@ export const authService = {
 
   // التحقق من حالة تسجيل الدخول
   isAuthenticated() {
-    return !!localStorage.getItem('meynaa_token')
+    return !!(localStorage.getItem('meynaa_token') || sessionStorage.getItem('meynaa_token'))
   },
 
   // إرسال رمز التحقق (OTP) إلى بريد العميل

@@ -385,6 +385,23 @@ class FinanceService {
             orderBy: { createdAt: 'desc' },
         });
     }
+    // 7.1 استرجاع كافة الحوالات البنكية الواردة لمزود الخدمة (معلقة، مؤكدة، ومرفوضة)
+    static async getProviderAllTransfers(providerId) {
+        return prisma_js_1.prisma.bankTransferTransaction.findMany({
+            where: {
+                recipientProviderId: providerId,
+            },
+            include: {
+                invoice: {
+                    include: { shipment: true },
+                },
+                payer: {
+                    select: { id: true, fullName: true, email: true, phone: true },
+                },
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+    }
     // 8. تأكيد واعتماد مزود الخدمة لوصول الحوالة إلى حسابه البنكي الفعلي ⬅️ تفعيل الشحنة
     static async confirmTransferByProvider(transferId, providerId) {
         const validTransferId = (0, prisma_util_js_1.assertValidObjectId)(transferId, 'معاملة التحويل غير صالحة');

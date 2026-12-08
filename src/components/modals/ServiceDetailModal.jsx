@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TruckTrackingMap from '../dashboard/TruckTrackingMap'
+import api from '../../services/api'
 import {
   X,
   ShieldCheck,
@@ -79,27 +80,71 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
     navigate('/importer/rfq')
   }
 
-  const handleTrackPackage = (e) => {
+  const handleTrackPackage = async (e) => {
     e.preventDefault()
-    if (!trackingCode.trim()) {
+    const code = trackingCode.trim().toUpperCase()
+    if (!code) {
       setTrackingResult({
-        found: true,
-        code: 'SHN-2026-884',
-        status: 'في الطريق للتسليم إلى باب العميل',
-        eta: 'اليوم، 04:30 مساءً',
+        found: false,
+        code: '',
+        status: 'يرجى إدخال رقم التتبع أولاً (مثال: SHN-2026-884)',
+        eta: 'الحقل مطلوب',
       })
-    } else {
-      setTrackingResult({
-        found: true,
-        code: trackingCode.toUpperCase(),
-        status: 'جاري التوصيل للميل الأخير',
-        eta: 'متوقع خلال ساعتين',
-      })
+      return
     }
+
+    const isValidTrackingFormat = /^(SHN|TRK|MEY)-\d{4}-[A-Z0-9]{2,}$/i.test(code)
+    if (!isValidTrackingFormat) {
+      setTrackingResult({
+        found: false,
+        code,
+        status: 'تنسيق رقم التتبع غير صحيح. الصيغة المعتمدة مثال: SHN-2026-884',
+        eta: 'رقم غير صالح',
+      })
+      return
+    }
+
+    if (api.getToken()) {
+      try {
+        const res = await api.get(`/shipments/${encodeURIComponent(code)}`)
+        const shipment = res?.data
+        if (shipment) {
+          setTrackingResult({
+            found: true,
+            code: shipment.trackingNumber || code,
+            status: shipment.status || 'جاري متابعة الشحنة',
+            eta: shipment.estimatedDelivery
+              ? new Date(shipment.estimatedDelivery).toLocaleDateString('ar-SA')
+              : 'وفق خط السير المحدّث',
+          })
+          return
+        }
+      } catch (err) {
+        if (err?.status === 404) {
+          setTrackingResult({
+            found: false,
+            code,
+            status: 'لم يتم العثور على شحنة مطابقة لهذا الرقم في النظام',
+            eta: 'غير موجودة',
+          })
+          return
+        }
+      }
+    }
+
+    setTrackingResult({
+      found: false,
+      requiresAuth: true,
+      code,
+      status: 'تنسيق الرقم صحيح — سجّل الدخول للاطلاع على حالة التتبع المباشرة للشحنة',
+      eta: 'يتطلب تسجيل الدخول',
+    })
   }
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#011222]/80 backdrop-blur-md overflow-y-auto animate-fade-in font-almarai"
       dir="rtl"
       onClick={onClose}
@@ -208,16 +253,50 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
 
                     {/* Live Tracking Result Banner */}
                     {trackingResult && (
-                      <div className="mt-3 bg-[#D0FAE4]/50 rounded-xl p-3.5 border border-[#009F65]/30 flex items-center justify-between text-xs animate-fade-in">
+                      <div
+                        className={`mt-3 rounded-xl p-3.5 border flex items-center justify-between gap-3 text-xs animate-fade-in ${
+                          trackingResult.found
+                            ? 'bg-[#D0FAE4]/50 border-[#009F65]/30'
+                            : trackingResult.requiresAuth
+                              ? 'bg-amber-50 border-amber-200'
+                              : 'bg-red-50 border-red-200'
+                        }`}
+                      >
                         <div className="flex items-center gap-2.5 text-right">
-                          <span className="w-2.5 h-2.5 rounded-full bg-[#009F65] animate-pulse"></span>
+                          <span
+                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                              trackingResult.found
+                                ? 'bg-[#009F65] animate-pulse'
+                                : trackingResult.requiresAuth
+                                  ? 'bg-amber-500'
+                                  : 'bg-red-500'
+                            }`}
+                          ></span>
                           <span className="font-black text-[#011222]">
-                            {trackingResult.code}: {trackingResult.status}
+                            {trackingResult.code ? `${trackingResult.code}: ` : ''}
+                            {trackingResult.status}
                           </span>
                         </div>
-                        <span className="text-[11px] font-black text-[#009F65]">
-                          {trackingResult.eta}
-                        </span>
+                        {trackingResult.requiresAuth ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onClose()
+                              navigate('/login')
+                            }}
+                            className="text-[11px] font-black text-[#FB8731] hover:underline shrink-0 cursor-pointer"
+                          >
+                            تسجيل الدخول
+                          </button>
+                        ) : (
+                          <span
+                            className={`text-[11px] font-black shrink-0 ${
+                              trackingResult.found ? 'text-[#009F65]' : 'text-red-600'
+                            }`}
+                          >
+                            {trackingResult.eta}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>

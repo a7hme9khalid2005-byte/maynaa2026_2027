@@ -77,6 +77,38 @@ function matchesNormalizedTokens(fields, tokens) {
     const normalizedHaystack = fields.map((f) => normalizeArabicText(f || '')).join(' ');
     return tokens.every((tok) => normalizedHaystack.includes(tok));
 }
+const ARABIC_MONTHS = [
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+];
+const ARABIC_WEEKDAYS = [
+    'الأحد',
+    'الإثنين',
+    'الثلاثاء',
+    'الأربعاء',
+    'الخميس',
+    'الجمعة',
+    'السبت',
+];
+const KSA_OFFSET_MS = 3 * 60 * 60 * 1000;
+function toKsaDate(input) {
+    return new Date(new Date(input).getTime() + KSA_OFFSET_MS);
+}
+function getInvoiceRevenueAmount(invoice) {
+    const sub = Number(invoice.subtotal || 0);
+    const tax = Number(invoice.taxAmount || 0);
+    return sub > 0 ? parseFloat((sub + tax).toFixed(2)) : Number(invoice.totalAmount || 0);
+}
 class AdminService {
     // 1. إحصائيات لوحة التحكم العامة (KPIs)
     static async getDashboardKPIs() {
@@ -91,23 +123,89 @@ class AdminService {
         const customsShipments = await prisma_js_1.prisma.shipment.count({ where: { sector: 'CUSTOMS_CLEARANCE' } });
         const pendingTransfers = await prisma_js_1.prisma.bankTransferTransaction.count({ where: { status: 'SUBMITTED_TO_ADMIN' } });
         const activeAlerts = await prisma_js_1.prisma.fleetAlert.count({ where: { isResolved: false } });
-        const [deliveredShipments, delayedShipments] = await Promise.all([
+        const [deliveredShipments, delayedShipments, activeShipments] = await Promise.all([
             prisma_js_1.prisma.shipment.count({ where: { status: 'DELIVERED' } }),
             prisma_js_1.prisma.shipment.count({ where: { status: 'DELAYED' } }),
+            prisma_js_1.prisma.shipment.count({ where: { status: { notIn: ['CANCELLED'] } } }),
         ]);
         const slaTotal = deliveredShipments + delayedShipments;
-        const onTimeRate = slaTotal > 0 ? Math.round((deliveredShipments / slaTotal) * 100) : 0;
+        const onTimeRate = slaTotal > 0
+            ? Math.min(100, Math.max(0, Math.round((deliveredShipments / slaTotal) * 100)))
+            : activeShipments > 0
+                ? 100
+                : 0;
         const invoices = await prisma_js_1.prisma.invoice.findMany({
-            select: { subtotal: true, taxAmount: true, totalAmount: true, commissionAmount: true, paymentStatus: true },
+            select: {
+                subtotal: true,
+                taxAmount: true,
+                totalAmount: true,
+                commissionAmount: true,
+                paymentStatus: true,
+                createdAt: true,
+            },
         });
-        const totalRevenue = invoices.reduce((sum, i) => {
-            const sub = Number(i.subtotal || 0);
-            const tax = Number(i.taxAmount || 0);
-            const safeTotal = sub > 0 ? parseFloat((sub + tax).toFixed(2)) : Number(i.totalAmount || 0);
-            return sum + safeTotal;
-        }, 0);
-        const totalCommissions = invoices.reduce((sum, i) => sum + i.commissionAmount, 0);
+        const totalRevenue = parseFloat(invoices.reduce((sum, i) => sum + getInvoiceRevenueAmount(i), 0).toFixed(2));
+        const totalCommissions = parseFloat(invoices.reduce((sum, i) => sum + Number(i.commissionAmount || 0), 0).toFixed(2));
         const totalTradingVolume = totalRevenue;
+        const nowKsa = toKsaDate(Date.now());
+        const monthlyBuckets = new Map();
+        for (let i = 5; i >= 0; i -= 1) {
+            const monthDate = new Date(Date.UTC(nowKsa.getUTCFullYear(), nowKsa.getUTCMonth() - i, 1));
+            const key = `${monthDate.getUTCFullYear()}-${monthDate.getUTCMonth()}`;
+            const monthName = ARABIC_MONTHS[monthDate.getUTCMonth()];
+            monthlyBuckets.set(key, {
+                label: monthName,
+                fullLabel: `${monthName} ${monthDate.getUTCFullYear()}`,
+                amount: 0,
+                commissions: 0,
+                count: 0,
+            });
+        }
+        const weeklyBuckets = new Map();
+        for (let i = 6; i >= 0; i -= 1) {
+            const dayDate = new Date(Date.UTC(nowKsa.getUTCFullYear(), nowKsa.getUTCMonth(), nowKsa.getUTCDate() - i));
+            const key = `${dayDate.getUTCFullYear()}-${dayDate.getUTCMonth()}-${dayDate.getUTCDate()}`;
+            const dayName = ARABIC_WEEKDAYS[dayDate.getUTCDay()];
+            weeklyBuckets.set(key, {
+                label: dayName,
+                fullLabel: `${dayName} (${dayDate.getUTCDate()}/${dayDate.getUTCMonth() + 1})`,
+                amount: 0,
+                commissions: 0,
+                count: 0,
+            });
+        }
+        for (const inv of invoices) {
+            const rev = getInvoiceRevenueAmount(inv);
+            const comm = Number(inv.commissionAmount || 0);
+            const invKsa = toKsaDate(inv.createdAt || Date.now());
+            const mKey = `${invKsa.getUTCFullYear()}-${invKsa.getUTCMonth()}`;
+            const mBucket = monthlyBuckets.get(mKey);
+            if (mBucket) {
+                mBucket.amount = parseFloat((mBucket.amount + rev).toFixed(2));
+                mBucket.commissions = parseFloat((mBucket.commissions + comm).toFixed(2));
+                mBucket.count += 1;
+            }
+            const dKey = `${invKsa.getUTCFullYear()}-${invKsa.getUTCMonth()}-${invKsa.getUTCDate()}`;
+            const wBucket = weeklyBuckets.get(dKey);
+            if (wBucket) {
+                wBucket.amount = parseFloat((wBucket.amount + rev).toFixed(2));
+                wBucket.commissions = parseFloat((wBucket.commissions + comm).toFixed(2));
+                wBucket.count += 1;
+            }
+        }
+        const formatBucket = (b) => ({
+            label: b.label,
+            fullLabel: b.fullLabel,
+            barVal: b.amount,
+            lineVal: b.amount,
+            amount: b.amount,
+            commissions: b.commissions,
+            count: b.count,
+        });
+        const monthlyRevenueChart = Array.from(monthlyBuckets.values()).map(formatBucket);
+        const weeklyRevenueChart = Array.from(weeklyBuckets.values()).map(formatBucket);
+        const monthlyRevenueTotal = parseFloat(monthlyRevenueChart.reduce((sum, item) => sum + item.amount, 0).toFixed(2));
+        const weeklyRevenueTotal = parseFloat(weeklyRevenueChart.reduce((sum, item) => sum + item.amount, 0).toFixed(2));
         const recentActivities = await prisma_js_1.prisma.activityLog.findMany({
             take: 6,
             orderBy: { createdAt: 'desc' },
@@ -124,10 +222,18 @@ class AdminService {
             customsShipments,
             pendingTransfers,
             activeAlerts,
+            deliveredShipments,
+            delayedShipments,
+            activeShipments,
             onTimeRate,
             totalRevenue,
             totalCommissions,
             totalTradingVolume,
+            revenueChart: monthlyRevenueChart,
+            monthlyRevenueChart,
+            weeklyRevenueChart,
+            monthlyRevenueTotal,
+            weeklyRevenueTotal,
             recentActivities,
         };
     }

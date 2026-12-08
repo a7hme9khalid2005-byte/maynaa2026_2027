@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react'
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { NotificationProvider } from './context/NotificationContext'
 import { ServiceModalProvider } from './context/ServiceModalContext'
@@ -23,6 +23,7 @@ const TermsAndConditionsPage = lazy(() => import('./pages/public/TermsAndConditi
 const HelpCenterPage = lazy(() => import('./pages/public/HelpCenterPage'))
 const WhyMeynaaPage = lazy(() => import('./pages/public/WhyMeynaaPage'))
 const LandedCostCalculatorPage = lazy(() => import('./pages/public/LandedCostCalculatorPage'))
+const NotFoundPage = lazy(() => import('./pages/public/NotFoundPage'))
 
 // Lazy-loaded Service Provider Dashboard Pages
 const Dashboard = lazy(() => import('./pages/dashboard/provider/Dashboard'))
@@ -314,7 +315,7 @@ function App() {
                     />
 
                     {/* Fallback */}
-                    <Route path="*" element={<Navigate to="/" />} />
+                    <Route path="*" element={<NotFoundPage />} />
                   </Routes>
                 </Suspense>
                 </ErrorBoundary>

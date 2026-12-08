@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Navbar from '../../components/common/Navbar'
 import Footer from '../../components/common/Footer'
 import { Link } from 'react-router-dom'
@@ -9,7 +10,7 @@ const pricingPlans = [
     title: 'التخزين وإدارة المستودعات',
     subtitle: 'خدمات التخزين والتوزيع',
     icon: Warehouse,
-    price: '$0.30',
+    monthlyRate: 0.30,
     unit: 'لكل كجم',
     startFrom: 'تبدأ من',
   },
@@ -18,7 +19,7 @@ const pricingPlans = [
     title: 'الشحن البري',
     subtitle: 'مثالي للشحنات خارج وداخل المدينة',
     icon: Truck,
-    price: '$4.80',
+    monthlyRate: 2.10,
     unit: 'لكل كجم',
     startFrom: 'تبدأ من',
   },
@@ -27,7 +28,7 @@ const pricingPlans = [
     title: 'الشحن الجوي',
     subtitle: 'أسرع حل للشحنات الخفيفة والثمينة',
     icon: Plane,
-    price: '$4.50',
+    monthlyRate: 4.50,
     unit: 'لكل كجم',
     startFrom: 'تبدأ من',
   },
@@ -36,13 +37,17 @@ const pricingPlans = [
     title: 'الشحن البحري',
     subtitle: 'مثالي للشحنات الكبيرة وثقيلة الحجم',
     icon: Ship,
-    price: '$1.20',
+    monthlyRate: 1.20,
     unit: 'لكل كجم',
     startFrom: 'تبدأ من',
   },
 ]
 
+const ANNUAL_DISCOUNT = 0.15
+
 export default function PricingPage() {
+  const [billingCycle, setBillingCycle] = useState('monthly')
+  const isAnnual = billingCycle === 'annual'
   return (
     <div className="min-h-screen font-almarai bg-[#F0F3F8]" dir="rtl">
       <Navbar />
@@ -75,9 +80,48 @@ export default function PricingPage() {
       {/* 4 Pricing Cards Row matching XD exactly */}
       <section className="py-12 md:py-16">
         <div className="max-w-[1400px] mx-auto px-6">
+          {/* Monthly / Annual Contract Billing Toggle */}
+          <div className="flex flex-col items-center justify-center mb-10 gap-3">
+            <div className="inline-flex items-center p-1.5 bg-white rounded-2xl border border-gray-200 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setBillingCycle('monthly')}
+                className={`px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all cursor-pointer ${
+                  !isAnnual
+                    ? 'bg-[#011222] text-white shadow-xs'
+                    : 'text-[#64748B] hover:text-[#011222]'
+                }`}
+              >
+                فوترة شهرية
+              </button>
+              <button
+                type="button"
+                onClick={() => setBillingCycle('annual')}
+                className={`px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                  isAnnual
+                    ? 'bg-[#011222] text-white shadow-xs'
+                    : 'text-[#64748B] hover:text-[#011222]'
+                }`}
+              >
+                <span>تعاقد سنوي</span>
+                <span className="px-2 py-0.5 rounded-full bg-[#FB8731] text-white text-[11px] font-black">
+                  وفر 15%
+                </span>
+              </button>
+            </div>
+            <p className="text-xs text-[#64748B] font-medium">
+              {isAnnual
+                ? 'أسعار مخفضة للعقود اللوجستية السنوية الملتزمة بحجم شحن شهري منتظم'
+                : 'الأسعار التقديرية القياسية للشحنات الشهرية والطلبات الفردية'}
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 justify-items-center">
             {pricingPlans.map((plan) => {
               const Icon = plan.icon
+              const effectiveRate = isAnnual
+                ? plan.monthlyRate * (1 - ANNUAL_DISCOUNT)
+                : plan.monthlyRate
               return (
                 <div
                   key={plan.id}
@@ -106,11 +150,16 @@ export default function PricingPage() {
                     <span className="text-xs text-[#64748B] block mb-1 font-medium">
                       {plan.startFrom}
                     </span>
-                    <div className="text-4xl font-black text-[#011222] tracking-tight">
-                      {plan.price}
+                    <div className="text-4xl font-black text-[#011222] tracking-tight" dir="ltr">
+                      ${effectiveRate.toFixed(2)}
                     </div>
+                    {isAnnual && (
+                      <div className="text-xs text-gray-400 line-through mt-0.5" dir="ltr">
+                        ${plan.monthlyRate.toFixed(2)}
+                      </div>
+                    )}
                     <span className="text-xs text-[#64748B] block mt-1">
-                      {plan.unit}
+                      {plan.unit} ({isAnnual ? 'عقد سنوي' : 'فوترة شهرية'})
                     </span>
                   </div>
 

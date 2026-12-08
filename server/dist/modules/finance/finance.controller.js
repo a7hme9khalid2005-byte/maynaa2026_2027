@@ -151,6 +151,17 @@ class FinanceController {
             return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر إتمام العملية المالية', 400);
         }
     }
+    // 7.1 استرجاع كافة الحوالات الواردة لمزود الخدمة (سجل مالي كامل)
+    static async getProviderAllTransfers(req, res) {
+        try {
+            const providerId = req.user.id;
+            const transfers = await finance_service_js_1.FinanceService.getProviderAllTransfers(providerId);
+            return (0, response_util_js_1.sendSuccess)(res, transfers, 'تم استرجاع سجل الحوالات البنكية للمزود بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر استرجاع سجل الحوالات', 400);
+        }
+    }
     // 8. تأكيد واعتماد المزود للحوالة في حسابه البنكي ⬅️ تفعيل الشحنة
     static async confirmTransferByProvider(req, res) {
         try {

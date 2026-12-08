@@ -16,16 +16,43 @@ const generateUniqueRefCode = (prefix) => {
 class RFQService {
     // 1. إنشاء طلب تسعير جديد من المستورد
     static async createRFQ(params) {
+        const allowedSectors = ['SEA_FREIGHT', 'AIR_FREIGHT', 'LAND_TRANSPORT', 'CUSTOMS_CLEARANCE'];
+        const sector = String(params.sector || 'SEA_FREIGHT').trim().toUpperCase();
+        if (!allowedSectors.includes(sector)) {
+            throw new Error('قطاع الشحن المحدد غير صالح');
+        }
+        const originCity = String(params.originCity || '').trim();
+        const destinationCity = String(params.destinationCity || '').trim();
+        const cargoDetails = String(params.cargoDetails || '').trim();
+        if (!originCity || !destinationCity || !cargoDetails) {
+            throw new Error('يرجى إدخال عنوان الطلب ومدينة المنشأ ومدينة الوجهة');
+        }
+        let parsedDeadline = null;
+        if (params.deadlineDate) {
+            const d = new Date(params.deadlineDate);
+            if (Number.isNaN(d.getTime())) {
+                throw new Error('تاريخ التسليم المستهدف غير صالح');
+            }
+            parsedDeadline = d;
+        }
+        const weightKg = params.weightKg !== undefined && Number.isFinite(params.weightKg) && params.weightKg > 0
+            ? params.weightKg
+            : null;
+        const budgetMax = params.budgetMax !== undefined && Number.isFinite(params.budgetMax) && params.budgetMax > 0
+            ? params.budgetMax
+            : null;
         const rfqNumber = generateUniqueRefCode('RFQ');
         const rfq = await prisma_js_1.prisma.rFQRequest.create({
             data: {
                 rfqNumber,
                 importerId: params.importerId,
-                sector: params.sector,
-                originCity: params.originCity,
-                destinationCity: params.destinationCity,
-                cargoDetails: params.cargoDetails,
-                budgetMax: params.budgetMax,
+                sector,
+                originCity,
+                destinationCity,
+                cargoDetails,
+                weightKg,
+                budgetMax,
+                deadlineDate: parsedDeadline,
                 status: 'OPEN',
             },
         });
@@ -70,7 +97,7 @@ class RFQService {
     }
     // 2.1 استعراض طلبات التسعير الخاصة بالمستورد المسجل
     static async getMyRFQs(importerId) {
-        return prisma_js_1.prisma.rFQRequest.findMany({
+        const rfqs = await prisma_js_1.prisma.rFQRequest.findMany({
             where: { importerId },
             include: {
                 quotes: {
@@ -83,6 +110,41 @@ class RFQService {
             },
             orderBy: { createdAt: 'desc' },
         });
+        const providerIds = Array.from(new Set(rfqs
+            .flatMap((r) => r.quotes || [])
+            .map((q) => q.providerId)
+            .filter(Boolean)));
+        if (providerIds.length === 0)
+            return rfqs;
+        const reviews = await prisma_js_1.prisma.providerReview.findMany({
+            where: { providerId: { in: providerIds } },
+            select: { providerId: true, rating: true },
+        });
+        const ratingBuckets = new Map();
+        for (const rev of reviews) {
+            const entry = ratingBuckets.get(rev.providerId) || { sum: 0, count: 0 };
+            entry.sum += Number(rev.rating || 0);
+            entry.count += 1;
+            ratingBuckets.set(rev.providerId, entry);
+        }
+        return rfqs.map((r) => ({
+            ...r,
+            quotes: (r.quotes || []).map((q) => {
+                const stats = ratingBuckets.get(q.providerId);
+                const rating = stats && stats.count > 0 ? parseFloat((stats.sum / stats.count).toFixed(1)) : null;
+                const reviewCount = stats ? stats.count : 0;
+                return {
+                    ...q,
+                    provider: q.provider
+                        ? {
+                            ...q.provider,
+                            rating,
+                            reviewCount,
+                        }
+                        : q.provider,
+                };
+            }),
+        }));
     }
     // 2.2 استعراض عروض الأسعار المقدمة من مزود الخدمة الحالي
     static async getProviderQuotes(providerId) {
@@ -122,8 +184,22 @@ class RFQService {
         if (rfq.status !== 'OPEN') {
             throw new Error('عذراً، هذا الطلب مغلق ولا يقبل عروضاً جديدة');
         }
+        const existingQuote = await prisma_js_1.prisma.quote.findFirst({
+            where: { rfqId: validRfqId, providerId: params.providerId },
+        });
+        if (existingQuote) {
+            throw new Error('لقد قدمت عرض سعر لهذا الطلب مسبقاً');
+        }
         const taxAmount = parseFloat((params.price * 0.15).toFixed(2));
         const totalAmount = parseFloat((params.price + taxAmount).toFixed(2));
+        const serializedBreakdown = params.costBreakdown !== undefined
+            ? typeof params.costBreakdown === 'string'
+                ? params.costBreakdown
+                : JSON.stringify(params.costBreakdown)
+            : undefined;
+        const cleanCarrier = typeof params.carrier === 'string' ? params.carrier.trim().slice(0, 120) : undefined;
+        const cleanPickupDate = typeof params.pickupDate === 'string' ? params.pickupDate.trim().slice(0, 40) : undefined;
+        const cleanValidity = typeof params.validityDays === 'string' ? params.validityDays.trim().slice(0, 40) : undefined;
         const quote = await prisma_js_1.prisma.quote.create({
             data: {
                 rfqId: validRfqId,
@@ -132,6 +208,10 @@ class RFQService {
                 taxAmount,
                 totalAmount,
                 transitDays: params.transitDays,
+                carrier: cleanCarrier || null,
+                pickupDate: cleanPickupDate || null,
+                validityDays: cleanValidity || null,
+                costBreakdown: serializedBreakdown || null,
                 notes: params.notes,
             },
             include: {
@@ -222,6 +302,7 @@ class RFQService {
                 sector: quote.rfq.sector,
                 originName: quote.rfq.originCity,
                 destName: quote.rfq.destinationCity,
+                assignedCarrier: quote.carrier || quote.provider?.fullName || null,
                 status: 'PENDING_PAYMENT',
             },
         });
@@ -267,6 +348,51 @@ class RFQService {
             shipment,
             invoice,
         };
+    }
+    // 5. رفض عرض السعر من قبل المستورد
+    static async rejectQuote(quoteId, importerId, userRole) {
+        const validQuoteId = (0, prisma_util_js_1.assertValidObjectId)(quoteId, 'معرّف العرض غير صالح');
+        const quote = await prisma_js_1.prisma.quote.findUnique({
+            where: { id: validQuoteId },
+            include: { rfq: true },
+        });
+        if (!quote) {
+            const err = new Error('العرض غير موجود');
+            err.status = 404;
+            throw err;
+        }
+        if (userRole !== 'SUPER_ADMIN' && quote.rfq.importerId !== importerId) {
+            const err = new Error('غير مصرح لك برفض هذا العرض');
+            err.status = 403;
+            throw err;
+        }
+        if (quote.isAccepted) {
+            throw new Error('لا يمكن رفض عرض تم اعتماده وتحويله لشحنة مسبقاً');
+        }
+        if (quote.isRejected) {
+            return quote;
+        }
+        const updated = await prisma_js_1.prisma.quote.update({
+            where: { id: validQuoteId },
+            data: {
+                isRejected: true,
+                rejectedAt: new Date(),
+            },
+        });
+        try {
+            await prisma_js_1.prisma.notification.create({
+                data: {
+                    userId: quote.providerId,
+                    targetRole: 'PROVIDER',
+                    title: 'تحديث حول عرض السعر المقدم',
+                    message: `تم رفض عرض سعرك للطلب (${quote.rfq.rfqNumber}) من قِبل المستورد`,
+                    type: 'RFQ',
+                    link: '/dashboard/rfq',
+                },
+            });
+        }
+        catch { }
+        return updated;
     }
 }
 exports.RFQService = RFQService;

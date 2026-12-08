@@ -24,6 +24,7 @@ router.get('/admin/all-direct-transfers', auth_middleware_js_1.authenticate, (0,
 router.get('/admin/audit-log', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), finance_controller_js_1.FinanceController.getFinancialAuditLog);
 // 5. مسارات مزود الخدمة للتحقق واعتماد أو رفض الحوالات (بعد تدقيق الأدمن)
 router.get('/provider/pending-transfers', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN'), finance_controller_js_1.FinanceController.getProviderPendingTransfers);
+router.get('/provider/transfers', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN'), finance_controller_js_1.FinanceController.getProviderAllTransfers);
 router.post('/provider/transfers/:id/confirm', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN'), finance_controller_js_1.FinanceController.confirmTransferByProvider);
 router.post('/provider/transfers/:id/reject', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN'), finance_controller_js_1.FinanceController.rejectTransferByProvider);
 // 6. الحسابات البنكية للمنصة

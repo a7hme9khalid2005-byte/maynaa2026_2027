@@ -29,6 +29,9 @@ class ShipmentsService {
                 truck: { select: { id: true, fleetCode: true, plateNumber: true, lastSpeed: true, lastTemperature: true } },
                 invoice: { select: { id: true, invoiceNumber: true, totalAmount: true, providerPayoutNet: true, paymentStatus: true, createdAt: true } },
                 documents: true,
+                review: {
+                    select: { id: true, rating: true, comment: true, createdAt: true },
+                },
                 auditLogs: {
                     orderBy: { createdAt: 'desc' },
                     take: 25,
@@ -76,6 +79,21 @@ class ShipmentsService {
         if (!status || typeof status !== 'string') {
             throw new Error('يرجى تحديد حالة الشحنة المطلوبة');
         }
+        const allowedStatuses = [
+            'PENDING_PAYMENT',
+            'READY_FOR_PICKUP',
+            'IN_TRANSIT',
+            'CUSTOMS_HOLD',
+            'DELAYED',
+            'DELIVERED',
+            'CANCELLED',
+        ];
+        const normalizedStatus = status.trim().toUpperCase();
+        if (!allowedStatuses.includes(normalizedStatus)) {
+            const err = new Error('حالة الشحنة المطلوبة غير صالحة');
+            err.status = 400;
+            throw err;
+        }
         const orConditions = [{ trackingNumber: shipmentIdOrTracking }];
         if ((0, prisma_util_js_1.isValidObjectId)(shipmentIdOrTracking)) {
             orConditions.unshift({ id: shipmentIdOrTracking });
@@ -95,10 +113,47 @@ class ShipmentsService {
             err.status = 403;
             throw err;
         }
-        return prisma_js_1.prisma.shipment.update({
+        const updated = await prisma_js_1.prisma.shipment.update({
             where: { id: existing.id },
-            data: { status },
+            data: { status: normalizedStatus },
+            include: {
+                importer: { select: { id: true, fullName: true, phone: true, email: true } },
+                provider: { select: { id: true, fullName: true, phone: true, email: true } },
+                truck: { select: { id: true, fleetCode: true, plateNumber: true, lastSpeed: true, lastTemperature: true } },
+                invoice: { select: { id: true, invoiceNumber: true, totalAmount: true, providerPayoutNet: true, paymentStatus: true, createdAt: true } },
+                documents: true,
+                review: { select: { id: true, rating: true, comment: true, createdAt: true } },
+                auditLogs: {
+                    orderBy: { createdAt: 'desc' },
+                    take: 25,
+                },
+            },
         });
+        try {
+            await prisma_js_1.prisma.shipmentAuditLog.create({
+                data: {
+                    shipmentId: existing.id,
+                    event: 'تحديث حالة الشحنة',
+                    details: `تحديث الحالة من ${existing.status} إلى ${normalizedStatus}`,
+                    performedBy: user.fullName || ((0, prisma_util_js_1.isAdminRole)(user.role) ? 'إدارة المنصة' : 'مزود الخدمة'),
+                },
+            });
+        }
+        catch { }
+        try {
+            await prisma_js_1.prisma.notification.create({
+                data: {
+                    userId: existing.importerId,
+                    targetRole: 'IMPORTER',
+                    title: 'تحديث حالة الشحنة',
+                    message: `تم تحديث حالة شحنتك (${existing.trackingNumber}) إلى ${normalizedStatus}`,
+                    type: 'SHIPMENT',
+                    link: '/importer/shipments',
+                },
+            });
+        }
+        catch { }
+        return updated;
     }
     static async adminUpdateShipment(shipmentIdOrTracking, params, user) {
         if (!(0, prisma_util_js_1.isAdminRole)(user.role)) {

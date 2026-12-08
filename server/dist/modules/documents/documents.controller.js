@@ -7,14 +7,16 @@ const prisma_util_js_1 = require("../../utils/prisma.util.js");
 class DocumentsController {
     static async uploadDocument(req, res) {
         try {
-            const { shipmentId, docType, status } = req.body;
+            const { shipmentId, docType, status, fileName: rawTitle, refNo, docDate, notes } = req.body;
             if (!req.user)
                 return (0, response_util_js_1.sendError)(res, 'يجب تسجيل الدخول', 401);
             if (!req.file) {
                 return (0, response_util_js_1.sendError)(res, 'يرجى إرفاق ملف المستند أولاً', 400);
             }
             const fileUrl = `/api/v1/uploads/${req.file.filename}`;
-            const fileName = req.file.originalname;
+            const fileName = typeof rawTitle === 'string' && rawTitle.trim().length > 0
+                ? rawTitle.trim().slice(0, 180)
+                : req.file.originalname;
             const fileSize = req.file.size;
             const safeStatus = (0, prisma_util_js_1.isAdminRole)(req.user.role) && status ? String(status) : 'PENDING_REVIEW';
             const doc = await documents_service_js_1.DocumentsService.uploadDocument({
@@ -25,6 +27,9 @@ class DocumentsController {
                 fileUrl,
                 fileSize,
                 status: safeStatus,
+                refNo: typeof refNo === 'string' ? refNo : undefined,
+                docDate: typeof docDate === 'string' ? docDate : undefined,
+                notes: typeof notes === 'string' ? notes : undefined,
             });
             return (0, response_util_js_1.sendSuccess)(res, doc, 'تم حفظ المستند بنجاح', 201);
         }

@@ -1,0 +1,10 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const reviews_controller_js_1 = require("./reviews.controller.js");
+const auth_middleware_js_1 = require("../../middlewares/auth.middleware.js");
+const role_middleware_js_1 = require("../../middlewares/role.middleware.js");
+const router = (0, express_1.Router)();
+router.get('/provider', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN', 'ADMIN'), reviews_controller_js_1.ReviewsController.getProviderReviews);
+router.post('/', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('IMPORTER', 'SUPER_ADMIN'), reviews_controller_js_1.ReviewsController.createReview);
+exports.default = router;

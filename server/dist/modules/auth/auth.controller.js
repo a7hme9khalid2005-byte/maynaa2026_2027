@@ -10,6 +10,7 @@ const auth_service_js_1 = require("./auth.service.js");
 const response_util_js_1 = require("../../utils/response.util.js");
 const mail_util_js_1 = require("../../utils/mail.util.js");
 const prisma_js_1 = require("../../config/prisma.js");
+const reviews_service_js_1 = require("../reviews/reviews.service.js");
 const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
 async function issueOtpRecord(normalizedEmail) {
     const recentCount = await prisma_js_1.prisma.otpCode.count({
@@ -193,14 +194,32 @@ class AuthController {
         }
     }
     static async me(req, res) {
-        return (0, response_util_js_1.sendSuccess)(res, req.user, 'تم استرجاع بيانات الحساب بنجاح');
+        try {
+            const baseUser = req.user;
+            if (!baseUser?.id) {
+                return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
+            }
+            if (baseUser.role === 'PROVIDER') {
+                const summary = await reviews_service_js_1.ReviewsService.getProviderRatingSummary(baseUser.id).catch(() => null);
+                return (0, response_util_js_1.sendSuccess)(res, {
+                    ...baseUser,
+                    rating: summary ? summary.averageRating : 0,
+                    reviewCount: summary ? summary.totalReviews : 0,
+                    performanceSummary: summary ? summary.performanceSummary : null,
+                }, 'تم استرجاع بيانات الحساب بنجاح');
+            }
+            return (0, response_util_js_1.sendSuccess)(res, baseUser, 'تم استرجاع بيانات الحساب بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر استرجاع بيانات الحساب', 400);
+        }
     }
     static async updateProfile(req, res) {
         try {
             const userId = req.user?.id;
             if (!userId)
                 return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
-            const { fullName, managerName, phone, companyName, crNumber, vatNumber, businessSector, headquarters, jobTitle, annualImport, bankName, ibanNumber, savedAddresses, notificationPrefs, offeredServices, coverageRegions, } = req.body;
+            const { fullName, managerName, phone, companyName, crNumber, vatNumber, businessSector, headquarters, jobTitle, annualImport, bankName, ibanNumber, savedAddresses, notificationPrefs, offeredServices, coverageRegions, establishedYear, twoFactorEnabled, } = req.body;
             const nameToUpdate = managerName || fullName;
             const savedAddressesStr = savedAddresses !== undefined
                 ? typeof savedAddresses === 'string'
@@ -249,6 +268,12 @@ class AuthController {
                 profileData.offeredServices = offeredServicesStr;
             if (coverageRegionsStr !== undefined)
                 profileData.coverageRegions = coverageRegionsStr;
+            if (establishedYear !== undefined) {
+                profileData.establishedYear = String(establishedYear).trim().slice(0, 20);
+            }
+            if (typeof twoFactorEnabled === 'boolean') {
+                profileData.twoFactorEnabled = twoFactorEnabled;
+            }
             const hasProfileUpdates = Object.keys(profileData).length > 0;
             const updated = await prisma_js_1.prisma.user.update({
                 where: { id: userId },

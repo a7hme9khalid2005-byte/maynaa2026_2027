@@ -7,7 +7,7 @@ class ApiClient {
   }
 
   getToken() {
-    return localStorage.getItem('meynaa_token') || ''
+    return localStorage.getItem('meynaa_token') || sessionStorage.getItem('meynaa_token') || ''
   }
 
   getHeaders(isFormData = false) {

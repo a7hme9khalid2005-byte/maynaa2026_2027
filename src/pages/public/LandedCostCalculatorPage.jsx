@@ -18,6 +18,48 @@ import {
   AlertCircle
 } from 'lucide-react'
 
+const LOCAL_CALC_HISTORY_KEY = 'meynaa_calc_history_v1'
+const LOCAL_QTY_MAP_KEY = 'meynaa_calc_qty_map_v1'
+
+const readLocalHistory = () => {
+  try {
+    const raw = localStorage.getItem(LOCAL_CALC_HISTORY_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+const writeLocalHistory = (items) => {
+  try {
+    localStorage.setItem(LOCAL_CALC_HISTORY_KEY, JSON.stringify(items.slice(0, 20)))
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+const readSavedQtyMap = () => {
+  try {
+    const raw = localStorage.getItem(LOCAL_QTY_MAP_KEY)
+    const parsed = raw ? JSON.parse(raw) : {}
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const saveQtyForId = (id, qty) => {
+  if (!id) return
+  try {
+    const map = readSavedQtyMap()
+    map[id] = qty
+    localStorage.setItem(LOCAL_QTY_MAP_KEY, JSON.stringify(map))
+  } catch {
+    // ignore
+  }
+}
+
 // الفئات الجمركية الشائعة
 const CUSTOMS_PRESETS = [
   { label: 'معفي جمركياً (0%)', value: 0 },
@@ -43,8 +85,10 @@ export default function LandedCostCalculatorPage() {
   const [loading, setLoading] = useState(false)
   const [calculationResult, setCalculationResult] = useState(null)
   const [history, setHistory] = useState([])
+  const [localHistory, setLocalHistory] = useState(() => readLocalHistory())
   const [successToast, setSuccessToast] = useState('')
   const [errorToast, setErrorToast] = useState('')
+  const displayedHistory = user ? history : localHistory
 
   useEffect(() => {
     if (!user) return
@@ -52,7 +96,13 @@ export default function LandedCostCalculatorPage() {
     api.get('/calculator/history')
       .then((res) => {
         if (isMounted && Array.isArray(res?.data)) {
-          setHistory(res.data)
+          const qtyMap = readSavedQtyMap()
+          setHistory(
+            res.data.map((item) => ({
+              ...item,
+              quantity: item.quantity || qtyMap[item.id] || 1,
+            }))
+          )
         }
       })
       .catch(() => {})
@@ -62,18 +112,27 @@ export default function LandedCostCalculatorPage() {
   }, [user])
 
   const fetchHistory = async () => {
-    if (!user) return
+    if (!user) {
+      setLocalHistory(readLocalHistory())
+      return
+    }
     try {
       const res = await api.get('/calculator/history')
       if (Array.isArray(res?.data)) {
-        setHistory(res.data)
+        const qtyMap = readSavedQtyMap()
+        setHistory(
+          res.data.map((item) => ({
+            ...item,
+            quantity: item.quantity || qtyMap[item.id] || 1,
+          }))
+        )
       }
     } catch {
       // ignore
     }
   }
 
-  // تنفيذ الحساب التفاعلي وحفظه في MongoDB
+  // تنفيذ الحساب التفاعلي وحفظه في MongoDB أو محلياً للزوار
   const handleCalculate = async (e) => {
     if (e) e.preventDefault()
     setErrorToast('')
@@ -86,50 +145,20 @@ export default function LandedCostCalculatorPage() {
     const pFee = parseFloat(portHandlingFee) || 0
     const clFee = parseFloat(clearanceFee) || 0
     const vRate = parseFloat(vatRate) || 15
-    const qty = parseInt(quantity) || 1
+    const qty = Math.max(1, parseInt(quantity, 10) || 1)
 
     if (gVal <= 0) {
       setErrorToast('يرجى إدخال قيمة البضاعة (FOB) بشكل صحيح')
       return
     }
 
-    setLoading(true)
-    try {
-      const res = await api.post('/calculator/calculate', {
-        itemDescription: itemDescription.trim() || 'شحنة بضائع تجارية',
-        goodsValue: gVal,
-        freightCost: fCost,
-        insuranceCost: iCost,
-        customsRate: cRate,
-        portHandlingFee: pFee,
-        clearanceFee: clFee,
-        vatRate: vRate,
-        currency,
-        saveToDb: true,
-      })
-
-      if (res?.data?.calculation) {
-        const calc = res.data.calculation
-        const unitLanded = qty > 0 ? (calc.totalLandedCost / qty).toFixed(2) : 0
-        setCalculationResult({
-          ...calc,
-          quantity: qty,
-          unitLandedCost: unitLanded,
-        })
-        setSuccessToast('تم حساب التكلفة وحفظها بنجاح في قاعدة البيانات!')
-        setTimeout(() => setSuccessToast(''), 4000)
-        fetchHistory()
-      }
-    } catch {
-      // الحساب المحلي كإجراء بديل في حال تعطل الاتصال
+    const computeLocalResult = () => {
       const cif = gVal + fCost + iCost
       const duty = cif * (cRate / 100)
       const base = cif + duty + pFee + clFee
       const vat = base * (vRate / 100)
       const total = base + vat
-      const unit = qty > 0 ? (total / qty).toFixed(2) : 0
-
-      setCalculationResult({
+      return {
         goodsValue: gVal,
         freightCost: fCost,
         insuranceCost: iCost,
@@ -143,9 +172,69 @@ export default function LandedCostCalculatorPage() {
         totalLandedCost: parseFloat(total.toFixed(2)),
         currency,
         quantity: qty,
-        unitLandedCost: unit,
-        itemDescription: itemDescription || 'شحنة بضائع تجارية',
+        unitLandedCost: (total / qty).toFixed(2),
+        itemDescription: itemDescription.trim() || 'شحنة بضائع تجارية',
+      }
+    }
+
+    setLoading(true)
+    try {
+      const res = await api.post('/calculator/calculate', {
+        itemDescription: itemDescription.trim() || 'شحنة بضائع تجارية',
+        goodsValue: gVal,
+        freightCost: fCost,
+        insuranceCost: iCost,
+        customsRate: cRate,
+        portHandlingFee: pFee,
+        clearanceFee: clFee,
+        vatRate: vRate,
+        quantity: qty,
+        currency,
+        saveToDb: Boolean(user),
       })
+
+      if (res?.data?.calculation) {
+        const calc = res.data.calculation
+        const unitLanded = (Number(calc.totalLandedCost || 0) / qty).toFixed(2)
+        const resultWithQty = {
+          ...calc,
+          quantity: qty,
+          unitLandedCost: unitLanded,
+        }
+        setCalculationResult(resultWithQty)
+
+        if (user) {
+          if (calc.id) saveQtyForId(calc.id, qty)
+          setSuccessToast('تم حساب التكلفة وحفظها بنجاح في قاعدة البيانات!')
+          fetchHistory()
+        } else {
+          const localEntry = {
+            ...resultWithQty,
+            id: `local-${Date.now()}`,
+            createdAt: new Date().toISOString(),
+          }
+          const updatedLocal = [localEntry, ...readLocalHistory()].slice(0, 20)
+          writeLocalHistory(updatedLocal)
+          setLocalHistory(updatedLocal)
+          setSuccessToast('تم الحفظ محلياً مؤقتاً — سجّل الدخول للمزامنة')
+        }
+        setTimeout(() => setSuccessToast(''), 4000)
+        return
+      }
+      throw new Error('Unexpected calculator response')
+    } catch {
+      const localResult = computeLocalResult()
+      setCalculationResult(localResult)
+      const localEntry = {
+        ...localResult,
+        id: `local-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+      }
+      const updatedLocal = [localEntry, ...readLocalHistory()].slice(0, 20)
+      writeLocalHistory(updatedLocal)
+      setLocalHistory(updatedLocal)
+      setSuccessToast('تم الحفظ محلياً مؤقتاً — سجّل الدخول للمزامنة')
+      setTimeout(() => setSuccessToast(''), 4000)
     } finally {
       setLoading(false)
     }
@@ -163,6 +252,14 @@ export default function LandedCostCalculatorPage() {
   }
 
   const handleDeleteHistory = async (id) => {
+    if (!user || String(id).startsWith('local-')) {
+      const remaining = readLocalHistory().filter((item) => item.id !== id)
+      writeLocalHistory(remaining)
+      setLocalHistory(remaining)
+      setSuccessToast('تم حذف السجل المحلي بنجاح')
+      setTimeout(() => setSuccessToast(''), 3000)
+      return
+    }
     try {
       await api.delete(`/calculator/${id}`)
       setHistory((prev) => prev.filter((item) => item.id !== id))
@@ -174,18 +271,21 @@ export default function LandedCostCalculatorPage() {
   }
 
   const loadHistoryItem = (item) => {
+    const qtyMap = readSavedQtyMap()
+    const itemQty = Math.max(1, Number(item.quantity || qtyMap[item.id] || 1))
     setGoodsValue(item.goodsValue)
     setFreightCost(item.freightCost)
     setInsuranceCost(item.insuranceCost || '')
     setCustomsRate(item.customsRate)
     setPortHandlingFee(item.portHandlingFee || '')
     setClearanceFee(item.clearanceFee || '')
+    setQuantity(String(itemQty))
     setCurrency(item.currency || 'USD')
     setItemDescription(item.itemDescription || '')
     setCalculationResult({
       ...item,
-      quantity: 1,
-      unitLandedCost: item.totalLandedCost,
+      quantity: itemQty,
+      unitLandedCost: (Number(item.totalLandedCost || 0) / itemQty).toFixed(2),
     })
     window.scrollTo({ top: 350, behavior: 'smooth' })
   }
@@ -583,16 +683,18 @@ export default function LandedCostCalculatorPage() {
           </div>
         </div>
 
-        {/* Previous History Section (Saved Calculations in MongoDB) */}
-        {history.length > 0 && (
+        {/* Previous History Section (Saved Calculations in MongoDB or localStorage) */}
+        {displayedHistory.length > 0 && (
           <section className="mt-12 bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-100 space-y-6">
             <div className="flex items-center justify-between border-b border-gray-100 pb-4">
               <div className="flex items-center gap-3">
                 <Clock className="w-5 h-5 text-[#FB8731]" />
-                <h3 className="text-lg font-black text-[#011222]">سجل حساباتك المحفوظة في قاعدة البيانات</h3>
+                <h3 className="text-lg font-black text-[#011222]">
+                  {user ? 'سجل حساباتك المحفوظة في قاعدة البيانات' : 'سجل حساباتك المحفوظة محلياً (مؤقتاً)'}
+                </h3>
               </div>
               <span className="text-xs text-gray-500 font-bold">
-                {history.length} حسابات محفوظة
+                {displayedHistory.length} حسابات محفوظة
               </span>
             </div>
 
@@ -610,7 +712,7 @@ export default function LandedCostCalculatorPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 font-medium">
-                  {history.map((item) => (
+                  {displayedHistory.map((item) => (
                     <tr key={item.id} className="hover:bg-gray-50/60 transition-colors">
                       <td className="py-3.5 pr-2 font-bold text-[#011222]">
                         {item.itemDescription || 'شحنة بضائع'}

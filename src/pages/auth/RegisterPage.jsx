@@ -64,8 +64,9 @@ const countriesList = [
 
 export default function RegisterPage() {
   const [accountType, setAccountType] = useState('importer') // 'importer' | 'provider'
-  const [agreeTerms, setAgreeTerms] = useState(true)
+  const [agreeTerms, setAgreeTerms] = useState(false)
   const [uploadedFile, setUploadedFile] = useState(null)
+  const [uploadedFileObj, setUploadedFileObj] = useState(null)
   const [selectedCountryCode, setSelectedCountryCode] = useState('SA')
   const [formError, setFormError] = useState('')
   const navigate = useNavigate()
@@ -111,9 +112,16 @@ export default function RegisterPage() {
   }
 
   const handleFileUpload = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setUploadedFile(e.target.files[0].name)
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (file.size > 10 * 1024 * 1024) {
+      setFormError('حجم الملف يتجاوز الحد الأقصى المسموح (10 ميجابايت)')
+      e.target.value = ''
+      return
     }
+    if (formError) setFormError('')
+    setUploadedFile(file.name)
+    setUploadedFileObj(file)
   }
 
   const handleSubmit = (e) => {
@@ -126,6 +134,10 @@ export default function RegisterPage() {
     }
     if (formData.password && formData.password !== formData.confirmPassword) {
       setFormError('كلمة المرور وتأكيدها غير متطابقين!')
+      return
+    }
+    if (!agreeTerms) {
+      setFormError('يجب الموافقة على الشروط والأحكام وسياسة الخصوصية للمتابعة')
       return
     }
 
@@ -149,7 +161,8 @@ export default function RegisterPage() {
         companyName,
         crNumber,
         companyAddress: formData.companyAddress || '',
-        businessType: formData.businessType || formData.serviceType || 'تجارة واستيراد'
+        businessType: formData.businessType || formData.serviceType || 'تجارة واستيراد',
+        uploadedFile: uploadedFileObj || null,
       }
     })
   }
@@ -628,14 +641,25 @@ export default function RegisterPage() {
               {/* Terms Checkbox */}
               <div className="flex items-center justify-start pt-1">
                 <div className="flex items-center gap-2 select-none">
-                  <div
-                    onClick={() => setAgreeTerms(!agreeTerms)}
-                    className={`w-4 h-4 rounded flex items-center justify-center transition-all cursor-pointer ${
-                      agreeTerms ? 'bg-[#FB8731] text-white shadow-xs' : 'border border-gray-300 bg-white'
-                    }`}
-                  >
-                    {agreeTerms && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                  </div>
+                  <label className="inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={agreeTerms}
+                      onChange={(e) => {
+                        setAgreeTerms(e.target.checked)
+                        if (e.target.checked && formError) setFormError('')
+                      }}
+                      className="sr-only"
+                      aria-label="الموافقة على الشروط والأحكام"
+                    />
+                    <span
+                      className={`w-4 h-4 rounded flex items-center justify-center transition-all ${
+                        agreeTerms ? 'bg-[#FB8731] text-white shadow-xs' : 'border border-gray-300 bg-white'
+                      }`}
+                    >
+                      {agreeTerms && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                    </span>
+                  </label>
                   <span className="text-xs text-[#011222]">
                     أوافق على{' '}
                     <button

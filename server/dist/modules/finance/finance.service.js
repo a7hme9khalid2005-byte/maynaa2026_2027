@@ -5,6 +5,13 @@ const prisma_js_1 = require("../../config/prisma.js");
 const zatca_util_js_1 = require("../../utils/zatca.util.js");
 const prisma_util_js_1 = require("../../utils/prisma.util.js");
 const env_js_1 = require("../../config/env.js");
+const GARBLED_TEST_PATTERN = /^(تكسن|تجرب|njkb|nljn|nbmn|test)/i;
+function isGarbledFinancialText(value) {
+    const clean = String(value || '').trim();
+    if (!clean)
+        return false;
+    return GARBLED_TEST_PATTERN.test(clean);
+}
 class FinanceService {
     // 1. فحص حالة الفترة التجريبية (3 أيام مجانية) ونسبة العمولة للمستخدم
     static async getUserTrialStatus(userId) {
@@ -507,6 +514,115 @@ class FinanceService {
             },
             orderBy: { createdAt: 'desc' },
         });
+    }
+    // 12. سجل التدقيق والعمليات المالية الحقيقية فقط (دون أحداث تسجيل الدخول/التسجيل)
+    static async getFinancialAuditLog(limit = 30) {
+        const safeLimit = Math.min(Math.max(1, Number(limit) || 30), 100);
+        const financialActions = [
+            'APPROVE_BANK_TRANSFER',
+            'REJECT_BANK_TRANSFER',
+            'CONFIRM_TRANSFER',
+            'SUBMIT_TRANSFER_TO_ADMIN',
+            'CREATE_SHIPMENT',
+            'CREATE_INVOICE',
+            'PAYMENT_CONFIRMED',
+        ];
+        const [activities, directTransfers, invoices] = await Promise.all([
+            prisma_js_1.prisma.activityLog.findMany({
+                where: { action: { in: financialActions } },
+                take: safeLimit,
+                orderBy: { createdAt: 'desc' },
+                include: {
+                    user: { select: { fullName: true, role: true } },
+                },
+            }),
+            prisma_js_1.prisma.bankTransferTransaction.findMany({
+                take: safeLimit,
+                orderBy: { createdAt: 'desc' },
+                include: {
+                    invoice: { include: { shipment: true } },
+                    payer: { select: { fullName: true } },
+                    recipientProvider: { select: { fullName: true } },
+                },
+            }),
+            prisma_js_1.prisma.invoice.findMany({
+                take: 20,
+                orderBy: { createdAt: 'desc' },
+                include: {
+                    shipment: {
+                        include: {
+                            importer: { select: { fullName: true } },
+                        },
+                    },
+                },
+            }),
+        ]);
+        const entries = [];
+        for (const t of directTransfers) {
+            if (isGarbledFinancialText(t.transferRefNumber) || isGarbledFinancialText(t.senderAccountName))
+                continue;
+            const ratePct = Math.round(Number(t.commissionRate || 0) * 1000) / 10;
+            const operationType = t.status === 'CONFIRMED_BY_PROVIDER'
+                ? 'تحويل بنكي مؤكد'
+                : t.status === 'APPROVED_BY_ADMIN_PENDING_PROVIDER'
+                    ? 'تحويل معتمد إدارياً'
+                    : t.status === 'REJECTED_BY_ADMIN' || t.status === 'REJECTED_BY_PROVIDER'
+                        ? 'إشعار تحويل مرفوض'
+                        : 'إشعار تحويل بنكي خارجي';
+            entries.push({
+                id: `trx-${t.id}`,
+                action: t.status,
+                createdAt: t.createdAt,
+                operationType,
+                description: `حوالة مرجعية ${t.transferRefNumber} (${t.senderBankName || t.recipientBankName || 'تحويل بنكي'})${t.invoice?.invoiceNumber ? ` — فاتورة ${t.invoice.invoiceNumber}` : ''}`,
+                user: t.payer?.fullName || t.recipientName || 'عميل المنصة',
+                extraDetails: `$${Number(t.transferAmount || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} • عمولة ${ratePct}%`,
+            });
+        }
+        for (const inv of invoices) {
+            if (isGarbledFinancialText(inv.shipment?.trackingNumber))
+                continue;
+            const subtotal = Number(inv.subtotal || 0);
+            const tax = Number(inv.taxAmount || 0);
+            const safeTotal = subtotal > 0 ? parseFloat((subtotal + tax).toFixed(2)) : Number(inv.totalAmount || 0);
+            const isPaid = inv.paymentStatus === 'PAID_TO_PROVIDER' || inv.paymentStatus === 'PAID';
+            entries.push({
+                id: `inv-${inv.id}`,
+                action: 'INVOICE',
+                createdAt: inv.createdAt,
+                operationType: isPaid ? 'فاتورة ضريبية معتمدة' : 'فاتورة ضريبية صادرة',
+                description: `فاتورة ${inv.invoiceNumber}${inv.shipment?.trackingNumber ? ` للشحنة ${inv.shipment.trackingNumber}` : ''}`,
+                user: inv.shipment?.importer?.fullName || 'عميل المنصة',
+                extraDetails: `$${safeTotal.toLocaleString('en-US', { maximumFractionDigits: 2 })}`,
+            });
+        }
+        for (const act of activities) {
+            if (isGarbledFinancialText(act.details))
+                continue;
+            const amountMatch = act.details?.match(/\$[\d,]+(?:\.\d+)?/)?.[0];
+            const operationType = act.action === 'APPROVE_BANK_TRANSFER'
+                ? 'اعتماد تحويل بنكي'
+                : act.action === 'REJECT_BANK_TRANSFER'
+                    ? 'رفض إشعار تحويل'
+                    : act.action === 'CONFIRM_TRANSFER'
+                        ? 'تأكيد استلام الحوالة'
+                        : act.action === 'SUBMIT_TRANSFER_TO_ADMIN'
+                            ? 'إرسال إشعار تحويل'
+                            : act.action === 'CREATE_SHIPMENT'
+                                ? 'إصدار شحنة وفاتورة'
+                                : 'عملية مالية';
+            entries.push({
+                id: `act-${act.id}`,
+                action: act.action,
+                createdAt: act.createdAt,
+                operationType,
+                description: act.details || act.action,
+                user: act.user?.fullName || 'إدارة النظام',
+                extraDetails: amountMatch || 'سجل تدقيق مالي',
+            });
+        }
+        entries.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        return entries.slice(0, safeLimit);
     }
 }
 exports.FinanceService = FinanceService;

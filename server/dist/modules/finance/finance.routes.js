@@ -21,6 +21,7 @@ router.get('/admin/pending-transfers', auth_middleware_js_1.authenticate, (0, ro
 router.post('/admin/transfers/:id/approve', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), finance_controller_js_1.FinanceController.approveTransferByAdmin);
 router.post('/admin/transfers/:id/reject', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), finance_controller_js_1.FinanceController.rejectTransferByAdmin);
 router.get('/admin/all-direct-transfers', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), finance_controller_js_1.FinanceController.getAllDirectTransfers);
+router.get('/admin/audit-log', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), finance_controller_js_1.FinanceController.getFinancialAuditLog);
 // 5. مسارات مزود الخدمة للتحقق واعتماد أو رفض الحوالات (بعد تدقيق الأدمن)
 router.get('/provider/pending-transfers', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN'), finance_controller_js_1.FinanceController.getProviderPendingTransfers);
 router.post('/provider/transfers/:id/confirm', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN'), finance_controller_js_1.FinanceController.confirmTransferByProvider);

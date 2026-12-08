@@ -59,6 +59,13 @@ router.get(
   FinanceController.getAllDirectTransfers
 )
 
+router.get(
+  '/admin/audit-log',
+  authenticate,
+  requireRole('SUPER_ADMIN', 'ADMIN'),
+  FinanceController.getFinancialAuditLog
+)
+
 // 5. مسارات مزود الخدمة للتحقق واعتماد أو رفض الحوالات (بعد تدقيق الأدمن)
 router.get(
   '/provider/pending-transfers',

@@ -230,7 +230,12 @@ export default function AdminFinancePage() {
       .then((res) => {
         if (Array.isArray(res?.data)) {
           setRawDirectTransfers(res.data)
-          const mappedTransfers = res.data.map((t) => ({
+          const mappedTransfers = res.data
+            .filter((t) => {
+              const ref = String(t.transferRefNumber || '').trim()
+              return !/^(تكسن|تجرب|njkb|nljn|nbmn|test)/i.test(ref)
+            })
+            .map((t) => ({
             id: t.transferRefNumber || t.id.substring(0, 8).toUpperCase(),
             type: t.recipientProviderId ? 'تحويل بنكي' : 'سحب أرباح',
             status: t.status === 'CONFIRMED_BY_PROVIDER'
@@ -249,27 +254,25 @@ export default function AdminFinancePage() {
       })
       .catch(() => {})
 
-    // 4. جلب سجل العمليات المالية والتدقيق
-    api.get('/admin/activities')
+    // 4. جلب سجل العمليات والمعاملات المالية الحقيقية فقط (استبعاد أحداث تسجيل الدخول والتسجيل)
+    api.get('/finance/admin/audit-log')
       .then((res) => {
         if (Array.isArray(res?.data)) {
-          const mappedActivities = res.data.map((act, idx) => ({
-            id: act.id || idx,
-            dateTime: new Date(act.createdAt).toLocaleDateString('ar-SA') + ' - ' + new Date(act.createdAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }),
-            operationType: act.action === 'APPROVE_BANK_TRANSFER'
-              ? 'إتمام تحويل بنكي'
-              : act.action === 'CREATE_SHIPMENT'
-              ? 'إصدار شحنة'
-              : act.action === 'USER_REGISTERED'
-              ? 'تسجيل مستخدم'
-              : act.action === 'USER_LOGIN'
-              ? 'تسجيل دخول'
-              : 'عملية مالية',
-            description: act.details || act.action,
-            user: act.user?.fullName || 'إدارة النظام',
-            extraDetails: act.details?.includes('$') ? act.details.match(/\$[\d,]+/)?.[0] || '—' : '—',
-          }))
-          setTransactions(mappedActivities)
+          const excludedActions = new Set(['USER_LOGIN', 'USER_REGISTERED'])
+          const mappedTransactions = res.data
+            .filter((entry) => !excludedActions.has(entry.action))
+            .map((entry, idx) => ({
+              id: entry.id || idx,
+              dateTime:
+                new Date(entry.createdAt).toLocaleDateString('ar-SA') +
+                ' - ' +
+                new Date(entry.createdAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }),
+              operationType: entry.operationType || 'عملية مالية',
+              description: entry.description || '—',
+              user: entry.user || 'إدارة النظام',
+              extraDetails: entry.extraDetails || '—',
+            }))
+          setTransactions(mappedTransactions)
         }
       })
       .catch(() => {})
@@ -1312,10 +1315,10 @@ export default function AdminFinancePage() {
               </div>
             </div>
 
-            {/* Left Table (in RTL - 6 cols): طلبات التحويل و سحب الأرباح */}
+            {/* Left Table (in RTL - 6 cols): طلبات التحويل وسحب الأرباح */}
             <div className="lg:col-span-6 min-w-0 bg-white rounded-2xl p-5 shadow-sm border border-gray-100 overflow-hidden">
               <div className="pb-3 border-b border-gray-100 mb-4 text-right">
-                <h3 className="text-xs font-black text-[#011222]">طلبات التحويل و سحب الأرباح</h3>
+                <h3 className="text-xs font-black text-[#011222]">طلبات التحويل وسحب الأرباح</h3>
               </div>
 
               {/* Transfers Table */}
@@ -1372,11 +1375,11 @@ export default function AdminFinancePage() {
             </div>
           </div>
 
-          {/* Bottom Full-Width Table: إحصائيات بوابات الدفع و المعاملات المالية matching screenshot */}
+          {/* Bottom Full-Width Table: إحصائيات بوابات الدفع والمعاملات المالية matching screenshot */}
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 min-w-0 overflow-hidden">
             <div className="pb-3 border-b border-gray-100 mb-4 text-right">
               <h3 className="text-xs font-black text-[#011222]">
-                إحصائيات بوابات الدفع و المعاملات المالية
+                إحصائيات بوابات الدفع والمعاملات المالية
               </h3>
             </div>
 
@@ -1384,11 +1387,11 @@ export default function AdminFinancePage() {
               <table className="w-full text-right text-xs">
                 <thead>
                   <tr className="bg-gray-50/70 text-gray-500 font-bold border-b border-gray-100">
-                    <th className="py-3.5 px-4 text-right">التاريخ و الوقت</th>
-                    <th className="py-3.5 px-4 text-center">نوع العملية</th>
+                    <th className="py-3.5 px-4 text-right whitespace-nowrap">التاريخ والوقت</th>
+                    <th className="py-3.5 px-4 text-center whitespace-nowrap">نوع العملية</th>
                     <th className="py-3.5 px-4 text-right">البيان</th>
-                    <th className="py-3.5 px-4 text-center">المستخدم</th>
-                    <th className="py-3.5 px-4 text-left">تفاصيل إضافية</th>
+                    <th className="py-3.5 px-4 text-center whitespace-nowrap">المستخدم</th>
+                    <th className="py-3.5 px-4 text-left whitespace-nowrap">تفاصيل إضافية</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -1407,8 +1410,8 @@ export default function AdminFinancePage() {
                         </td>
                         <td className="py-3.5 px-4 font-bold text-[#011222] text-center">{tx.operationType}</td>
                         <td className="py-3.5 px-4 text-gray-700 font-medium">{tx.description}</td>
-                        <td className="py-3.5 px-4 font-bold text-gray-800 text-center">{tx.user}</td>
-                        <td className="py-3.5 px-4 font-bold text-gray-700 text-left font-mono">{tx.extraDetails}</td>
+                        <td className="py-3.5 px-4 font-bold text-gray-800 text-center whitespace-nowrap">{tx.user}</td>
+                        <td className="py-3.5 px-4 font-bold text-gray-700 text-left font-mono whitespace-nowrap" dir="ltr">{tx.extraDetails}</td>
                       </tr>
                     ))
                   )}

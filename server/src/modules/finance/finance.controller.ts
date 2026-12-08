@@ -202,4 +202,16 @@ export class FinanceController {
       return sendError(res, err.message)
     }
   }
+
+  // 12. استرجاع سجل التدقيق والمعاملات المالية الحقيقية للأدمن
+  static async getFinancialAuditLog(req: AuthRequest, res: Response) {
+    try {
+      const limitParam = Number(req.query.limit)
+      const limit = Number.isFinite(limitParam) ? limitParam : 30
+      const auditLog = await FinanceService.getFinancialAuditLog(limit)
+      return sendSuccess(res, auditLog, 'تم استرجاع سجل المعاملات المالية بنجاح')
+    } catch (err: any) {
+      return sendError(res, err.message)
+    }
+  }
 }

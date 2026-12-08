@@ -172,5 +172,17 @@ class FinanceController {
             return (0, response_util_js_1.sendError)(res, err.message);
         }
     }
+    // 12. استرجاع سجل التدقيق والمعاملات المالية الحقيقية للأدمن
+    static async getFinancialAuditLog(req, res) {
+        try {
+            const limitParam = Number(req.query.limit);
+            const limit = Number.isFinite(limitParam) ? limitParam : 30;
+            const auditLog = await finance_service_js_1.FinanceService.getFinancialAuditLog(limit);
+            return (0, response_util_js_1.sendSuccess)(res, auditLog, 'تم استرجاع سجل المعاملات المالية بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.sendError)(res, err.message);
+        }
+    }
 }
 exports.FinanceController = FinanceController;

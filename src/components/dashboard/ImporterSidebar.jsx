@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import authService from '../../services/authService'
 import { getInitials } from '../../utils/formatters'
@@ -26,9 +26,12 @@ const navItems = [
 
 export default function ImporterSidebar({ activePath }) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const { user: authUser, logout } = useAuth() || {}
   const currentUser = authUser || authService.getCurrentUser()
-  const [isOpen, setIsOpen] = useState(false)
+  const [openPath, setOpenPath] = useState(null)
+  const isOpen = openPath === pathname
+  const closeDrawer = () => setOpenPath(null)
 
   useEffect(() => {
     let lastWidth = window.innerWidth
@@ -36,10 +39,10 @@ export default function ImporterSidebar({ activePath }) {
     const handleResize = () => {
       if (window.innerWidth !== lastWidth) {
         lastWidth = window.innerWidth
-        setIsOpen(false)
+        setOpenPath(null)
       }
     }
-    const handleMediaChange = () => setIsOpen(false)
+    const handleMediaChange = () => setOpenPath(null)
     mq?.addEventListener?.('change', handleMediaChange)
     window.addEventListener('resize', handleResize)
     return () => {
@@ -54,6 +57,7 @@ export default function ImporterSidebar({ activePath }) {
   const initials = getInitials(displayName, 'مس')
 
   const handleLogout = () => {
+    closeDrawer()
     if (logout) {
       logout()
     } else {
@@ -66,7 +70,7 @@ export default function ImporterSidebar({ activePath }) {
     <>
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={() => setOpenPath(pathname)}
         aria-label="فتح القائمة الجانبية"
         className="lg:hidden fixed top-4 right-4 z-40 p-2.5 rounded-xl bg-[#011222] text-white border border-white/20 shadow-lg hover:bg-[#0E2841] transition-colors cursor-pointer"
       >
@@ -75,19 +79,19 @@ export default function ImporterSidebar({ activePath }) {
 
       {isOpen && (
         <div
-          onClick={() => setIsOpen(false)}
+          onClick={closeDrawer}
           className="fixed inset-0 bg-[#011222]/60 backdrop-blur-[2px] z-40 lg:hidden"
         />
       )}
 
       <aside
         onClick={(e) => {
-          if (e.target.closest('a')) setIsOpen(false)
+          if (e.target.closest('a')) closeDrawer()
         }}
-        className={`w-[280px] lg:w-[270px] xl:w-[320px] shrink-0 h-screen bg-[#011222] flex flex-col fixed right-0 top-0 bottom-0 z-50 lg:z-40 shadow-2xl border-l border-white/5 select-none overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] transition-all duration-300 ${
+        className={`w-[280px] lg:w-[270px] xl:w-[320px] shrink-0 h-screen bg-[#011222] flex flex-col fixed top-0 bottom-0 z-50 lg:z-40 shadow-2xl border-l border-white/5 select-none overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] transition-all duration-300 ${
           isOpen
-            ? 'translate-x-0 visible pointer-events-auto'
-            : 'translate-x-full invisible pointer-events-none lg:translate-x-0 lg:visible lg:pointer-events-auto'
+            ? 'right-0 translate-x-0 visible pointer-events-auto'
+            : '-right-full translate-x-full invisible pointer-events-none lg:right-0 lg:translate-x-0 lg:visible lg:pointer-events-auto'
         }`}
       >
       {/* Top Header & Logo */}
@@ -96,7 +100,7 @@ export default function ImporterSidebar({ activePath }) {
           <div className="flex items-center gap-2.5 text-right">
             <button
               type="button"
-              onClick={() => setIsOpen(false)}
+              onClick={closeDrawer}
               aria-label="إغلاق القائمة"
               className="lg:hidden p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             >

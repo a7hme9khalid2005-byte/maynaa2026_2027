@@ -289,7 +289,7 @@ export default function AdminHeader({
   }
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-6 bg-white pr-14 pl-4 sm:pr-14 lg:px-8 py-3.5 border-b border-gray-100 font-almarai sticky top-0 z-[1100]" dir="rtl">
+    <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-6 bg-white pr-16 pl-4 pt-14 pb-3.5 lg:px-8 lg:py-3.5 border-b border-gray-100 font-almarai sticky top-0 z-[1100]" dir="rtl">
       
       {/* 1. Right Side in RTL: Interactive Search Bar with Live Command Dropdown */}
       <div ref={searchWrapperRef} className="relative flex-1 min-w-[160px] max-w-md">

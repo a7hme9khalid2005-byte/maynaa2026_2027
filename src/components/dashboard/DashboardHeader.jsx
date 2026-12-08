@@ -13,7 +13,7 @@ export default function DashboardHeader({
   const { openNotifications, unreadCount } = useNotifications()
   const hasSearch = typeof onSearch === 'function'
   return (
-    <header className="bg-white border-b border-[#E2E8F0] pr-14 pl-4 sm:pr-14 lg:px-8 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-0 z-20 shadow-xs">
+    <header className="bg-white border-b border-[#E2E8F0] pr-16 pl-4 pt-14 pb-5 lg:px-8 lg:py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-0 z-20 shadow-xs">
       {/* Title & Subtitle */}
       <div className="flex items-center gap-3.5">
         {icon && (

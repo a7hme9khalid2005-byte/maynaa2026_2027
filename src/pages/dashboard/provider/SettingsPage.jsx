@@ -505,7 +505,7 @@ export default function SettingsPage() {
     <div className="flex min-h-screen bg-[#F0F3F8] relative overflow-hidden font-almarai" dir="rtl">
       {/* Decorative Orange Disc at Top-Left Corner (Rectangle 70 in XD) */}
       <div
-        className="absolute -top-14 -left-14 w-32 h-32 rounded-full bg-[#FB8731] pointer-events-none z-10"
+        className="hidden lg:block absolute -top-14 -left-14 w-32 h-32 rounded-full bg-[#FB8731] pointer-events-none z-10"
         aria-hidden="true"
       ></div>
 
@@ -521,7 +521,7 @@ export default function SettingsPage() {
       {/* Main Content Area */}
       <main className="flex-1 mr-0 lg:mr-[270px] xl:mr-[320px] p-4 sm:p-8 space-y-6 relative z-10 min-w-0">
         {/* Top White Header Bar - Rectangle 176 in XD */}
-        <header className="bg-white rounded-2xl px-6 sm:px-8 py-5 shadow-xs border border-gray-100 flex flex-wrap items-center justify-between gap-4 pr-14 lg:pr-8">
+        <header className="bg-white rounded-2xl pl-6 pr-16 lg:pr-8 lg:pl-8 pt-14 pb-5 lg:pt-8 lg:pb-6 shadow-xs border border-gray-100 flex flex-wrap items-center justify-between gap-4">
           {/* Right: Title & Subtitle */}
           <div className="text-right">
             <h1 className="text-2xl font-black text-[#011222] tracking-tight">الإعدادات</h1>

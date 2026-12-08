@@ -177,7 +177,7 @@ export default function Dashboard() {
     <div className="flex min-h-screen bg-[#F0F3F8] relative overflow-hidden font-almarai" dir="rtl">
       {/* Decorative Orange Disc at Top-Left Corner (Rectangle 23 in XD) */}
       <div
-        className="hidden sm:block absolute -top-14 -left-14 w-32 h-32 rounded-full bg-[#FB8731] pointer-events-none z-0"
+        className="hidden lg:block absolute -top-14 -left-14 w-32 h-32 rounded-full bg-[#FB8731] pointer-events-none z-0"
         aria-hidden="true"
       ></div>
 
@@ -222,7 +222,7 @@ export default function Dashboard() {
           </div>
 
           {/* Banner Inner Content */}
-          <div className="relative z-10 w-full h-full p-6 sm:p-8 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6 pt-16 sm:pt-12 pr-12 sm:pr-8 pl-6">
+          <div className="relative z-10 w-full h-full p-6 sm:p-8 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6 pt-14 lg:pt-8 pr-16 lg:pr-8 pl-6">
             {/* Right Side: Title & Notice Info (RTL start) */}
             <div className="flex-1 w-full min-w-0 text-right space-y-3.5">
               <div>

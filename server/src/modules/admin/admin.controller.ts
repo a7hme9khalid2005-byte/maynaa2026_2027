@@ -239,4 +239,45 @@ export class AdminController {
       return handleControllerError(res, err, 'تعذر استرجاع الفواتير', 400)
     }
   }
+
+  static async getPlatformBankAccounts(_req: Request, res: Response) {
+    try {
+      const accounts = await AdminService.getPlatformBankAccounts()
+      return sendSuccess(res, accounts, 'تم استرجاع الحسابات البنكية للمنصة')
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر استرجاع الحسابات البنكية', 400)
+    }
+  }
+
+  static async createPlatformBankAccount(req: Request, res: Response) {
+    try {
+      const created = await AdminService.createPlatformBankAccount(req.body || {})
+      return sendSuccess(res, created, 'تمت إضافة الحساب البنكي للمنصة بنجاح', 201)
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر إضافة الحساب البنكي', 400)
+    }
+  }
+
+  static async updatePlatformBankAccount(req: Request, res: Response) {
+    try {
+      const { id } = req.params
+      const updated = await AdminService.updatePlatformBankAccount(id, req.body || {})
+      return sendSuccess(res, updated, 'تم تحديث الحساب البنكي للمنصة بنجاح')
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر تحديث الحساب البنكي', 400)
+    }
+  }
+
+  static async deletePlatformBankAccount(req: Request, res: Response) {
+    try {
+      const { id } = req.params
+      const result = await AdminService.deletePlatformBankAccount(id)
+      const msg = result.deactivated
+        ? 'تم تعطيل الحساب البنكي لوجود حوالات مرتبطة به'
+        : 'تم حذف الحساب البنكي بنجاح'
+      return sendSuccess(res, result, msg)
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر حذف الحساب البنكي', 400)
+    }
+  }
 }

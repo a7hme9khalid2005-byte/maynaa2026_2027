@@ -227,5 +227,46 @@ class AdminController {
             return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر استرجاع الفواتير', 400);
         }
     }
+    static async getPlatformBankAccounts(_req, res) {
+        try {
+            const accounts = await admin_service_js_1.AdminService.getPlatformBankAccounts();
+            return (0, response_util_js_1.sendSuccess)(res, accounts, 'تم استرجاع الحسابات البنكية للمنصة');
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر استرجاع الحسابات البنكية', 400);
+        }
+    }
+    static async createPlatformBankAccount(req, res) {
+        try {
+            const created = await admin_service_js_1.AdminService.createPlatformBankAccount(req.body || {});
+            return (0, response_util_js_1.sendSuccess)(res, created, 'تمت إضافة الحساب البنكي للمنصة بنجاح', 201);
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر إضافة الحساب البنكي', 400);
+        }
+    }
+    static async updatePlatformBankAccount(req, res) {
+        try {
+            const { id } = req.params;
+            const updated = await admin_service_js_1.AdminService.updatePlatformBankAccount(id, req.body || {});
+            return (0, response_util_js_1.sendSuccess)(res, updated, 'تم تحديث الحساب البنكي للمنصة بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تحديث الحساب البنكي', 400);
+        }
+    }
+    static async deletePlatformBankAccount(req, res) {
+        try {
+            const { id } = req.params;
+            const result = await admin_service_js_1.AdminService.deletePlatformBankAccount(id);
+            const msg = result.deactivated
+                ? 'تم تعطيل الحساب البنكي لوجود حوالات مرتبطة به'
+                : 'تم حذف الحساب البنكي بنجاح';
+            return (0, response_util_js_1.sendSuccess)(res, result, msg);
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر حذف الحساب البنكي', 400);
+        }
+    }
 }
 exports.AdminController = AdminController;

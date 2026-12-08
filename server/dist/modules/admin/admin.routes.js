@@ -23,6 +23,10 @@ router.delete('/users/:id', auth_middleware_js_1.authenticate, (0, role_middlewa
 router.get('/config', auth_middleware_js_1.authenticate, admin_controller_js_1.AdminController.getConfig);
 router.put('/commissions', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.updateCommissions);
 router.put('/policy', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.updatePolicy);
+router.get('/bank-accounts', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.getPlatformBankAccounts);
+router.post('/bank-accounts', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.createPlatformBankAccount);
+router.put('/bank-accounts/:id', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.updatePlatformBankAccount);
+router.delete('/bank-accounts/:id', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.deletePlatformBankAccount);
 router.get('/search', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.search);
 router.get('/support/tickets', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.getSupportTickets);
 router.patch('/support/tickets/:id', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.updateSupportTicket);

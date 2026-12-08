@@ -263,7 +263,7 @@ model PlatformConfig {
   emailGatewayEnabled Boolean  @default(true)
   emailGatewayAddress String?  @default("noreply@meynaa.com")
   smsGatewayEnabled   Boolean  @default(true)
-  smsGatewaySender    String?  @default("شركة الاتصالات الفلسطينية")
+  smsGatewaySender    String?  @default("MEYNAA Logistics")
   webhookEnabled      Boolean  @default(true)
   webhookUrl          String?  @default("https://api.meynaa.com/webhook")
   updatedAt           DateTime @updatedAt

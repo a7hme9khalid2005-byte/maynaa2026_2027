@@ -142,7 +142,14 @@ class AdminService {
                     commissionLand: 1.5,
                     commissionCustom: 1.0,
                     vatPercentage: 15.0,
+                    smsGatewaySender: 'MEYNAA Logistics',
                 },
+            });
+        }
+        else if (!config.smsGatewaySender || config.smsGatewaySender === 'شركة الاتصالات الفلسطينية') {
+            config = await prisma_js_1.prisma.platformConfig.update({
+                where: { id: config.id },
+                data: { smsGatewaySender: 'MEYNAA Logistics' },
             });
         }
         return config;
@@ -577,6 +584,117 @@ class AdminService {
                 totalAmount: safeTotal,
             };
         });
+    }
+    // 10. إدارة الحسابات البنكية / الآيبان المعتمدة للمنصة
+    static async getPlatformBankAccounts() {
+        return prisma_js_1.prisma.platformBankAccount.findMany({
+            orderBy: { createdAt: 'asc' },
+        });
+    }
+    static async createPlatformBankAccount(params) {
+        const bankNameAr = String(params.bankNameAr || '').trim();
+        const accountName = String(params.accountName || '').trim();
+        const ibanNumber = String(params.ibanNumber || '').replace(/\s+/g, '').toUpperCase();
+        const accountNum = String(params.accountNum || '').trim();
+        if (!bankNameAr || !accountName || ibanNumber.length < 10 || !accountNum) {
+            const err = new Error('يرجى إدخال اسم البنك واسم المستفيد ورقم الآيبان ورقم الحساب بشكل صحيح');
+            err.status = 400;
+            throw err;
+        }
+        const existing = await prisma_js_1.prisma.platformBankAccount.findUnique({ where: { ibanNumber } });
+        if (existing) {
+            const err = new Error('رقم الآيبان (IBAN) مسجل مسبقاً');
+            err.status = 400;
+            throw err;
+        }
+        return prisma_js_1.prisma.platformBankAccount.create({
+            data: {
+                bankNameAr: bankNameAr.slice(0, 120),
+                bankNameEn: params.bankNameEn ? String(params.bankNameEn).trim().slice(0, 120) : null,
+                accountName: accountName.slice(0, 140),
+                ibanNumber: ibanNumber.slice(0, 40),
+                accountNum: accountNum.slice(0, 50),
+                swiftCode: params.swiftCode ? String(params.swiftCode).trim().toUpperCase().slice(0, 20) : null,
+                currency: params.currency ? String(params.currency).trim().toUpperCase().slice(0, 10) : 'SAR',
+                isActive: typeof params.isActive === 'boolean' ? params.isActive : true,
+            },
+        });
+    }
+    static async updatePlatformBankAccount(id, params) {
+        const validId = (0, prisma_util_js_1.assertValidObjectId)(id, 'معرّف الحساب البنكي غير صالح');
+        const existing = await prisma_js_1.prisma.platformBankAccount.findUnique({ where: { id: validId } });
+        if (!existing) {
+            const err = new Error('الحساب البنكي غير موجود');
+            err.status = 404;
+            throw err;
+        }
+        const data = {};
+        if (params.bankNameAr !== undefined) {
+            const v = String(params.bankNameAr).trim();
+            if (!v)
+                throw Object.assign(new Error('اسم البنك مطلوب'), { status: 400 });
+            data.bankNameAr = v.slice(0, 120);
+        }
+        if (params.bankNameEn !== undefined) {
+            data.bankNameEn = params.bankNameEn ? String(params.bankNameEn).trim().slice(0, 120) : null;
+        }
+        if (params.accountName !== undefined) {
+            const v = String(params.accountName).trim();
+            if (!v)
+                throw Object.assign(new Error('اسم المستفيد مطلوب'), { status: 400 });
+            data.accountName = v.slice(0, 140);
+        }
+        if (params.ibanNumber !== undefined) {
+            const v = String(params.ibanNumber).replace(/\s+/g, '').toUpperCase();
+            if (v.length < 10)
+                throw Object.assign(new Error('رقم الآيبان (IBAN) غير صالح'), { status: 400 });
+            if (v !== existing.ibanNumber) {
+                const dup = await prisma_js_1.prisma.platformBankAccount.findUnique({ where: { ibanNumber: v } });
+                if (dup)
+                    throw Object.assign(new Error('رقم الآيبان مسجل لحساب آخر'), { status: 400 });
+            }
+            data.ibanNumber = v.slice(0, 40);
+        }
+        if (params.accountNum !== undefined) {
+            const v = String(params.accountNum).trim();
+            if (!v)
+                throw Object.assign(new Error('رقم الحساب مطلوب'), { status: 400 });
+            data.accountNum = v.slice(0, 50);
+        }
+        if (params.swiftCode !== undefined) {
+            data.swiftCode = params.swiftCode ? String(params.swiftCode).trim().toUpperCase().slice(0, 20) : null;
+        }
+        if (params.currency !== undefined) {
+            data.currency = String(params.currency).trim().toUpperCase().slice(0, 10) || 'SAR';
+        }
+        if (typeof params.isActive === 'boolean') {
+            data.isActive = params.isActive;
+        }
+        return prisma_js_1.prisma.platformBankAccount.update({
+            where: { id: validId },
+            data,
+        });
+    }
+    static async deletePlatformBankAccount(id) {
+        const validId = (0, prisma_util_js_1.assertValidObjectId)(id, 'معرّف الحساب البنكي غير صالح');
+        const existing = await prisma_js_1.prisma.platformBankAccount.findUnique({
+            where: { id: validId },
+            include: { _count: { select: { transfers: true } } },
+        });
+        if (!existing) {
+            const err = new Error('الحساب البنكي غير موجود');
+            err.status = 404;
+            throw err;
+        }
+        if ((existing._count?.transfers || 0) > 0) {
+            const account = await prisma_js_1.prisma.platformBankAccount.update({
+                where: { id: validId },
+                data: { isActive: false },
+            });
+            return { deleted: false, deactivated: true, account };
+        }
+        await prisma_js_1.prisma.platformBankAccount.delete({ where: { id: validId } });
+        return { deleted: true, deactivated: false, id: validId };
     }
 }
 exports.AdminService = AdminService;

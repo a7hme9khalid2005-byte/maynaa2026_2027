@@ -25,7 +25,10 @@ import {
   Eye,
   X,
   Sliders,
-  Plus
+  Plus,
+  Landmark,
+  Trash2,
+  Edit3
 } from 'lucide-react'
 
 // Policy default texts matching screenshot exactly
@@ -177,9 +180,23 @@ export default function AdminSettingsPage() {
     emailEnabled: true,
     emailAddress: 'noreply@meynaa.com',
     smsEnabled: true,
-    smsSender: 'شركة الاتصالات الفلسطينية',
+    smsSender: 'MEYNAA Logistics',
     webhookEnabled: true,
     webhookUrl: 'https://api.meynaa.com/webhook'
+  })
+
+  // Platform Bank Accounts / IBAN Management State
+  const [bankAccounts, setBankAccounts] = useState([])
+  const [loadingBanks, setLoadingBanks] = useState(true)
+  const [savingBank, setSavingBank] = useState(false)
+  const [editingBankId, setEditingBankId] = useState(null)
+  const [bankForm, setBankForm] = useState({
+    bankNameAr: '',
+    accountName: 'شركة ميناء للخدمات اللوجستية',
+    ibanNumber: '',
+    accountNum: '',
+    swiftCode: '',
+    currency: 'SAR'
   })
 
   // Saving States
@@ -199,7 +216,7 @@ export default function AdminSettingsPage() {
     }, 3500)
   }
 
-  // قراءة نسب العمولات والسياسات والأسئلة الشائعة الحية من قاعدة البيانات
+  // قراءة نسب العمولات والسياسات والأسئلة الشائعة والحسابات البنكية الحية من قاعدة البيانات
   useEffect(() => {
     api.get('/admin/config')
       .then((res) => {
@@ -212,9 +229,9 @@ export default function AdminSettingsPage() {
           })
 
           setPolicyTexts((prev) => ({
-            terms: res.data.termsText || prev.terms,
-            privacy: res.data.privacyText || prev.privacy,
-            faqs: res.data.faqsText || prev.faqs
+            terms: res.data.termsText ?? prev.terms,
+            privacy: res.data.privacyText ?? prev.privacy,
+            faqs: res.data.faqsText ?? prev.faqs
           }))
 
           if (res.data.faqs) {
@@ -240,11 +257,15 @@ export default function AdminSettingsPage() {
             res.data.smsGatewaySender !== undefined ||
             res.data.webhookUrl !== undefined
           ) {
+            const loadedSms = res.data.smsGatewaySender
             setGateways({
               emailEnabled: res.data.emailGatewayEnabled ?? true,
               emailAddress: res.data.emailGatewayAddress || 'noreply@meynaa.com',
               smsEnabled: res.data.smsGatewayEnabled ?? true,
-              smsSender: res.data.smsGatewaySender || 'شركة الاتصالات الفلسطينية',
+              smsSender:
+                !loadedSms || loadedSms === 'شركة الاتصالات الفلسطينية'
+                  ? 'MEYNAA Logistics'
+                  : loadedSms,
               webhookEnabled: res.data.webhookEnabled ?? true,
               webhookUrl: res.data.webhookUrl || 'https://api.meynaa.com/webhook'
             })
@@ -255,6 +276,15 @@ export default function AdminSettingsPage() {
         showToast(err?.data?.message || err?.message || 'تعذر تحميل إعدادات المنصة من قاعدة البيانات', 'error')
       })
 
+    api.get('/admin/bank-accounts')
+      .then((res) => {
+        if (Array.isArray(res?.data)) {
+          setBankAccounts(res.data)
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingBanks(false))
+
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     }
@@ -262,12 +292,54 @@ export default function AdminSettingsPage() {
 
   const applyMarkdownFormat = (targetKey, before, after = '', placeholder = '') => {
     const el = targetKey === 'privacy' ? privacyTextareaRef.current : generalTextareaRef.current
-    const currentVal = policyTexts[targetKey] || ''
     if (!el) return
 
+    const currentVal = typeof el.value === 'string' ? el.value : (policyTexts[targetKey] || '')
     const start = el.selectionStart ?? currentVal.length
     const end = el.selectionEnd ?? currentVal.length
     const selected = currentVal.slice(start, end)
+
+    // Toggle off if already wrapped around selection or around cursor
+    const hasSurroundingMarkers =
+      start >= before.length &&
+      currentVal.slice(start - before.length, start) === before &&
+      currentVal.slice(end, end + after.length) === after
+
+    if (hasSurroundingMarkers) {
+      const unwrapped =
+        currentVal.slice(0, start - before.length) +
+        selected +
+        currentVal.slice(end + after.length)
+      setPolicyTexts((prev) => ({
+        ...prev,
+        [targetKey]: unwrapped
+      }))
+      requestAnimationFrame(() => {
+        el.focus()
+        el.setSelectionRange(start - before.length, end - before.length)
+      })
+      return
+    }
+
+    if (
+      selected &&
+      selected.startsWith(before) &&
+      selected.endsWith(after) &&
+      selected.length >= before.length + after.length
+    ) {
+      const innerText = selected.slice(before.length, selected.length - after.length)
+      const nextValue = currentVal.slice(0, start) + innerText + currentVal.slice(end)
+      setPolicyTexts((prev) => ({
+        ...prev,
+        [targetKey]: nextValue
+      }))
+      requestAnimationFrame(() => {
+        el.focus()
+        el.setSelectionRange(start, start + innerText.length)
+      })
+      return
+    }
+
     const inner = selected || placeholder
     const replacement = `${before}${inner}${after}`
     const nextValue = currentVal.slice(0, start) + replacement + currentVal.slice(end)
@@ -286,9 +358,9 @@ export default function AdminSettingsPage() {
 
   const applyMarkdownList = (targetKey) => {
     const el = targetKey === 'privacy' ? privacyTextareaRef.current : generalTextareaRef.current
-    const currentVal = policyTexts[targetKey] || ''
     if (!el) return
 
+    const currentVal = typeof el.value === 'string' ? el.value : (policyTexts[targetKey] || '')
     const start = el.selectionStart ?? currentVal.length
     const end = el.selectionEnd ?? currentVal.length
     const selected = currentVal.slice(start, end)
@@ -466,6 +538,113 @@ export default function AdminSettingsPage() {
       showToast(err?.data?.message || err?.message || 'فشل حفظ السؤال الجديد في قاعدة البيانات', 'error')
     } finally {
       setSavingFaq(false)
+    }
+  }
+
+  // Platform Bank Account CRUD Handlers
+  const resetBankForm = () => {
+    setEditingBankId(null)
+    setBankForm({
+      bankNameAr: '',
+      accountName: 'شركة ميناء للخدمات اللوجستية',
+      ibanNumber: '',
+      accountNum: '',
+      swiftCode: '',
+      currency: 'SAR'
+    })
+  }
+
+  const handleSaveBankAccount = async (e) => {
+    e.preventDefault()
+    if (savingBank) return
+    const payload = {
+      bankNameAr: bankForm.bankNameAr.trim(),
+      accountName: bankForm.accountName.trim(),
+      ibanNumber: bankForm.ibanNumber.replace(/\s+/g, '').toUpperCase(),
+      accountNum: bankForm.accountNum.trim(),
+      swiftCode: bankForm.swiftCode.trim().toUpperCase(),
+      currency: bankForm.currency.trim().toUpperCase() || 'SAR'
+    }
+    if (!payload.bankNameAr || !payload.accountName || payload.ibanNumber.length < 10 || !payload.accountNum) {
+      showToast('يرجى إدخال اسم البنك واسم المستفيد ورقم الآيبان ورقم الحساب بشكل صحيح', 'error')
+      return
+    }
+
+    try {
+      setSavingBank(true)
+      if (editingBankId) {
+        const res = await api.put(`/admin/bank-accounts/${editingBankId}`, payload)
+        if (res?.data) {
+          setBankAccounts((prev) => prev.map((b) => (b.id === editingBankId ? res.data : b)))
+        }
+        showToast('تم تحديث بيانات الحساب البنكي بنجاح', 'success')
+      } else {
+        const res = await api.post('/admin/bank-accounts', payload)
+        if (res?.data) {
+          setBankAccounts((prev) => [...prev, res.data])
+        }
+        showToast('تمت إضافة الحساب البنكي المعتمد بنجاح', 'success')
+      }
+      resetBankForm()
+    } catch (err) {
+      showToast(err?.data?.message || err?.message || 'تعذر حفظ الحساب البنكي', 'error')
+    } finally {
+      setSavingBank(false)
+    }
+  }
+
+  const handleToggleBankAccountActive = async (account) => {
+    if (savingBank) return
+    try {
+      setSavingBank(true)
+      const res = await api.put(`/admin/bank-accounts/${account.id}`, {
+        isActive: !account.isActive
+      })
+      if (res?.data) {
+        setBankAccounts((prev) => prev.map((b) => (b.id === account.id ? res.data : b)))
+      }
+      showToast(
+        !account.isActive ? 'تم تفعيل الحساب البنكي للمدفوعات المباشرة' : 'تم إيقاف الحساب البنكي مؤقتاً',
+        'success'
+      )
+    } catch (err) {
+      showToast(err?.data?.message || err?.message || 'تعذر تحديث حالة الحساب البنكي', 'error')
+    } finally {
+      setSavingBank(false)
+    }
+  }
+
+  const handleEditBankAccount = (account) => {
+    setEditingBankId(account.id)
+    setBankForm({
+      bankNameAr: account.bankNameAr || '',
+      accountName: account.accountName || '',
+      ibanNumber: account.ibanNumber || '',
+      accountNum: account.accountNum || '',
+      swiftCode: account.swiftCode || '',
+      currency: account.currency || 'SAR'
+    })
+  }
+
+  const handleDeleteBankAccount = async (account) => {
+    if (savingBank) return
+    try {
+      setSavingBank(true)
+      const res = await api.delete(`/admin/bank-accounts/${account.id}`)
+      if (res?.data?.deactivated && res?.data?.account) {
+        setBankAccounts((prev) =>
+          prev.map((b) => (b.id === account.id ? res.data.account : b))
+        )
+        showToast('تم تعطيل الحساب البنكي لوجود حوالات مرتبطة به', 'success')
+      } else {
+        setBankAccounts((prev) => prev.filter((b) => b.id !== account.id))
+        if (editingBankId === account.id) resetBankForm()
+        showToast('تم حذف الحساب البنكي بنجاح', 'success')
+      }
+    } catch (err) {
+      showToast(err?.data?.message || err?.message || 'تعذر حذف الحساب البنكي', 'error')
+    } finally {
+      setSavingBank(false)
     }
   }
 
@@ -782,12 +961,13 @@ export default function AdminSettingsPage() {
                     ref={privacyTextareaRef}
                     rows="11"
                     value={policyTexts.privacy}
-                    onChange={(e) =>
-                      setPolicyTexts({
-                        ...policyTexts,
-                        privacy: e.target.value
-                      })
-                    }
+                    onChange={(e) => {
+                      const val = e.target.value
+                      setPolicyTexts((prev) => ({
+                        ...prev,
+                        privacy: val
+                      }))
+                    }}
                     className="w-full bg-gray-50/40 border border-gray-200/80 rounded-xl p-5 text-sm text-[#011222] leading-relaxed font-medium focus:outline-none focus:border-[#0084D1] resize-none mb-4 text-right"
                   ></textarea>
 
@@ -942,12 +1122,13 @@ export default function AdminSettingsPage() {
                         ref={generalTextareaRef}
                         rows="6"
                         value={policyTexts[selectedPolicyTab]}
-                        onChange={(e) =>
-                          setPolicyTexts({
-                            ...policyTexts,
-                            [selectedPolicyTab]: e.target.value
-                          })
-                        }
+                        onChange={(e) => {
+                          const val = e.target.value
+                          setPolicyTexts((prev) => ({
+                            ...prev,
+                            [selectedPolicyTab]: val
+                          }))
+                        }}
                         className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-4 text-xs text-[#011222] leading-relaxed focus:outline-none focus:border-[#FB8731] resize-none mb-4 text-right"
                       ></textarea>
                     </div>
@@ -993,6 +1174,8 @@ export default function AdminSettingsPage() {
                       <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
                         <button
                           type="button"
+                          aria-label="تفعيل أو تعطيل بوابة رسائل البريد الإلكتروني"
+                          aria-pressed={gateways.emailEnabled}
                           disabled={savingGateways}
                           onClick={() => handleToggleGateway('emailEnabled')}
                           className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer disabled:opacity-60 focus:outline-none ${
@@ -1036,6 +1219,8 @@ export default function AdminSettingsPage() {
                       <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
                         <button
                           type="button"
+                          aria-label="تفعيل أو تعطيل خدمة الرسائل النصية SMS"
+                          aria-pressed={gateways.smsEnabled}
                           disabled={savingGateways}
                           onClick={() => handleToggleGateway('smsEnabled')}
                           className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer disabled:opacity-60 focus:outline-none ${
@@ -1078,6 +1263,8 @@ export default function AdminSettingsPage() {
                       <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
                         <button
                           type="button"
+                          aria-label="تفعيل أو تعطيل بوابة Webhooks"
+                          aria-pressed={gateways.webhookEnabled}
                           disabled={savingGateways}
                           onClick={() => handleToggleGateway('webhookEnabled')}
                           className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer disabled:opacity-60 focus:outline-none ${
@@ -1114,6 +1301,228 @@ export default function AdminSettingsPage() {
                       />
                     </div>
                   </div>
+                </div>
+              </div>
+
+              {/* SECTION 4: إدارة الحسابات البنكية والآيبان المعتمدة للمنصة */}
+              <div className="bg-[#F0F6FB] rounded-3xl p-6 border border-sky-100/70 shadow-sm space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="bg-[#011222] text-white px-7 py-2 rounded-2xl text-xs font-black inline-flex items-center gap-2 shadow-md shadow-[#011222]/15">
+                      <Landmark className="w-4 h-4 text-[#FB8731]" />
+                      <span>الحسابات البنكية والآيبان (IBAN) المعتمدة للمنصة</span>
+                    </div>
+                    <p className="text-xs text-gray-500 font-medium mt-2">
+                      الحسابات البنكية الظاهرة للمستوردين ومزودي الخدمات في مسارات التحويل البنكي المباشر
+                    </p>
+                  </div>
+                </div>
+
+                {/* Add / Edit Bank Account Form */}
+                <form
+                  onSubmit={handleSaveBankAccount}
+                  className="bg-white rounded-2xl p-5 border border-gray-100 shadow-xs space-y-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-black text-[#011222]">
+                      {editingBankId ? 'تعديل بيانات الحساب البنكي' : 'إضافة حساب بنكي معتمد جديد'}
+                    </h3>
+                    {editingBankId && (
+                      <button
+                        type="button"
+                        onClick={resetBankForm}
+                        className="text-xs font-bold text-gray-500 hover:text-[#011222] cursor-pointer"
+                      >
+                        إلغاء التعديل
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-600 mb-1">اسم البنك</label>
+                      <input
+                        type="text"
+                        required
+                        value={bankForm.bankNameAr}
+                        onChange={(e) => setBankForm({ ...bankForm, bankNameAr: e.target.value })}
+                        placeholder="مثال: مصرف الراجحي"
+                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-[#011222] focus:outline-none focus:border-[#FB8731]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-600 mb-1">اسم المستفيد</label>
+                      <input
+                        type="text"
+                        required
+                        value={bankForm.accountName}
+                        onChange={(e) => setBankForm({ ...bankForm, accountName: e.target.value })}
+                        placeholder="شركة ميناء للخدمات اللوجستية"
+                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-[#011222] focus:outline-none focus:border-[#FB8731]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-600 mb-1">رقم الآيبان (IBAN)</label>
+                      <input
+                        type="text"
+                        required
+                        dir="ltr"
+                        value={bankForm.ibanNumber}
+                        onChange={(e) => setBankForm({ ...bankForm, ibanNumber: e.target.value })}
+                        placeholder="SA4480000123456789012345"
+                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#011222] focus:outline-none focus:border-[#FB8731]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-600 mb-1">رقم الحساب</label>
+                      <input
+                        type="text"
+                        required
+                        dir="ltr"
+                        value={bankForm.accountNum}
+                        onChange={(e) => setBankForm({ ...bankForm, accountNum: e.target.value })}
+                        placeholder="123456789012"
+                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#011222] focus:outline-none focus:border-[#FB8731]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-600 mb-1">رمز السويفت (SWIFT)</label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={bankForm.swiftCode}
+                        onChange={(e) => setBankForm({ ...bankForm, swiftCode: e.target.value })}
+                        placeholder="RJHISARI"
+                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#011222] focus:outline-none focus:border-[#FB8731]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-600 mb-1">العملة</label>
+                      <select
+                        value={bankForm.currency}
+                        onChange={(e) => setBankForm({ ...bankForm, currency: e.target.value })}
+                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-[#011222] focus:outline-none focus:border-[#FB8731]"
+                      >
+                        <option value="SAR">SAR - ريال سعودي</option>
+                        <option value="USD">USD - دولار أمريكي</option>
+                        <option value="EUR">EUR - يورو</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-start">
+                    <button
+                      type="submit"
+                      disabled={savingBank}
+                      className="bg-[#011222] hover:bg-[#02203d] disabled:opacity-60 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[#FB8731]" />
+                      <span>
+                        {savingBank
+                          ? 'جارٍ الحفظ...'
+                          : editingBankId
+                            ? 'تحديث الحساب البنكي'
+                            : 'إضافة الحساب البنكي'}
+                      </span>
+                    </button>
+                  </div>
+                </form>
+
+                {/* Registered Bank Accounts List */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {loadingBanks ? (
+                    <div className="col-span-full bg-white rounded-2xl p-5 text-center text-xs font-bold text-gray-400">
+                      جاري تحميل الحسابات البنكية...
+                    </div>
+                  ) : bankAccounts.length === 0 ? (
+                    <div className="col-span-full bg-white rounded-2xl p-5 text-center text-xs font-bold text-gray-500">
+                      لا توجد حسابات بنكية مضافة حالياً
+                    </div>
+                  ) : (
+                    bankAccounts.map((acc) => (
+                      <div
+                        key={acc.id}
+                        className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xs flex flex-col justify-between gap-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h4 className="text-xs font-black text-[#011222]">{acc.bankNameAr}</h4>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  acc.isActive
+                                    ? 'bg-emerald-50 text-[#009F65]'
+                                    : 'bg-gray-100 text-gray-500'
+                                }`}
+                              >
+                                {acc.isActive ? 'مفعل' : 'معطل'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-gray-500 font-medium mt-0.5">{acc.accountName}</p>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              aria-label={`تفعيل أو تعطيل حساب ${acc.bankNameAr}`}
+                              aria-pressed={Boolean(acc.isActive)}
+                              disabled={savingBank}
+                              onClick={() => handleToggleBankAccountActive(acc)}
+                              className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer disabled:opacity-60 ${
+                                acc.isActive ? 'bg-[#009F65]' : 'bg-gray-300'
+                              }`}
+                            >
+                              <span
+                                className={`block w-3.5 h-3.5 rounded-full bg-white transition-transform ${
+                                  acc.isActive ? '-translate-x-5' : '-translate-x-1'
+                                }`}
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`تعديل حساب ${acc.bankNameAr}`}
+                              onClick={() => handleEditBankAccount(acc)}
+                              className="p-1.5 rounded-lg text-gray-500 hover:text-[#0284C7] hover:bg-sky-50 cursor-pointer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`حذف حساب ${acc.bankNameAr}`}
+                              disabled={savingBank}
+                              onClick={() => handleDeleteBankAccount(acc)}
+                              className="p-1.5 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 cursor-pointer disabled:opacity-50"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="bg-gray-50 rounded-xl p-3 space-y-1 text-[11px]">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-gray-500 font-bold">IBAN:</span>
+                            <span className="font-mono font-bold text-[#011222]" dir="ltr">
+                              {acc.ibanNumber}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-gray-500 font-bold">رقم الحساب:</span>
+                            <span className="font-mono font-bold text-gray-700" dir="ltr">
+                              {acc.accountNum} ({acc.currency || 'SAR'})
+                            </span>
+                          </div>
+                          {acc.swiftCode && (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-gray-500 font-bold">SWIFT:</span>
+                              <span className="font-mono font-bold text-gray-700" dir="ltr">
+                                {acc.swiftCode}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>

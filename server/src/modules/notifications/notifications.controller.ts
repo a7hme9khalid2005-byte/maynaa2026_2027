@@ -1,6 +1,6 @@
 import { Response } from 'express'
 import { NotificationsService } from './notifications.service.js'
-import { sendSuccess, sendError } from '../../utils/response.util.js'
+import { sendSuccess, sendError, handleControllerError } from '../../utils/response.util.js'
 import { AuthRequest } from '../../middlewares/auth.middleware.js'
 
 export class NotificationsController {
@@ -12,7 +12,7 @@ export class NotificationsController {
       const notifications = await NotificationsService.getNotifications(req.user)
       return sendSuccess(res, notifications, 'تم استرجاع الإشعارات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة الإشعار', 400)
     }
   }
 
@@ -25,7 +25,7 @@ export class NotificationsController {
       const updated = await NotificationsService.markAsRead(id, req.user)
       return sendSuccess(res, updated, 'تم تحديث حالة الإشعار')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة الإشعار', 400)
     }
   }
 
@@ -37,7 +37,7 @@ export class NotificationsController {
       await NotificationsService.markAllAsRead(req.user.id, req.user.role)
       return sendSuccess(res, null, 'تم تحديد كافة الإشعارات كمقروءة')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة الإشعار', 400)
     }
   }
 
@@ -50,7 +50,7 @@ export class NotificationsController {
       const deleted = await NotificationsService.deleteNotification(id, req.user)
       return sendSuccess(res, deleted, 'تم حذف الإشعار بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة الإشعار', 400)
     }
   }
 
@@ -62,7 +62,7 @@ export class NotificationsController {
       const result = await NotificationsService.clearAllNotifications(req.user)
       return sendSuccess(res, result, 'تم مسح كافة الإشعارات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة الإشعار', 400)
     }
   }
 }

@@ -12,7 +12,7 @@ class FleetController {
             return (0, response_util_js_1.sendSuccess)(res, trucks, 'تم استرجاع قائمة الشاحنات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الأسطول', 400);
         }
     }
     static async updateTelemetry(req, res) {
@@ -51,7 +51,7 @@ class FleetController {
             return (0, response_util_js_1.sendSuccess)(res, truck, 'تم تحديث إحداثيات الشاحنة بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الأسطول', 400);
         }
     }
     static async getActiveAlerts(req, res) {
@@ -60,7 +60,7 @@ class FleetController {
             return (0, response_util_js_1.sendSuccess)(res, alerts, 'تم استرجاع تنبيهات الطوارئ النشطة');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الأسطول', 400);
         }
     }
     static async resolveAlert(req, res) {
@@ -70,7 +70,7 @@ class FleetController {
             return (0, response_util_js_1.sendSuccess)(res, alert, 'تمت معالجة التنبيه بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الأسطول', 400);
         }
     }
 }

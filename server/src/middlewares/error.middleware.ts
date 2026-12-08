@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { logger } from '../utils/logger.util.js'
-import { sendError } from '../utils/response.util.js'
+import { sendError, sanitizeControllerError, isInternalDatabaseError } from '../utils/response.util.js'
 
 export function errorHandler(
   err: any,
@@ -14,12 +14,13 @@ export function errorHandler(
     return sendError(res, `خطأ في رفع الملف: ${err.message}`, 400)
   }
 
-  const statusCode = err.status || err.statusCode || 500
+  const isDbErr = isInternalDatabaseError(err)
+  const statusCode = isDbErr ? 500 : err.status || err.statusCode || 500
   const isDev = process.env.NODE_ENV === 'development'
   const message =
     statusCode >= 500 && !isDev
       ? 'حدث خطأ داخلي في الخادم، يرجى المحاولة لاحقاً'
-      : err.message || 'حدث خطأ داخلي في الخادم'
+      : sanitizeControllerError(err, 'حدث خطأ داخلي في الخادم')
 
   return sendError(res, message, statusCode, isDev ? err.stack : undefined)
 }

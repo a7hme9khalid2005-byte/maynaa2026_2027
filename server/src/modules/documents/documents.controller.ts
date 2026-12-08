@@ -1,6 +1,6 @@
 import { Response } from 'express'
 import { DocumentsService } from './documents.service.js'
-import { sendSuccess, sendError } from '../../utils/response.util.js'
+import { sendSuccess, sendError, handleControllerError } from '../../utils/response.util.js'
 import { isAdminRole } from '../../utils/prisma.util.js'
 import { AuthRequest } from '../../middlewares/auth.middleware.js'
 
@@ -32,7 +32,7 @@ export class DocumentsController {
 
       return sendSuccess(res, doc, 'تم حفظ المستند بنجاح', 201)
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر تنفيذ عملية المستند', 400)
     }
   }
 
@@ -43,7 +43,7 @@ export class DocumentsController {
       const docs = await DocumentsService.getUserDocuments(userId)
       return sendSuccess(res, docs, 'تم جلب المستندات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر تنفيذ عملية المستند', 400)
     }
   }
 
@@ -54,7 +54,7 @@ export class DocumentsController {
       const docs = await DocumentsService.getShipmentDocuments(shipmentId, req.user)
       return sendSuccess(res, docs, 'تم استرجاع مستندات الشحنة')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر تنفيذ عملية المستند', 400)
     }
   }
 
@@ -66,7 +66,7 @@ export class DocumentsController {
       await DocumentsService.deleteDocument(id, req.user!)
       return sendSuccess(res, null, 'تم حذف المستند بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر تنفيذ عملية المستند', 400)
     }
   }
 }

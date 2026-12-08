@@ -3,6 +3,12 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AdminController = void 0;
 const admin_service_js_1 = require("./admin.service.js");
 const response_util_js_1 = require("../../utils/response.util.js");
+function parseBoundedLimit(raw, fallback, min = 1, max = 100) {
+    const parsed = Number.parseInt(String(raw ?? ''), 10);
+    if (!Number.isFinite(parsed))
+        return fallback;
+    return Math.min(Math.max(parsed, min), max);
+}
 class AdminController {
     static async getKPIs(_req, res) {
         try {
@@ -10,7 +16,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, kpis, 'تم استرجاع إحصائيات لوحة التحكم');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر استرجاع إحصائيات لوحة التحكم', 400);
         }
     }
     static async getConfig(_req, res) {
@@ -19,7 +25,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, config, 'تم استرجاع إعدادات المنصة');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر استرجاع إعدادات المنصة', 400);
         }
     }
     static async updateCommissions(req, res) {
@@ -40,7 +46,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, updated, 'تم تحديث نسب العمولات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تحديث نسب العمولات', 400);
         }
     }
     static async updatePolicy(req, res) {
@@ -91,7 +97,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, updated, 'تم تحديث نصوص السياسات والشروط وبوابات الربط بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تحديث نسب العمولات', 400);
         }
     }
     static async search(req, res) {
@@ -101,7 +107,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, results, 'نتائج البحث السريع');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الإدارة', 400);
         }
     }
     static async getUsers(_req, res) {
@@ -110,7 +116,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, users, 'تم استرجاع قائمة المستخدمين من قاعدة البيانات');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الإدارة', 400);
         }
     }
     static async updateUserStatus(req, res) {
@@ -121,7 +127,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, updated, 'تم تحديث حالة المستخدم بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تحديث نسب العمولات', 400);
         }
     }
     static async deleteUser(req, res) {
@@ -131,7 +137,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, null, 'تم حذف المستخدم من قاعدة البيانات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تحديث نسب العمولات', 400);
         }
     }
     static async getSupportTickets(req, res) {
@@ -141,7 +147,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, tickets, 'تم استرجاع تذاكر الدعم والرسائل الموحدة');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الإدارة', 400);
         }
     }
     static async updateSupportTicket(req, res) {
@@ -152,7 +158,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, updated, 'تم تحديث تذكرة الدعم الفني بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تحديث نسب العمولات', 400);
         }
     }
     static async createSupportTicket(req, res) {
@@ -161,7 +167,7 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, created, 'تم إنشاء تذكرة دعم أو رسالة جديدة بنجاح', 201);
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تحديث نسب العمولات', 400);
         }
     }
     static async createPublicContactTicket(req, res) {
@@ -184,27 +190,27 @@ class AdminController {
             return (0, response_util_js_1.sendSuccess)(res, created, 'تم استلام رسالتك بنجاح وسيتواصل معك فريقنا قريباً', 201);
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message || 'تعذر إرسال الرسالة حالياً', err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر إرسال الرسالة حالياً', 400);
         }
     }
     static async getActivityLogs(req, res) {
         try {
-            const limit = req.query.limit ? parseInt(req.query.limit) : 10;
+            const limit = parseBoundedLimit(req.query.limit, 10, 1, 100);
             const logs = await admin_service_js_1.AdminService.getActivityLogs(limit);
             return (0, response_util_js_1.sendSuccess)(res, logs, 'تم استرجاع سجل الأنشطة الحية');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر استرجاع سجل الأنشطة', 400);
         }
     }
     static async getInvoices(req, res) {
         try {
-            const limit = req.query.limit ? parseInt(req.query.limit) : 20;
+            const limit = parseBoundedLimit(req.query.limit, 20, 1, 100);
             const invoices = await admin_service_js_1.AdminService.getInvoices(limit);
             return (0, response_util_js_1.sendSuccess)(res, invoices, 'تم استرجاع الفواتير المعتمدة');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر استرجاع الفواتير', 400);
         }
     }
 }

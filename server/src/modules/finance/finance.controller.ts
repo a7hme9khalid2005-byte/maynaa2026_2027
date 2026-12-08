@@ -1,6 +1,6 @@
 import { Request, Response } from 'express'
 import { FinanceService } from './finance.service.js'
-import { sendSuccess, sendError } from '../../utils/response.util.js'
+import { sendSuccess, sendError, handleControllerError } from '../../utils/response.util.js'
 import { AuthRequest } from '../../middlewares/auth.middleware.js'
 import { SocketService } from '../websocket/socket.service.js'
 
@@ -14,7 +14,7 @@ export class FinanceController {
       const trial = await FinanceService.getUserTrialStatus(req.user.id)
       return sendSuccess(res, trial, 'تم جلب حالة الفترة التجريبية ونسبة العمولة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 
@@ -27,7 +27,7 @@ export class FinanceController {
       const transfers = await FinanceService.getImporterTransfers(req.user.id)
       return sendSuccess(res, transfers, 'تم جلب سجل الحوالات البنكية بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 
@@ -41,7 +41,7 @@ export class FinanceController {
       const details = await FinanceService.getProviderBankDetails(shipmentId, req.user)
       return sendSuccess(res, details, 'تم استرجاع الحساب البنكي لمزود الخدمة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر استرجاع الحساب البنكي لمزود الخدمة', 400)
     }
   }
 
@@ -68,16 +68,40 @@ export class FinanceController {
         return sendError(res, 'يجب تسجيل الدخول', 401)
       }
 
+      let parsedSubtotal: number | undefined
+      if (subtotalAmount !== undefined && subtotalAmount !== null && String(subtotalAmount).trim() !== '') {
+        parsedSubtotal = Number(subtotalAmount)
+        if (!Number.isFinite(parsedSubtotal) || parsedSubtotal <= 0) {
+          return sendError(res, 'قيمة المبلغ الأساسي غير صالحة', 400)
+        }
+      }
+
+      let parsedTransferAmount: number | undefined
+      if (transferAmount !== undefined && transferAmount !== null && String(transferAmount).trim() !== '') {
+        parsedTransferAmount = Number(transferAmount)
+        if (!Number.isFinite(parsedTransferAmount) || parsedTransferAmount <= 0) {
+          return sendError(res, 'قيمة مبلغ الحوالة غير صالحة', 400)
+        }
+      }
+
+      const parsedTransferDate =
+        transferDate !== undefined && transferDate !== null && String(transferDate).trim() !== ''
+          ? new Date(String(transferDate))
+          : new Date()
+      if (Number.isNaN(parsedTransferDate.getTime())) {
+        return sendError(res, 'تاريخ التحويل غير صالح', 400)
+      }
+
       const result = await FinanceService.submitTransferToAdmin({
         invoiceId,
         payerId: req.user.id,
         currency: currency || 'USD',
-        subtotalAmount: subtotalAmount ? parseFloat(subtotalAmount) : undefined,
+        subtotalAmount: parsedSubtotal,
         senderBankName,
         senderAccountName,
         transferRefNumber,
-        transferAmount: transferAmount ? parseFloat(transferAmount) : undefined,
-        transferDate: new Date(transferDate || Date.now()),
+        transferAmount: parsedTransferAmount,
+        transferDate: parsedTransferDate,
         receiptFileUrl,
       })
 
@@ -99,7 +123,7 @@ export class FinanceController {
         201
       )
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 
@@ -109,7 +133,7 @@ export class FinanceController {
       const transfers = await FinanceService.getAdminPendingTransfers()
       return sendSuccess(res, transfers, 'تم استرجاع الحوالات المعلقة لتدقيق الإدارة')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 
@@ -136,7 +160,7 @@ export class FinanceController {
 
       return sendSuccess(res, result, result.message)
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 
@@ -153,7 +177,7 @@ export class FinanceController {
       )
       return sendSuccess(res, result, result.message)
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 
@@ -164,7 +188,7 @@ export class FinanceController {
       const transfers = await FinanceService.getProviderPendingTransfers(providerId)
       return sendSuccess(res, transfers, 'تم استرجاع الحوالات المعتمدة إدارياً بانتظار تأكيدك')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 
@@ -186,7 +210,7 @@ export class FinanceController {
 
       return sendSuccess(res, result, 'تم تأكيد استلام الحوالة في الحساب البنكي وتفعيل الشحنة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 
@@ -203,7 +227,7 @@ export class FinanceController {
       )
       return sendSuccess(res, result, 'تم تسجيل الرفض وإشعار الإدارة والمستورد')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 
@@ -213,7 +237,7 @@ export class FinanceController {
       const accounts = await FinanceService.getPlatformBankAccounts()
       return sendSuccess(res, accounts, 'تم استرجاع الحسابات البنكية المعتمدة')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 
@@ -223,19 +247,19 @@ export class FinanceController {
       const transfers = await FinanceService.getAllDirectTransfers()
       return sendSuccess(res, transfers, 'تم استرجاع كافة الحوالات')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 
   // 12. استرجاع سجل التدقيق والمعاملات المالية الحقيقية للأدمن
   static async getFinancialAuditLog(req: AuthRequest, res: Response) {
     try {
-      const limitParam = Number(req.query.limit)
-      const limit = Number.isFinite(limitParam) ? limitParam : 30
+      const limitParam = Number.parseInt(String(req.query.limit ?? ''), 10)
+      const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 100) : 30
       const auditLog = await FinanceService.getFinancialAuditLog(limit)
       return sendSuccess(res, auditLog, 'تم استرجاع سجل المعاملات المالية بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر إتمام العملية المالية', 400)
     }
   }
 }

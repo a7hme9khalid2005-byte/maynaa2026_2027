@@ -18,7 +18,7 @@ class RFQController {
             return (0, response_util_js_1.sendSuccess)(res, rfq, 'تم إنشاء طلب التسعير بنجاح', 201);
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب التسعير', 400);
         }
     }
     static async getOpenMarketRFQs(_req, res) {
@@ -27,7 +27,7 @@ class RFQController {
             return (0, response_util_js_1.sendSuccess)(res, rfqs, 'تم استرجاع طلبات التسعير المتاحة في السوق');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب التسعير', 400);
         }
     }
     static async getMyRFQs(req, res) {
@@ -36,7 +36,7 @@ class RFQController {
             return (0, response_util_js_1.sendSuccess)(res, rfqs, 'تم استرجاع طلبات التسعير الخاصة بك بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب التسعير', 400);
         }
     }
     static async getProviderQuotes(req, res) {
@@ -45,7 +45,7 @@ class RFQController {
             return (0, response_util_js_1.sendSuccess)(res, quotes, 'تم استرجاع عروض الأسعار المقدمة بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب التسعير', 400);
         }
     }
     static async submitQuote(req, res) {
@@ -61,7 +61,7 @@ class RFQController {
             return (0, response_util_js_1.sendSuccess)(res, quote, 'تم تقديم عرض السعر بنجاح', 201);
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب التسعير', 400);
         }
     }
     static async acceptQuote(req, res) {
@@ -71,7 +71,7 @@ class RFQController {
             return (0, response_util_js_1.sendSuccess)(res, result, 'تم اعتماد العرض وإنشاء الشحنة');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب التسعير', 400);
         }
     }
 }

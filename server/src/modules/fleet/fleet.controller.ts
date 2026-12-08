@@ -1,6 +1,6 @@
 import { Response } from 'express'
 import { FleetService } from './fleet.service.js'
-import { sendSuccess, sendError } from '../../utils/response.util.js'
+import { sendSuccess, sendError, handleControllerError } from '../../utils/response.util.js'
 import { SocketService } from '../websocket/socket.service.js'
 import { AuthRequest } from '../../middlewares/auth.middleware.js'
 
@@ -11,7 +11,7 @@ export class FleetController {
       const trucks = await FleetService.getTrucks(req.user!, { status, truckType })
       return sendSuccess(res, trucks, 'تم استرجاع قائمة الشاحنات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة طلب الأسطول', 400)
     }
   }
 
@@ -59,7 +59,7 @@ export class FleetController {
 
       return sendSuccess(res, truck, 'تم تحديث إحداثيات الشاحنة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة طلب الأسطول', 400)
     }
   }
 
@@ -68,7 +68,7 @@ export class FleetController {
       const alerts = await FleetService.getActiveAlerts(req.user!)
       return sendSuccess(res, alerts, 'تم استرجاع تنبيهات الطوارئ النشطة')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة طلب الأسطول', 400)
     }
   }
 
@@ -78,7 +78,7 @@ export class FleetController {
       const alert = await FleetService.resolveAlert(id)
       return sendSuccess(res, alert, 'تمت معالجة التنبيه بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة طلب الأسطول', 400)
     }
   }
 }

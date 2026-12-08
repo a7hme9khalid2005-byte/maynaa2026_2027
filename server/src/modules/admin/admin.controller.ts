@@ -1,6 +1,12 @@
 import { Request, Response } from 'express'
 import { AdminService } from './admin.service.js'
-import { sendSuccess, sendError } from '../../utils/response.util.js'
+import { sendSuccess, sendError, handleControllerError } from '../../utils/response.util.js'
+
+function parseBoundedLimit(raw: unknown, fallback: number, min = 1, max = 100): number {
+  const parsed = Number.parseInt(String(raw ?? ''), 10)
+  if (!Number.isFinite(parsed)) return fallback
+  return Math.min(Math.max(parsed, min), max)
+}
 
 export class AdminController {
   static async getKPIs(_req: Request, res: Response) {
@@ -8,7 +14,7 @@ export class AdminController {
       const kpis = await AdminService.getDashboardKPIs()
       return sendSuccess(res, kpis, 'تم استرجاع إحصائيات لوحة التحكم')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر استرجاع إحصائيات لوحة التحكم', 400)
     }
   }
 
@@ -17,7 +23,7 @@ export class AdminController {
       const config = await AdminService.getPlatformConfig()
       return sendSuccess(res, config, 'تم استرجاع إعدادات المنصة')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر استرجاع إعدادات المنصة', 400)
     }
   }
 
@@ -38,7 +44,7 @@ export class AdminController {
       })
       return sendSuccess(res, updated, 'تم تحديث نسب العمولات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر تحديث نسب العمولات', 400)
     }
   }
 
@@ -101,7 +107,7 @@ export class AdminController {
       })
       return sendSuccess(res, updated, 'تم تحديث نصوص السياسات والشروط وبوابات الربط بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر تحديث نسب العمولات', 400)
     }
   }
 
@@ -111,7 +117,7 @@ export class AdminController {
       const results = await AdminService.globalSearch(q || '')
       return sendSuccess(res, results, 'نتائج البحث السريع')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر معالجة طلب الإدارة', 400)
     }
   }
 
@@ -120,7 +126,7 @@ export class AdminController {
       const users = await AdminService.getUsers()
       return sendSuccess(res, users, 'تم استرجاع قائمة المستخدمين من قاعدة البيانات')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر معالجة طلب الإدارة', 400)
     }
   }
 
@@ -131,7 +137,7 @@ export class AdminController {
       const updated = await AdminService.updateUserStatus(id, status)
       return sendSuccess(res, updated, 'تم تحديث حالة المستخدم بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر تحديث نسب العمولات', 400)
     }
   }
 
@@ -141,7 +147,7 @@ export class AdminController {
       await AdminService.deleteUser(id)
       return sendSuccess(res, null, 'تم حذف المستخدم من قاعدة البيانات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر تحديث نسب العمولات', 400)
     }
   }
 
@@ -151,7 +157,7 @@ export class AdminController {
       const tickets = await AdminService.getSupportTickets(type)
       return sendSuccess(res, tickets, 'تم استرجاع تذاكر الدعم والرسائل الموحدة')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر معالجة طلب الإدارة', 400)
     }
   }
 
@@ -162,7 +168,7 @@ export class AdminController {
       const updated = await AdminService.updateSupportTicket(id, { status, reply, agentName })
       return sendSuccess(res, updated, 'تم تحديث تذكرة الدعم الفني بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر تحديث نسب العمولات', 400)
     }
   }
 
@@ -171,7 +177,7 @@ export class AdminController {
       const created = await AdminService.createSupportTicket(req.body)
       return sendSuccess(res, created, 'تم إنشاء تذكرة دعم أو رسالة جديدة بنجاح', 201)
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر تحديث نسب العمولات', 400)
     }
   }
 
@@ -196,27 +202,27 @@ export class AdminController {
       })
       return sendSuccess(res, created, 'تم استلام رسالتك بنجاح وسيتواصل معك فريقنا قريباً', 201)
     } catch (err: any) {
-      return sendError(res, err.message || 'تعذر إرسال الرسالة حالياً', err.status || 400)
+      return handleControllerError(res, err, 'تعذر إرسال الرسالة حالياً', 400)
     }
   }
 
   static async getActivityLogs(req: Request, res: Response) {
     try {
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 10
+      const limit = parseBoundedLimit(req.query.limit, 10, 1, 100)
       const logs = await AdminService.getActivityLogs(limit)
       return sendSuccess(res, logs, 'تم استرجاع سجل الأنشطة الحية')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر استرجاع سجل الأنشطة', 400)
     }
   }
 
   static async getInvoices(req: Request, res: Response) {
     try {
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20
+      const limit = parseBoundedLimit(req.query.limit, 20, 1, 100)
       const invoices = await AdminService.getInvoices(limit)
       return sendSuccess(res, invoices, 'تم استرجاع الفواتير المعتمدة')
     } catch (err: any) {
-      return sendError(res, err.message)
+      return handleControllerError(res, err, 'تعذر استرجاع الفواتير', 400)
     }
   }
 }

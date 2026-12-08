@@ -11,7 +11,7 @@ class ShipmentsController {
             return (0, response_util_js_1.sendSuccess)(res, shipments, 'تم استرجاع قائمة الشحنات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الشحنة', 400);
         }
     }
     static async getShipmentById(req, res) {
@@ -21,7 +21,7 @@ class ShipmentsController {
             return (0, response_util_js_1.sendSuccess)(res, shipment, 'تم استرجاع تفاصيل الشحنة');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الشحنة', 400);
         }
     }
     static async updateStatus(req, res) {
@@ -32,7 +32,7 @@ class ShipmentsController {
             return (0, response_util_js_1.sendSuccess)(res, shipment, 'تم تحديث حالة الشحنة بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الشحنة', 400);
         }
     }
 }

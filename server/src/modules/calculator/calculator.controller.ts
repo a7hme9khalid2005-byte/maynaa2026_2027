@@ -1,6 +1,7 @@
 import { Response } from 'express'
 import { CalculatorService } from './calculator.service.js'
-import { sendSuccess, sendError } from '../../utils/response.util.js'
+import { sendSuccess, sendError, handleControllerError } from '../../utils/response.util.js'
+import { isAdminRole } from '../../utils/prisma.util.js'
 import { AuthRequest } from '../../middlewares/auth.middleware.js'
 
 export class CalculatorController {
@@ -42,7 +43,7 @@ export class CalculatorController {
 
       return sendSuccess(res, result, 'تم حساب تكلفة الاستيراد الواصلة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر إتمام حساب التكلفة', 400)
     }
   }
 
@@ -54,7 +55,7 @@ export class CalculatorController {
       const history = await CalculatorService.getUserCalculations(req.user.id)
       return sendSuccess(res, history, 'تم جلب سجل الحسابات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر جلب سجل الحسابات', 400)
     }
   }
 
@@ -62,22 +63,22 @@ export class CalculatorController {
     try {
       const { id } = req.params
       const userId = req.user?.id
-      await CalculatorService.deleteCalculation(id, req.user?.role === 'SUPER_ADMIN' ? undefined : userId)
+      await CalculatorService.deleteCalculation(id, isAdminRole(req.user?.role) ? undefined : userId)
       return sendSuccess(res, null, 'تم حذف الحسبة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر حذف الحسبة', 400)
     }
   }
 
   static async getAllCalculations(req: AuthRequest, res: Response) {
     try {
-      if (req.user?.role !== 'SUPER_ADMIN') {
+      if (!isAdminRole(req.user?.role)) {
         return sendError(res, 'غير مصرح لك بالوصول', 403)
       }
       const calculations = await CalculatorService.getAllCalculations()
       return sendSuccess(res, calculations, 'تم جلب جميع العمليات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر جلب العمليات', 400)
     }
   }
 }

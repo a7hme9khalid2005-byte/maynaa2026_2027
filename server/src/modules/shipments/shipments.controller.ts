@@ -1,6 +1,6 @@
 import { Response } from 'express'
 import { ShipmentsService } from './shipments.service.js'
-import { sendSuccess, sendError } from '../../utils/response.util.js'
+import { sendSuccess, handleControllerError } from '../../utils/response.util.js'
 import { AuthRequest } from '../../middlewares/auth.middleware.js'
 
 export class ShipmentsController {
@@ -10,7 +10,7 @@ export class ShipmentsController {
       const shipments = await ShipmentsService.getShipments(req.user!, { status })
       return sendSuccess(res, shipments, 'تم استرجاع قائمة الشحنات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة طلب الشحنة', 400)
     }
   }
 
@@ -20,7 +20,7 @@ export class ShipmentsController {
       const shipment = await ShipmentsService.getShipmentById(id, req.user!)
       return sendSuccess(res, shipment, 'تم استرجاع تفاصيل الشحنة')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة طلب الشحنة', 400)
     }
   }
 
@@ -31,7 +31,7 @@ export class ShipmentsController {
       const shipment = await ShipmentsService.updateStatus(id, status, req.user!)
       return sendSuccess(res, shipment, 'تم تحديث حالة الشحنة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message, err.status || 400)
+      return handleControllerError(res, err, 'تعذر معالجة طلب الشحنة', 400)
     }
   }
 }

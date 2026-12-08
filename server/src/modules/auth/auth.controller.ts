@@ -2,7 +2,7 @@ import { Request, Response } from 'express'
 import crypto from 'crypto'
 import bcrypt from 'bcryptjs'
 import { AuthService } from './auth.service.js'
-import { sendSuccess, sendError } from '../../utils/response.util.js'
+import { sendSuccess, sendError, handleControllerError } from '../../utils/response.util.js'
 import { AuthRequest } from '../../middlewares/auth.middleware.js'
 import { sendOtpEmail, sendPasswordResetOtpEmail } from '../../utils/mail.util.js'
 import { prisma } from '../../config/prisma.js'
@@ -85,27 +85,13 @@ async function verifyAndConsumeOtpRecord(targetEmail: string, code: string) {
   return { ok: true as const }
 }
 
-function isInternalDbError(err: any): boolean {
-  const msg = String(err?.message || '')
-  return (
-    msg.includes('prisma') ||
-    msg.includes('Raw query') ||
-    msg.includes('Server selection') ||
-    msg.includes('invocation') ||
-    msg.includes('Error validating datasource')
-  )
-}
-
 export class AuthController {
   static async register(req: Request, res: Response) {
     try {
       const result = await AuthService.register(req.body)
       return sendSuccess(res, result, 'تم إنشاء الحساب بنجاح', 201)
     } catch (err: any) {
-      if (isInternalDbError(err)) {
-        return sendError(res, 'تعذر الاتصال بقاعدة البيانات حالياً، يرجى المحاولة لاحقاً', 500)
-      }
-      return sendError(res, err.message || 'فشل إنشاء الحساب', 400)
+      return handleControllerError(res, err, 'فشل إنشاء الحساب', 400)
     }
   }
 
@@ -116,10 +102,7 @@ export class AuthController {
       const result = await AuthService.login(targetUser, password)
       return sendSuccess(res, result, 'تم تسجيل الدخول بنجاح')
     } catch (err: any) {
-      if (isInternalDbError(err)) {
-        return sendError(res, 'تعذر الاتصال بقاعدة البيانات حالياً، يرجى المحاولة لاحقاً', 500)
-      }
-      return sendError(res, err.message || 'فشل تسجيل الدخول', 401)
+      return handleControllerError(res, err, 'فشل تسجيل الدخول', 401)
     }
   }
 
@@ -353,7 +336,7 @@ export class AuthController {
 
       return sendSuccess(res, userProfile, 'تم حفظ وتحديث البيانات في قاعدة البيانات بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message || 'فشل تحديث البيانات')
+      return handleControllerError(res, err, 'فشل تحديث البيانات', 400)
     }
   }
 
@@ -366,7 +349,7 @@ export class AuthController {
       await AuthService.changePassword(userId, currentPassword, newPassword)
       return sendSuccess(res, null, 'تم تحديث كلمة المرور بنجاح في قاعدة البيانات')
     } catch (err: any) {
-      return sendError(res, err.message || 'فشل تحديث كلمة المرور', 400)
+      return handleControllerError(res, err, 'فشل تحديث كلمة المرور', 400)
     }
   }
 
@@ -404,7 +387,7 @@ export class AuthController {
 
       return sendSuccess(res, sessions, 'تم جلب الجلسات النشطة بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message || 'فشل جلب الجلسات', 400)
+      return handleControllerError(res, err, 'فشل جلب الجلسات', 400)
     }
   }
 
@@ -464,7 +447,7 @@ export class AuthController {
 
       return sendSuccess(res, sessions, 'تمت مزامنة الجلسة الحقيقية بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message || 'فشل مزامنة الجلسة', 400)
+      return handleControllerError(res, err, 'فشل مزامنة الجلسة', 400)
     }
   }
 
@@ -486,7 +469,7 @@ export class AuthController {
 
       return sendSuccess(res, remaining, 'تم تسجيل الخروج من كافة الأجهزة الأخرى بنجاح')
     } catch (err: any) {
-      return sendError(res, err.message || 'فشل إنهاء الجلسات الأخرى', 400)
+      return handleControllerError(res, err, 'فشل إنهاء الجلسات الأخرى', 400)
     }
   }
 }

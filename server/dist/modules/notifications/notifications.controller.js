@@ -13,7 +13,7 @@ class NotificationsController {
             return (0, response_util_js_1.sendSuccess)(res, notifications, 'تم استرجاع الإشعارات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة الإشعار', 400);
         }
     }
     static async markAsRead(req, res) {
@@ -26,7 +26,7 @@ class NotificationsController {
             return (0, response_util_js_1.sendSuccess)(res, updated, 'تم تحديث حالة الإشعار');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة الإشعار', 400);
         }
     }
     static async markAllAsRead(req, res) {
@@ -38,7 +38,7 @@ class NotificationsController {
             return (0, response_util_js_1.sendSuccess)(res, null, 'تم تحديد كافة الإشعارات كمقروءة');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة الإشعار', 400);
         }
     }
     static async deleteNotification(req, res) {
@@ -51,7 +51,7 @@ class NotificationsController {
             return (0, response_util_js_1.sendSuccess)(res, deleted, 'تم حذف الإشعار بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة الإشعار', 400);
         }
     }
     static async clearAllNotifications(req, res) {
@@ -63,7 +63,7 @@ class NotificationsController {
             return (0, response_util_js_1.sendSuccess)(res, result, 'تم مسح كافة الإشعارات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة الإشعار', 400);
         }
     }
 }

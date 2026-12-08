@@ -29,7 +29,7 @@ class DocumentsController {
             return (0, response_util_js_1.sendSuccess)(res, doc, 'تم حفظ المستند بنجاح', 201);
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تنفيذ عملية المستند', 400);
         }
     }
     static async getMyDocuments(req, res) {
@@ -41,7 +41,7 @@ class DocumentsController {
             return (0, response_util_js_1.sendSuccess)(res, docs, 'تم جلب المستندات بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تنفيذ عملية المستند', 400);
         }
     }
     static async getShipmentDocuments(req, res) {
@@ -53,7 +53,7 @@ class DocumentsController {
             return (0, response_util_js_1.sendSuccess)(res, docs, 'تم استرجاع مستندات الشحنة');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تنفيذ عملية المستند', 400);
         }
     }
     static async deleteDocument(req, res) {
@@ -66,7 +66,7 @@ class DocumentsController {
             return (0, response_util_js_1.sendSuccess)(res, null, 'تم حذف المستند بنجاح');
         }
         catch (err) {
-            return (0, response_util_js_1.sendError)(res, err.message, err.status || 400);
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تنفيذ عملية المستند', 400);
         }
     }
 }

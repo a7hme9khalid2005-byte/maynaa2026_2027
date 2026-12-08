@@ -81,8 +81,16 @@ export class FinanceController {
         receiptFileUrl,
       })
 
-      // إشعار الأدمن عبر Socket.io
-      SocketService.broadcastPaymentApproved(invoiceId, 'NEW_TRANSFER_SUBMITTED_TO_ADMIN')
+      // إشعار الأدمن والمستورد عبر Socket.io بوصول إشعار تحويل جديد للتدقيق
+      SocketService.broadcastTransferAuditEvent(
+        result.transfer.id,
+        'NEW_TRANSFER_SUBMITTED_TO_ADMIN',
+        [result.transfer.payerId].filter(Boolean),
+        {
+          invoiceId: result.transfer.invoiceId,
+          shipmentId: result.shipmentId,
+        }
+      )
 
       return sendSuccess(
         res,
@@ -113,8 +121,18 @@ export class FinanceController {
       const adminId = req.user!.id
       const result = await FinanceService.approveTransferByAdmin(id, adminId, notes)
 
-      // إشعار المزود عبر Socket.io بوصول إشعار مدقق من الإدارة
-      SocketService.broadcastPaymentApproved(id, 'TRANSFER_APPROVED_BY_ADMIN')
+      // إشعار المزود والمستورد عبر Socket.io بوصول إشعار مدقق من الإدارة
+      SocketService.broadcastTransferAuditEvent(
+        result.transfer.id,
+        'TRANSFER_APPROVED_BY_ADMIN',
+        [result.transfer.payerId, result.transfer.recipientProviderId].filter(
+          (uid): uid is string => Boolean(uid)
+        ),
+        {
+          invoiceId: result.transfer.invoiceId,
+          shipmentId: result.shipmentId,
+        }
+      )
 
       return sendSuccess(res, result, result.message)
     } catch (err: any) {
@@ -157,8 +175,14 @@ export class FinanceController {
       const providerId = req.user!.id
       const result = await FinanceService.confirmTransferByProvider(id, providerId)
 
-      // بث إشعار WebSocket بتفعيل الشحنة
-      SocketService.broadcastPaymentApproved(id, 'SHIPMENT_ACTIVATED_READY_FOR_PICKUP')
+      // بث إشعار WebSocket باعتماد الدفع وتفعيل الشحنة للأطراف المعنية
+      SocketService.broadcastPaymentApproved(
+        result.invoiceId,
+        result.shipmentId,
+        [result.payerId, result.recipientProviderId].filter(
+          (uid): uid is string => Boolean(uid)
+        )
+      )
 
       return sendSuccess(res, result, 'تم تأكيد استلام الحوالة في الحساب البنكي وتفعيل الشحنة بنجاح')
     } catch (err: any) {

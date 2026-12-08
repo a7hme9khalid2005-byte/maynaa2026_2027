@@ -68,8 +68,11 @@ class FinanceController {
                 transferDate: new Date(transferDate || Date.now()),
                 receiptFileUrl,
             });
-            // إشعار الأدمن عبر Socket.io
-            socket_service_js_1.SocketService.broadcastPaymentApproved(invoiceId, 'NEW_TRANSFER_SUBMITTED_TO_ADMIN');
+            // إشعار الأدمن والمستورد عبر Socket.io بوصول إشعار تحويل جديد للتدقيق
+            socket_service_js_1.SocketService.broadcastTransferAuditEvent(result.transfer.id, 'NEW_TRANSFER_SUBMITTED_TO_ADMIN', [result.transfer.payerId].filter(Boolean), {
+                invoiceId: result.transfer.invoiceId,
+                shipmentId: result.shipmentId,
+            });
             return (0, response_util_js_1.sendSuccess)(res, result, 'تم إرسال إشعار التحويل البنكي إلى الإدارة بنجاح للتدقيق قبل اعتماده لمزود الخدمة', 201);
         }
         catch (err) {
@@ -93,8 +96,11 @@ class FinanceController {
             const { notes } = req.body;
             const adminId = req.user.id;
             const result = await finance_service_js_1.FinanceService.approveTransferByAdmin(id, adminId, notes);
-            // إشعار المزود عبر Socket.io بوصول إشعار مدقق من الإدارة
-            socket_service_js_1.SocketService.broadcastPaymentApproved(id, 'TRANSFER_APPROVED_BY_ADMIN');
+            // إشعار المزود والمستورد عبر Socket.io بوصول إشعار مدقق من الإدارة
+            socket_service_js_1.SocketService.broadcastTransferAuditEvent(result.transfer.id, 'TRANSFER_APPROVED_BY_ADMIN', [result.transfer.payerId, result.transfer.recipientProviderId].filter((uid) => Boolean(uid)), {
+                invoiceId: result.transfer.invoiceId,
+                shipmentId: result.shipmentId,
+            });
             return (0, response_util_js_1.sendSuccess)(res, result, result.message);
         }
         catch (err) {
@@ -131,8 +137,8 @@ class FinanceController {
             const { id } = req.params;
             const providerId = req.user.id;
             const result = await finance_service_js_1.FinanceService.confirmTransferByProvider(id, providerId);
-            // بث إشعار WebSocket بتفعيل الشحنة
-            socket_service_js_1.SocketService.broadcastPaymentApproved(id, 'SHIPMENT_ACTIVATED_READY_FOR_PICKUP');
+            // بث إشعار WebSocket باعتماد الدفع وتفعيل الشحنة للأطراف المعنية
+            socket_service_js_1.SocketService.broadcastPaymentApproved(result.invoiceId, result.shipmentId, [result.payerId, result.recipientProviderId].filter((uid) => Boolean(uid)));
             return (0, response_util_js_1.sendSuccess)(res, result, 'تم تأكيد استلام الحوالة في الحساب البنكي وتفعيل الشحنة بنجاح');
         }
         catch (err) {

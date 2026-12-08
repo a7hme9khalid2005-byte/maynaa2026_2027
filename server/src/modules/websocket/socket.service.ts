@@ -111,4 +111,30 @@ export class SocketService {
     }
     target.emit('payment:approved', payload)
   }
+
+  // بث تحديثات مراحل تدقيق الحوالة البنكية لغرف الإدارة والأطراف المعنية
+  static broadcastTransferAuditEvent(
+    transferId: string,
+    eventType:
+      | 'NEW_TRANSFER_SUBMITTED_TO_ADMIN'
+      | 'TRANSFER_APPROVED_BY_ADMIN'
+      | 'TRANSFER_REJECTED'
+      | 'SHIPMENT_ACTIVATED_READY_FOR_PICKUP',
+    recipientUserIds: string[] = [],
+    meta?: { invoiceId?: string; shipmentId?: string }
+  ) {
+    if (!this.io) return
+    const payload = {
+      transferId,
+      eventType,
+      ...(meta?.invoiceId ? { invoiceId: meta.invoiceId } : {}),
+      ...(meta?.shipmentId ? { shipmentId: meta.shipmentId } : {}),
+      timestamp: new Date().toISOString(),
+    }
+    let target = this.io.to('role:SUPER_ADMIN').to('role:ADMIN')
+    for (const uid of recipientUserIds) {
+      if (uid) target = target.to(`user:${uid}`)
+    }
+    target.emit('transfer:status_updated', payload)
+  }
 }

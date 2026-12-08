@@ -285,6 +285,7 @@ export class FinanceService {
 
     return {
       transfer,
+      shipmentId: invoice.shipmentId,
       trialStatus,
       message: 'تم إرسال إشعار التحويل بنجاح إلى الإدارة للتدقيق قبل إحالته لمزود الخدمة',
     }
@@ -374,6 +375,7 @@ export class FinanceService {
     return {
       message: 'تم تدقيق الإشعار واعتماده بنجاح وتمريره لمزود الخدمة للتحقق من حسابه البنكي',
       transfer: updatedTransfer,
+      shipmentId: transfer.invoice.shipmentId,
     }
   }
 
@@ -523,6 +525,11 @@ export class FinanceService {
     return {
       message: 'تم تأكيد استلام الحوالة في الحساب البنكي وتفعيل الشحنة للانطلاق بنجاح',
       zatcaQrCode: zatcaQr,
+      transferId: transfer.id,
+      invoiceId: transfer.invoiceId,
+      shipmentId: transfer.invoice.shipmentId,
+      payerId: transfer.payerId,
+      recipientProviderId: transfer.recipientProviderId,
     }
   }
 

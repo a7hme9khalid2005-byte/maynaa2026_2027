@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.FleetService = void 0;
 const prisma_js_1 = require("../../config/prisma.js");
 const prisma_util_js_1 = require("../../utils/prisma.util.js");
+const socket_service_js_1 = require("../websocket/socket.service.js");
 class FleetService {
     // 1. استرجاع قائمة الشاحنات مع الإحداثيات المباشرة للخريطة
     static async getTrucks(user, filters) {
@@ -69,7 +70,7 @@ class FleetService {
         });
         // فحص الحرارة التلقائي (إذا كانت مبردة وتجاوزت 4 درجات مئوية مثلاً)
         if (params.temperature !== undefined && params.temperature > 4.0) {
-            await prisma_js_1.prisma.fleetAlert.create({
+            const alert = await prisma_js_1.prisma.fleetAlert.create({
                 data: {
                     truckId: validTruckId,
                     alertType: 'HIGH_TEMP',
@@ -79,6 +80,17 @@ class FleetService {
                     latitude: params.latitude,
                     longitude: params.longitude,
                 },
+            });
+            socket_service_js_1.SocketService.broadcastEmergencyAlert({
+                alertId: alert.id,
+                truckId: alert.truckId,
+                alertType: alert.alertType,
+                severity: alert.severity,
+                title: alert.title,
+                description: alert.description,
+                latitude: alert.latitude,
+                longitude: alert.longitude,
+                providerId: truck.providerId,
             });
         }
         return truck;

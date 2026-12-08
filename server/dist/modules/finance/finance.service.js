@@ -252,6 +252,7 @@ class FinanceService {
         catch { }
         return {
             transfer,
+            shipmentId: invoice.shipmentId,
             trialStatus,
             message: 'تم إرسال إشعار التحويل بنجاح إلى الإدارة للتدقيق قبل إحالته لمزود الخدمة',
         };
@@ -334,6 +335,7 @@ class FinanceService {
         return {
             message: 'تم تدقيق الإشعار واعتماده بنجاح وتمريره لمزود الخدمة للتحقق من حسابه البنكي',
             transfer: updatedTransfer,
+            shipmentId: transfer.invoice.shipmentId,
         };
     }
     // 6. رفض الأدمن للإشعار مع كتابة السبب
@@ -467,6 +469,11 @@ class FinanceService {
         return {
             message: 'تم تأكيد استلام الحوالة في الحساب البنكي وتفعيل الشحنة للانطلاق بنجاح',
             zatcaQrCode: zatcaQr,
+            transferId: transfer.id,
+            invoiceId: transfer.invoiceId,
+            shipmentId: transfer.invoice.shipmentId,
+            payerId: transfer.payerId,
+            recipientProviderId: transfer.recipientProviderId,
         };
     }
     // 9. رفض مزود الخدمة للإشعار لعدم وصول الحوالة لحسابه

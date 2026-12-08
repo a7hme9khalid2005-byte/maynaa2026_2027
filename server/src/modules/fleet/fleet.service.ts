@@ -1,5 +1,6 @@
 import { prisma } from '../../config/prisma.js'
 import { isAdminRole, assertValidObjectId } from '../../utils/prisma.util.js'
+import { SocketService } from '../websocket/socket.service.js'
 
 export class FleetService {
   // 1. استرجاع قائمة الشاحنات مع الإحداثيات المباشرة للخريطة
@@ -83,7 +84,7 @@ export class FleetService {
 
     // فحص الحرارة التلقائي (إذا كانت مبردة وتجاوزت 4 درجات مئوية مثلاً)
     if (params.temperature !== undefined && params.temperature > 4.0) {
-      await prisma.fleetAlert.create({
+      const alert = await prisma.fleetAlert.create({
         data: {
           truckId: validTruckId,
           alertType: 'HIGH_TEMP',
@@ -93,6 +94,18 @@ export class FleetService {
           latitude: params.latitude,
           longitude: params.longitude,
         },
+      })
+
+      SocketService.broadcastEmergencyAlert({
+        alertId: alert.id,
+        truckId: alert.truckId,
+        alertType: alert.alertType,
+        severity: alert.severity,
+        title: alert.title,
+        description: alert.description,
+        latitude: alert.latitude,
+        longitude: alert.longitude,
+        providerId: truck.providerId,
       })
     }
 

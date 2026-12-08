@@ -8,4 +8,6 @@ const router = (0, express_1.Router)();
 router.get('/', auth_middleware_js_1.authenticate, shipments_controller_js_1.ShipmentsController.getShipments);
 router.get('/:id', auth_middleware_js_1.authenticate, shipments_controller_js_1.ShipmentsController.getShipmentById);
 router.patch('/:id/status', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('PROVIDER', 'SUPER_ADMIN', 'ADMIN'), shipments_controller_js_1.ShipmentsController.updateStatus);
+router.patch('/:id/admin-update', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), shipments_controller_js_1.ShipmentsController.adminUpdateShipment);
+router.patch('/:id', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), shipments_controller_js_1.ShipmentsController.adminUpdateShipment);
 exports.default = router;

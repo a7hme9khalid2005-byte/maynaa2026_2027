@@ -167,13 +167,26 @@ model Shipment {
   originName     String
   destName       String
   status         String   @default("PENDING_PAYMENT") // PENDING_PAYMENT, READY_FOR_PICKUP, IN_TRANSIT, CUSTOMS_HOLD, DELIVERED, CANCELLED
-  cargoWeight    Float?
-  cargoVolume    Float?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  cargoWeight     Float?
+  cargoVolume     Float?
+  assignedCarrier String?
+  adminNotes      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   invoice   Invoice?
   documents Document[]
+  auditLogs ShipmentAuditLog[]
+}
+
+model ShipmentAuditLog {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  shipmentId  String   @db.ObjectId
+  shipment    Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  event       String
+  details     String
+  performedBy String
+  createdAt   DateTime @default(now())
 }
 
 // 6. الفواتير والتحويلات البنكية الخارجية ونظام الضمان (Invoicing & Bank Transfers)

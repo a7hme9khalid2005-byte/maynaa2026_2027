@@ -13,5 +13,17 @@ router.patch(
   requireRole('PROVIDER', 'SUPER_ADMIN', 'ADMIN'),
   ShipmentsController.updateStatus
 )
+router.patch(
+  '/:id/admin-update',
+  authenticate,
+  requireRole('SUPER_ADMIN', 'ADMIN'),
+  ShipmentsController.adminUpdateShipment
+)
+router.patch(
+  '/:id',
+  authenticate,
+  requireRole('SUPER_ADMIN', 'ADMIN'),
+  ShipmentsController.adminUpdateShipment
+)
 
 export default router

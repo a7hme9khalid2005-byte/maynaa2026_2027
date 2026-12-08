@@ -34,4 +34,19 @@ export class ShipmentsController {
       return handleControllerError(res, err, 'تعذر معالجة طلب الشحنة', 400)
     }
   }
+
+  static async adminUpdateShipment(req: AuthRequest, res: Response) {
+    try {
+      const { id } = req.params
+      const { status, route, originName, destName, assignedCarrier, adminNotes } = req.body || {}
+      const updated = await ShipmentsService.adminUpdateShipment(
+        id,
+        { status, route, originName, destName, assignedCarrier, adminNotes },
+        req.user!
+      )
+      return sendSuccess(res, updated, 'تم حفظ تعديلات الشحنة وسجل التدقيق بنجاح')
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر تحديث بيانات الشحنة', 400)
+    }
+  }
 }

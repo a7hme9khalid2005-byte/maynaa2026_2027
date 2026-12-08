@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import AdminSidebar from '../../../components/dashboard/AdminSidebar'
 import AdminHeader from '../../../components/dashboard/AdminHeader'
 import api from '../../../services/api'
@@ -12,6 +12,7 @@ import {
   Download,
   Eye,
   Edit2,
+  MoreVertical,
   ChevronDown,
   Settings,
   Ship,
@@ -25,36 +26,214 @@ import {
   TrendingUp,
   Coins,
   CheckCircle,
+  Copy,
+  Printer,
   X
 } from 'lucide-react'
+
+const ROUTE_OPTIONS = [
+  'رياض - جدة',
+  'جدة - الدمام',
+  'شنغهاي - ابوظبي',
+  'ميلانو - الدمام',
+  'الرياض - دبي',
+  'جبل علي - الرياض',
+  'أبو ظبي - جدة',
+  'عمان - دبي'
+]
+
+const CARRIER_OPTIONS = [
+  'شركة النخبة للنقل',
+  'شركة المشرق للنقل',
+  'شركة أساطيل الخليج',
+  'طيران الخليج للشحن'
+]
+
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function getStatusMeta(apiStatus) {
+  const s = String(apiStatus || '').toUpperCase()
+  if (s === 'DELIVERED') return { label: 'مكتملة', bg: '#E6F9F0', color: '#009F65' }
+  if (s === 'IN_TRANSIT') return { label: 'قيد الشحن', bg: '#E0F2FE', color: '#0284C7' }
+  if (s === 'READY_FOR_PICKUP') return { label: 'جاهزة للانطلاق', bg: '#ECFDF5', color: '#047857' }
+  if (s === 'CUSTOMS_HOLD') return { label: 'في التخليص الجمركي', bg: '#E0F2FE', color: '#0284C7' }
+  if (s === 'DELAYED') return { label: 'متأخرة', bg: '#FEEAEA', color: '#DC2626' }
+  return { label: 'تحت المراجعة', bg: '#FFF4E8', color: '#EA580C' }
+}
+
+function mapApiShipment(s) {
+  const statusMeta = getStatusMeta(s.status)
+  const route = `${s.originName || 'المصدر'} - ${s.destName || 'الوجهة'}`
+  const carrier =
+    s.assignedCarrier ||
+    s.provider?.fullName ||
+    s.provider?.companyProfile?.companyNameAr ||
+    'غير محدد'
+  const logs = Array.isArray(s.auditLogs)
+    ? s.auditLogs.map((log) => ({
+        id: log.id,
+        details: log.details,
+        performedBy: log.performedBy || 'إدارة المنصة',
+        event: log.event || 'تعديل يدوي إداري',
+        dateTime: new Date(log.createdAt || Date.now()).toLocaleString('ar-SA'),
+        colorDot: 'bg-[#FB8731]'
+      }))
+    : []
+
+  return {
+    id: s.trackingNumber || s.id,
+    dbId: s.id,
+    clientName: s.importer?.fullName || s.importer?.companyProfile?.companyNameAr || 'مستورد معتمد',
+    clientPhone: s.importer?.phone || '',
+    clientEmail: s.importer?.email || '',
+    transportType: s.sector === 'SEA_FREIGHT' ? 'بحري' : s.sector === 'AIR_FREIGHT' ? 'جوي' : 'بري',
+    route,
+    status: statusMeta.label,
+    statusBg: statusMeta.bg,
+    statusColor: statusMeta.color,
+    createdAt: new Date(s.createdAt || Date.now()).toLocaleDateString('ar-SA'),
+    carrier,
+    adminNotes: s.adminNotes || '',
+    notes: s.adminNotes || `شحنة مسجلة برقم تتبع ${s.trackingNumber || s.id}`,
+    cargoWeight: s.cargoWeight,
+    cargoVolume: s.cargoVolume,
+    invoice: s.invoice || null,
+    auditLogs: logs
+  }
+}
+
+function buildPrintableShipmentsHtml(items, reportTitle) {
+  const rowsHtml = items
+    .map(
+      (s) => `
+      <tr>
+        <td style="font-family: monospace; font-weight: 700; color: #0284C7; white-space: nowrap;">${escapeHtml(s.id)}</td>
+        <td>${escapeHtml(s.clientName)}</td>
+        <td>${escapeHtml(s.transportType)}</td>
+        <td>${escapeHtml(s.route)}</td>
+        <td>${escapeHtml(s.carrier)}</td>
+        <td>${escapeHtml(s.status)}</td>
+        <td style="font-family: monospace; white-space: nowrap;">${escapeHtml(s.createdAt)}</td>
+        <td>${escapeHtml(s.adminNotes || '-')}</td>
+      </tr>`
+    )
+    .join('')
+
+  return `
+    <!DOCTYPE html>
+    <html lang="ar" dir="rtl">
+    <head>
+      <meta charset="UTF-8" />
+      <title>${escapeHtml(reportTitle)} - منصة ميناء</title>
+      <style>
+        body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #011222; padding: 36px; direction: rtl; background: #fff; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #FB8731; padding-bottom: 16px; margin-bottom: 24px; }
+        .brand h1 { margin: 0; font-size: 22px; font-weight: 800; color: #011222; }
+        .brand p { margin: 4px 0 0; font-size: 12px; color: #64748B; }
+        .meta { text-align: left; font-size: 12px; color: #475569; }
+        table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12px; }
+        th { background: #011222; color: #fff; padding: 10px 8px; text-align: center; font-weight: 700; }
+        td { border-bottom: 1px solid #E2E8F0; padding: 9px 8px; text-align: center; }
+        .footer { margin-top: 32px; border-top: 1px solid #E2E8F0; padding-top: 12px; font-size: 11px; color: #94A3B8; text-align: center; }
+        @media print { body { margin: 0; padding: 20px; } }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <div class="brand">
+          <h1>منصة ميناء اللوجستية (MEYNAA)</h1>
+          <p>${escapeHtml(reportTitle)}</p>
+        </div>
+        <div class="meta">
+          <p><strong>تاريخ الطباعة:</strong> ${escapeHtml(new Date().toLocaleDateString('ar-SA'))}</p>
+          <p><strong>عدد السجلات:</strong> ${items.length}</p>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>رقم الشحنة</th>
+            <th>العميل</th>
+            <th>نوع النقل</th>
+            <th>مسار الرحلة</th>
+            <th>الناقل</th>
+            <th>الحالة</th>
+            <th>تاريخ الإنشاء</th>
+            <th>ملاحظات إدارية</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div class="footer">
+        صادر إلكترونياً عن نظام الرقابة اللوجستية - منصة ميناء
+      </div>
+      <script>
+        window.onload = function() { window.print(); };
+      </script>
+    </body>
+    </html>
+  `
+}
 
 export default function AdminShipmentsPage() {
   const [shipments, setShipments] = useState([])
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedShipment, setSelectedShipment] = useState(null)
-  const [auditTrail, setAuditTrail] = useState([])
   const [loading, setLoading] = useState(true)
+  const [savingModification, setSavingModification] = useState(false)
+  const [previewShipmentModal, setPreviewShipmentModal] = useState(null)
+  const [openMenuId, setOpenMenuId] = useState(null)
+  const manualControlRef = useRef(null)
+  const statusSelectRef = useRef(null)
+  const toastTimerRef = useRef(null)
 
-  // قراءة كافة شحنات المنصة من قاعدة البيانات مباشرة
+  // Manual Control Form State
+  const [newStatus, setNewStatus] = useState('تحت المراجعة')
+  const [newRoute, setNewRoute] = useState('اختيار مسار جديد')
+  const [newCarrier, setNewCarrier] = useState('')
+  const [adminNotes, setAdminNotes] = useState('')
+  const [toastMessage, setToastMessage] = useState('')
+
+  // Report Export Modal State
+  const [showExportModal, setShowExportModal] = useState(false)
+  const [reportType, setReportType] = useState('trucks')
+  const [reportPeriod, setReportPeriod] = useState('30days')
+  const [reportFormat, setReportFormat] = useState('excel')
+  const [isExporting, setIsExporting] = useState(false)
+
+  const syncFormToShipment = (shipment) => {
+    setSelectedShipment(shipment)
+    if (!shipment) return
+    setNewStatus(shipment.status || 'تحت المراجعة')
+    setNewRoute(ROUTE_OPTIONS.includes(shipment.route) ? shipment.route : 'اختيار مسار جديد')
+    setNewCarrier(CARRIER_OPTIONS.includes(shipment.carrier) ? shipment.carrier : '')
+    setAdminNotes(shipment.adminNotes || '')
+  }
+
+  // قراءة كافة شحنات المنصة وسجل التدقيق من قاعدة البيانات مباشرة
   useEffect(() => {
     api.get('/shipments')
       .then((res) => {
         if (Array.isArray(res?.data)) {
-          const mapped = res.data.map((s) => ({
-            id: s.trackingNumber || s.id,
-            dbId: s.id,
-            clientName: s.importer?.fullName || s.importer?.companyProfile?.companyNameAr || 'مستورد معتمد',
-            transportType: s.sector === 'SEA_FREIGHT' ? 'بحري' : s.sector === 'AIR_FREIGHT' ? 'جوي' : 'بري',
-            route: `${s.originName || 'المصدر'} - ${s.destName || 'الوجهة'}`,
-            status: s.status === 'DELIVERED' ? 'مكتملة' : s.status === 'CUSTOMS_HOLD' ? 'في التخليص الجمركي' : s.status === 'DELAYED' ? 'متأخرة' : 'تحت المراجعة',
-            statusBg: s.status === 'DELIVERED' ? '#E6F9F0' : s.status === 'CUSTOMS_HOLD' ? '#E0F2FE' : s.status === 'DELAYED' ? '#FEEAEA' : '#FFF4E8',
-            statusColor: s.status === 'DELIVERED' ? '#009F65' : s.status === 'CUSTOMS_HOLD' ? '#0284C7' : s.status === 'DELAYED' ? '#DC2626' : '#EA580C',
-            createdAt: new Date(s.createdAt || Date.now()).toLocaleDateString('ar-SA'),
-            carrier: s.provider?.fullName || s.provider?.companyProfile?.companyNameAr || 'شركة الشحن المعتمدة',
-            notes: `شحنة مسجلة برقم تتبع ${s.trackingNumber || s.id}`
-          }))
+          const mapped = res.data.map(mapApiShipment)
           setShipments(mapped)
-          setSelectedShipment(mapped[0] || null)
+          if (mapped.length > 0) {
+            const first = mapped[0]
+            setSelectedShipment(first)
+            setNewStatus(first.status || 'تحت المراجعة')
+            setNewRoute(ROUTE_OPTIONS.includes(first.route) ? first.route : 'اختيار مسار جديد')
+            setNewCarrier(CARRIER_OPTIONS.includes(first.carrier) ? first.carrier : '')
+            setAdminNotes(first.adminNotes || '')
+          } else {
+            setSelectedShipment(null)
+          }
         } else {
           setShipments([])
           setSelectedShipment(null)
@@ -69,26 +248,24 @@ export default function AdminShipmentsPage() {
       })
   }, [])
 
-  // Manual Control Form State
-  const [newStatus, setNewStatus] = useState('مكتملة')
-  const [newRoute, setNewRoute] = useState('اختيار مسار جديد')
-  const [newCarrier, setNewCarrier] = useState('شركة النخبة للنقل')
-  const [adminNotes, setAdminNotes] = useState('')
-  const [toastMessage, setToastMessage] = useState('')
-
-  // Report Export Modal State
-  const [showExportModal, setShowExportModal] = useState(false)
-  const [reportType, setReportType] = useState('trucks')
-  const [reportPeriod, setReportPeriod] = useState('30days')
-  const [reportFormat, setReportFormat] = useState('excel')
-  const [isExporting, setIsExporting] = useState(false)
+  useEffect(() => {
+    const handleOutsideClick = () => setOpenMenuId(null)
+    window.addEventListener('click', handleOutsideClick)
+    return () => {
+      window.removeEventListener('click', handleOutsideClick)
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
+  }, [])
 
   const showToast = (msg) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     setToastMessage(msg)
-    setTimeout(() => {
+    toastTimerRef.current = setTimeout(() => {
       setToastMessage('')
     }, 3500)
   }
+
+  const auditTrail = selectedShipment?.auditLogs || []
 
   // Filter Shipments
   const filteredShipments = shipments.filter((item) => {
@@ -107,124 +284,125 @@ export default function AdminShipmentsPage() {
     showToast('تمت إعادة ضبط التصفية')
   }
 
-  // Apply Manual Control Modifications
+  // Apply Manual Control Modifications & Persist to Database
   const handleApplyModification = async (e) => {
     e.preventDefault()
-    if (!selectedShipment) return
-
-    const getStatusColors = (st) => {
-      if (st === 'مكتملة') return { bg: '#E6F9F0', color: '#009F65' }
-      if (st === 'في التخليص الجمركي') return { bg: '#E0F2FE', color: '#0284C7' }
-      if (st === 'متأخرة') return { bg: '#FEEAEA', color: '#DC2626' }
-      return { bg: '#FFF4E8', color: '#EA580C' }
-    }
+    if (!selectedShipment || savingModification) return
 
     const dbStatus =
-      newStatus === 'مكتملة' ? 'DELIVERED' :
-      newStatus === 'في التخليص الجمركي' ? 'CUSTOMS_HOLD' :
-      newStatus === 'متأخرة' ? 'DELAYED' :
-      newStatus === 'قيد الشحن' ? 'IN_TRANSIT' : 'PENDING_PAYMENT'
+      newStatus === 'مكتملة'
+        ? 'DELIVERED'
+        : newStatus === 'جاهزة للانطلاق'
+          ? 'READY_FOR_PICKUP'
+          : newStatus === 'في التخليص الجمركي'
+            ? 'CUSTOMS_HOLD'
+            : newStatus === 'متأخرة'
+              ? 'DELAYED'
+              : newStatus === 'قيد الشحن'
+                ? 'IN_TRANSIT'
+                : 'PENDING_PAYMENT'
 
     const targetId = selectedShipment.dbId || selectedShipment.id
+    const payload = {
+      status: dbStatus,
+      adminNotes: adminNotes.trim()
+    }
+    if (newRoute && newRoute !== 'اختيار مسار جديد') {
+      payload.route = newRoute
+    }
+    if (newCarrier) {
+      payload.assignedCarrier = newCarrier
+    }
 
+    setSavingModification(true)
     try {
-      await api.patch(`/shipments/${targetId}/status`, { status: dbStatus })
-    } catch (err) {
-      showToast(err?.message || 'تعذر حفظ تعديل حالة الشحنة في قاعدة البيانات')
-      return
-    }
+      const res = await api.patch(`/shipments/${targetId}/admin-update`, payload)
+      const persisted = res?.data ? mapApiShipment(res.data) : null
 
-    const { bg, color } = getStatusColors(newStatus)
-
-    const updatedShipments = shipments.map((s) => {
-      if (s.id === selectedShipment.id) {
-        return {
-          ...s,
-          status: newStatus,
-          statusBg: bg,
-          statusColor: color,
-          route: newRoute !== 'اختيار مسار جديد' ? newRoute : s.route,
-          carrier: newCarrier,
-          notes: adminNotes || s.notes
-        }
+      if (persisted) {
+        setShipments((prev) => prev.map((s) => (s.id === selectedShipment.id || s.dbId === persisted.dbId ? persisted : s)))
+        syncFormToShipment(persisted)
       }
-      return s
-    })
-
-    setShipments(updatedShipments)
-    setSelectedShipment({
-      ...selectedShipment,
-      status: newStatus,
-      statusBg: bg,
-      statusColor: color,
-      route: newRoute !== 'اختيار مسار جديد' ? newRoute : selectedShipment.route,
-      carrier: newCarrier,
-      notes: adminNotes || selectedShipment.notes
-    })
-
-    const newAuditEntry = {
-      id: Date.now(),
-      details: `تم تعديل الشحنة (${selectedShipment.id}): الحالة إلى ${newStatus} ${
-        adminNotes ? `- ملاحظة: ${adminNotes}` : ''
-      }`,
-      performedBy: 'أحمد المدير العام',
-      event: 'تعديل يدوي إداري',
-      dateTime: new Date().toLocaleString('ar-SA'),
-      colorDot: 'bg-[#FB8731]'
+      showToast(`تم حفظ التعديلات وسجل التدقيق للشحنة ${selectedShipment.id} في قاعدة البيانات`)
+    } catch (err) {
+      showToast(err?.data?.message || err?.message || 'تعذر حفظ تعديلات الشحنة في قاعدة البيانات')
+    } finally {
+      setSavingModification(false)
     }
-    setAuditTrail([newAuditEntry, ...auditTrail])
+  }
 
-    setAdminNotes('')
-    showToast(`تم تطبيق التعديلات بنجاح على الشحنة ${selectedShipment.id}`)
+  const handlePrintPdfReport = (items, title) => {
+    const html = buildPrintableShipmentsHtml(items, title)
+    const printWin = window.open('', '_blank')
+    if (printWin) {
+      printWin.document.open()
+      printWin.document.write(html)
+      printWin.document.close()
+      return true
+    }
+    showToast('يرجى السماح بالنوافذ المنبثقة لطباعة ملف PDF')
+    return false
   }
 
   // Handle Report Download & Modal Close
   const handleExportReport = () => {
     setIsExporting(true)
-    setTimeout(() => {
+    const typeNames = {
+      trucks: 'تقرير الشحنات',
+      clients: 'تقرير العملاء',
+      payments: 'تقرير المدفوعات',
+      performance: 'تقرير الأداء',
+      users: 'تقرير المستخدمين',
+      revenue: 'تقرير الإيرادات'
+    }
+    const reportTitle = typeNames[reportType] || 'تقرير الشحنات'
+    const itemsToExport = filteredShipments.length > 0 ? filteredShipments : shipments
+
+    if (reportFormat === 'pdf') {
+      const opened = handlePrintPdfReport(itemsToExport, reportTitle)
       setIsExporting(false)
-      const formatNames = {
-        excel: 'Excel (.xlsx)',
-        csv: 'CSV (.csv)',
-        pdf: 'PDF (.pdf)'
+      if (opened) {
+        showToast(`تم تجهيز ${reportTitle} بصيغة PDF للطباعة والحفظ`)
+        setShowExportModal(false)
       }
-      const typeNames = {
-        trucks: 'تقرير الشحنات',
-        clients: 'تقرير العملاء',
-        payments: 'تقرير المدفوعات',
-        performance: 'تقرير الأداء',
-        users: 'تقرير المستخدمين',
-        revenue: 'تقرير الإيرادات'
-      }
+      return
+    }
 
-      // Trigger realistic CSV/Excel download
-      try {
-        const csvContent =
-          'data:text/csv;charset=utf-8,' +
-          'رقم الشحنة,اسم العميل,نوع النقل,مسار الرحلة,الحالة,تاريخ الإنشاء\n' +
-          shipments
-            .map(
-              (s) =>
-                `"${s.id}","${s.clientName}","${s.transportType}","${s.route}","${s.status}","${s.createdAt}"`
-            )
-            .join('\n')
-        const encodedUri = encodeURI(csvContent)
-        const link = document.createElement('a')
-        link.setAttribute('href', encodedUri)
-        link.setAttribute(
-          'download',
-          `تقرير_${reportType}_${reportPeriod}.${reportFormat === 'excel' ? 'xls' : reportFormat === 'csv' ? 'csv' : 'pdf'}`
+    try {
+      const csvRows = [
+        ['رقم الشحنة', 'اسم العميل', 'نوع النقل', 'مسار الرحلة', 'الناقل', 'الحالة', 'تاريخ الإنشاء', 'ملاحظات إدارية'].join(','),
+        ...itemsToExport.map((s) =>
+          [
+            s.id,
+            s.clientName,
+            s.transportType,
+            s.route,
+            s.carrier,
+            s.status,
+            s.createdAt,
+            s.adminNotes || '-'
+          ]
+            .map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`)
+            .join(',')
         )
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-      } catch {
-        // fallback
-      }
+      ].join('\n')
 
-      showToast(`تم إنشاء وتصدير ${typeNames[reportType]} بصيغة ${formatNames[reportFormat]} بنجاح`)
+      const blob = new Blob(['\uFEFF' + csvRows], {
+        type: reportFormat === 'excel' ? 'application/vnd.ms-excel;charset=utf-8;' : 'text/csv;charset=utf-8;'
+      })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `تقرير_${reportType}_${reportPeriod}.${reportFormat === 'excel' ? 'xls' : 'csv'}`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+      showToast(`تم تصدير ${reportTitle} بصيغة ${reportFormat === 'excel' ? 'Excel' : 'CSV'} بنجاح`)
       setShowExportModal(false)
-    }, 1100)
+    } finally {
+      setIsExporting(false)
+    }
   }
 
   return (
@@ -615,7 +793,10 @@ export default function AdminShipmentsPage() {
           {/* 3. MIDDLE SECTION: SHIPMENT DETAILS ON RIGHT + SHIPMENTS TABLE ON LEFT */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* RIGHT COLUMN (in RTL): تفاصيل الشحنة والتحكم اليدوي matching screenshot */}
-            <div className="lg:col-span-4 bg-white rounded-3xl p-5 sm:p-6 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-4 text-right">
+            <div
+              ref={manualControlRef}
+              className="lg:col-span-4 bg-white rounded-3xl p-5 sm:p-6 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] space-y-4 text-right"
+            >
               {selectedShipment ? (
                 <>
                   {/* Header */}
@@ -649,6 +830,14 @@ export default function AdminShipmentsPage() {
                 <div className="text-xs text-gray-600 font-bold">
                   المسار: <span className="text-[#011222]">{selectedShipment?.route}</span>
                 </div>
+                <div className="text-xs text-gray-600 font-bold">
+                  الناقل: <span className="text-[#011222]">{selectedShipment?.carrier}</span>
+                </div>
+                {selectedShipment?.adminNotes && (
+                  <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-1.5 font-bold">
+                    ملاحظة إدارية: {selectedShipment.adminNotes}
+                  </div>
+                )}
                 <div className="text-[11px] text-gray-400 font-mono font-medium">
                   تاريخ الإنشاء: {selectedShipment?.createdAt}
                 </div>
@@ -674,14 +863,17 @@ export default function AdminShipmentsPage() {
                     </label>
                     <div className="relative">
                       <select
+                        ref={statusSelectRef}
                         value={newStatus}
                         onChange={(e) => setNewStatus(e.target.value)}
                         className="w-full bg-white border border-gray-200/90 rounded-full px-4 py-2 text-xs font-bold text-gray-700 focus:outline-none focus:border-[#FB8731] appearance-none cursor-pointer"
                       >
-                        <option value="مكتملة">مكتملة</option>
                         <option value="تحت المراجعة">تحت المراجعة</option>
+                        <option value="جاهزة للانطلاق">جاهزة للانطلاق</option>
+                        <option value="قيد الشحن">قيد الشحن</option>
                         <option value="في التخليص الجمركي">في التخليص الجمركي</option>
                         <option value="متأخرة">متأخرة</option>
+                        <option value="مكتملة">مكتملة</option>
                       </select>
                       <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
@@ -723,6 +915,7 @@ export default function AdminShipmentsPage() {
                         onChange={(e) => setNewCarrier(e.target.value)}
                         className="w-full bg-white border border-gray-200/90 rounded-full px-4 py-2 text-xs font-bold text-gray-700 focus:outline-none focus:border-[#FB8731] appearance-none cursor-pointer"
                       >
+                        <option value="">اختر الناقل</option>
                         <option value="شركة النخبة للنقل">شركة النخبة للنقل</option>
                         <option value="شركة المشرق للنقل">شركة المشرق للنقل</option>
                         <option value="شركة أساطيل الخليج">شركة أساطيل الخليج</option>
@@ -749,9 +942,10 @@ export default function AdminShipmentsPage() {
                   {/* Submit Button */}
                   <button
                     type="submit"
-                    className="w-full bg-[#FB8731] hover:bg-[#e07525] active:scale-95 text-white py-2.5 rounded-xl text-xs font-black transition-all shadow-md shadow-orange-500/20 mt-3 cursor-pointer"
+                    disabled={savingModification}
+                    className="w-full bg-[#FB8731] hover:bg-[#e07525] disabled:opacity-60 active:scale-95 text-white py-2.5 rounded-xl text-xs font-black transition-all shadow-md shadow-orange-500/20 mt-3 cursor-pointer"
                   >
-                    تطبيق التعديل
+                    {savingModification ? 'جاري حفظ التعديل...' : 'تطبيق التعديل'}
                   </button>
                 </form>
               </div>
@@ -771,17 +965,17 @@ export default function AdminShipmentsPage() {
             </div>
 
             {/* LEFT COLUMN (in RTL): Shipments Table matching screenshot */}
-            <div className="lg:col-span-8 min-w-0 bg-white rounded-3xl p-5 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] overflow-hidden">
+            <div className="lg:col-span-8 min-w-0 bg-white rounded-3xl p-4 sm:p-5 border border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead>
                     <tr className="border-b border-gray-100 text-gray-400 font-bold pb-3">
-                      <th className="pb-3 text-center">الإجراءات</th>
-                      <th className="pb-3 text-center">تاريخ الإنشاء</th>
-                      <th className="pb-3 text-center">الحالة</th>
-                      <th className="pb-3 text-center">مسار الرحلة</th>
-                      <th className="pb-3 text-center">نوع النقل</th>
-                      <th className="pb-3 pr-2 text-right">رقم الشحنة</th>
+                      <th className="pb-3 px-3 text-center whitespace-nowrap">الإجراءات</th>
+                      <th className="pb-3 px-3 text-center whitespace-nowrap">تاريخ الإنشاء</th>
+                      <th className="pb-3 px-3 text-center whitespace-nowrap">الحالة</th>
+                      <th className="pb-3 px-3 text-center whitespace-nowrap">مسار الرحلة</th>
+                      <th className="pb-3 px-3 text-center whitespace-nowrap">نوع النقل</th>
+                      <th className="pb-3 px-3 text-right whitespace-nowrap">رقم الشحنة</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50 font-medium">
@@ -803,58 +997,129 @@ export default function AdminShipmentsPage() {
                     ) : (
                       filteredShipments.map((shipment) => {
                       const isSelected = selectedShipment?.id === shipment.id
+                      const isMenuOpen = openMenuId === shipment.id
 
                       return (
                         <tr
                           key={shipment.id}
-                          onClick={() => setSelectedShipment(shipment)}
+                          onClick={() => syncFormToShipment(shipment)}
                           className={`hover:bg-gray-50/70 transition-colors cursor-pointer ${
                             isSelected ? 'bg-[#FFF7ED]/70 font-bold' : ''
                           }`}
                         >
-                          {/* الإجراءات: 3 Icons (Eye, Edit, Chevron) */}
-                          <td className="py-3.5 text-center" onClick={(e) => e.stopPropagation()}>
+                          {/* الإجراءات: 3 Icons (Eye, Edit, More Menu) */}
+                          <td className="py-3.5 px-3 text-center whitespace-nowrap relative" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center justify-center gap-1.5 text-gray-400">
                               <button
                                 type="button"
-                                onClick={() => setSelectedShipment(shipment)}
+                                onClick={() => {
+                                  syncFormToShipment(shipment)
+                                  setPreviewShipmentModal(shipment)
+                                }}
                                 className="w-7 h-7 rounded-lg border border-gray-200/80 bg-white hover:text-[#0284C7] hover:border-[#0284C7] flex items-center justify-center transition-colors cursor-pointer"
                                 title="معاينة الشحنة"
+                                aria-label={`معاينة الشحنة ${shipment.id}`}
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setSelectedShipment(shipment)
-                                  setNewStatus(shipment.status)
+                                  syncFormToShipment(shipment)
+                                  manualControlRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+                                  setTimeout(() => statusSelectRef.current?.focus(), 120)
                                   showToast(`جاهز لتعديل الشحنة ${shipment.id}`)
                                 }}
                                 className="w-7 h-7 rounded-lg border border-gray-200/80 bg-white hover:text-[#FB8731] hover:border-[#FB8731] flex items-center justify-center transition-colors cursor-pointer"
                                 title="تعديل الشحنة"
+                                aria-label={`تعديل الشحنة ${shipment.id}`}
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => setSelectedShipment(shipment)}
-                                className="w-7 h-7 rounded-lg border border-gray-200/80 bg-white hover:text-[#011222] hover:border-[#011222] flex items-center justify-center transition-colors cursor-pointer"
-                                title="المزيد"
-                              >
-                                <ChevronDown className="w-3.5 h-3.5" />
-                              </button>
+                              <div className="relative">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setOpenMenuId(isMenuOpen ? null : shipment.id)
+                                  }}
+                                  className="w-7 h-7 rounded-lg border border-gray-200/80 bg-white hover:text-[#011222] hover:border-[#011222] flex items-center justify-center transition-colors cursor-pointer"
+                                  title="المزيد"
+                                  aria-label={`خيارات إضافية للشحنة ${shipment.id}`}
+                                  aria-expanded={isMenuOpen}
+                                >
+                                  <MoreVertical className="w-3.5 h-3.5" />
+                                </button>
+                                {isMenuOpen && (
+                                  <div
+                                    className="absolute right-0 top-8 z-30 w-44 bg-white border border-gray-200 rounded-2xl shadow-xl py-1.5 text-right text-xs"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenMenuId(null)
+                                        syncFormToShipment(shipment)
+                                        setPreviewShipmentModal(shipment)
+                                      }}
+                                      className="w-full px-3.5 py-2 hover:bg-gray-50 text-[#011222] font-bold flex items-center gap-2 cursor-pointer"
+                                    >
+                                      <Eye className="w-3.5 h-3.5 text-[#0284C7]" />
+                                      <span>معاينة التفاصيل</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenMenuId(null)
+                                        syncFormToShipment(shipment)
+                                        manualControlRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+                                        setTimeout(() => statusSelectRef.current?.focus(), 120)
+                                      }}
+                                      className="w-full px-3.5 py-2 hover:bg-gray-50 text-[#011222] font-bold flex items-center gap-2 cursor-pointer"
+                                    >
+                                      <Edit2 className="w-3.5 h-3.5 text-[#FB8731]" />
+                                      <span>تعديل يدوي</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenMenuId(null)
+                                        if (navigator.clipboard) {
+                                          navigator.clipboard.writeText(shipment.id)
+                                        }
+                                        showToast(`تم نسخ رقم التتبع ${shipment.id}`)
+                                      }}
+                                      className="w-full px-3.5 py-2 hover:bg-gray-50 text-[#011222] font-bold flex items-center gap-2 cursor-pointer"
+                                    >
+                                      <Copy className="w-3.5 h-3.5 text-gray-500" />
+                                      <span>نسخ رقم التتبع</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenMenuId(null)
+                                        handlePrintPdfReport([shipment], `تقرير الشحنة ${shipment.id}`)
+                                      }}
+                                      className="w-full px-3.5 py-2 hover:bg-gray-50 text-[#011222] font-bold flex items-center gap-2 cursor-pointer"
+                                    >
+                                      <Printer className="w-3.5 h-3.5 text-emerald-600" />
+                                      <span>طباعة ملخص (PDF)</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           </td>
 
                           {/* تاريخ الإنشاء */}
-                          <td className="py-3.5 text-center font-mono text-gray-500">
+                          <td className="py-3.5 px-3 text-center font-mono text-gray-500 whitespace-nowrap">
                             {shipment.createdAt}
                           </td>
 
                           {/* الحالة */}
-                          <td className="py-3.5 text-center">
+                          <td className="py-3.5 px-3 text-center whitespace-nowrap">
                             <span
-                              className="px-3 py-1 rounded-full text-[11px] font-bold inline-block min-w-[75px]"
+                              className="px-3 py-1 rounded-full text-[11px] font-bold inline-block min-w-[75px] whitespace-nowrap"
                               style={{ backgroundColor: shipment.statusBg, color: shipment.statusColor }}
                             >
                               {shipment.status}
@@ -862,12 +1127,12 @@ export default function AdminShipmentsPage() {
                           </td>
 
                           {/* مسار الرحلة */}
-                          <td className="py-3.5 text-center text-[#011222] font-bold">
+                          <td className="py-3.5 px-3 text-center text-[#011222] font-bold whitespace-nowrap">
                             {shipment.route}
                           </td>
 
                           {/* نوع النقل (بحري, بري, جوي with icons) */}
-                          <td className="py-3.5 text-center">
+                          <td className="py-3.5 px-3 text-center whitespace-nowrap">
                             <div className="inline-flex items-center justify-center gap-1.5 text-gray-700 font-bold">
                               <span>{shipment.transportType}</span>
                               {shipment.transportType === 'بحري' && <Ship className="w-3.5 h-3.5 text-gray-500" />}
@@ -877,8 +1142,8 @@ export default function AdminShipmentsPage() {
                           </td>
 
                           {/* رقم الشاحنة (Blue Link) */}
-                          <td className="py-3.5 pr-2">
-                            <span className="font-black text-[#0284C7] font-mono hover:underline">
+                          <td className="py-3.5 px-3 whitespace-nowrap">
+                            <span className="font-black text-[#0284C7] font-mono hover:underline whitespace-nowrap">
                               {shipment.id}
                             </span>
                           </td>
@@ -956,6 +1221,108 @@ export default function AdminShipmentsPage() {
             </div>
           </section>
         </div>
+
+        {/* Shipment Details Preview Modal */}
+        {previewShipmentModal && (
+          <div
+            className="fixed inset-0 z-50 bg-[#011222]/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+            onClick={() => setPreviewShipmentModal(null)}
+          >
+            <div
+              className="bg-white rounded-3xl w-full max-w-2xl p-6 sm:p-8 shadow-2xl border border-gray-100 text-right space-y-5 max-h-[90vh] overflow-y-auto"
+              dir="rtl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-sky-50 text-[#0284C7] flex items-center justify-center">
+                    <Truck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base sm:text-lg font-black text-[#011222]">
+                      معاينة تفاصيل الشحنة{' '}
+                      <span className="font-mono text-[#0284C7]">{previewShipmentModal.id}</span>
+                    </h3>
+                    <p className="text-[11px] text-gray-500 font-bold">
+                      تاريخ الإنشاء: {previewShipmentModal.createdAt}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewShipmentModal(null)}
+                  className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center cursor-pointer"
+                  aria-label="إغلاق المعاينة"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#F8FAFC] p-4 rounded-2xl border border-gray-100">
+                <div>
+                  <span className="text-gray-400 font-bold block">العميل / المستورد</span>
+                  <span className="font-black text-[#011222]">{previewShipmentModal.clientName}</span>
+                </div>
+                <div>
+                  <span className="text-gray-400 font-bold block">الحالة التشغيلية</span>
+                  <span
+                    className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold mt-0.5"
+                    style={{ backgroundColor: previewShipmentModal.statusBg, color: previewShipmentModal.statusColor }}
+                  >
+                    {previewShipmentModal.status}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-400 font-bold block">نوع النقل</span>
+                  <span className="font-bold text-[#011222]">{previewShipmentModal.transportType}</span>
+                </div>
+                <div>
+                  <span className="text-gray-400 font-bold block">مسار الرحلة</span>
+                  <span className="font-bold text-[#011222]">{previewShipmentModal.route}</span>
+                </div>
+                <div>
+                  <span className="text-gray-400 font-bold block">الناقل المعين</span>
+                  <span className="font-bold text-[#011222]">{previewShipmentModal.carrier}</span>
+                </div>
+                {previewShipmentModal.invoice && (
+                  <div>
+                    <span className="text-gray-400 font-bold block">الفاتورة المرتبطة</span>
+                    <span className="font-mono font-bold text-[#009F65]" dir="ltr">
+                      {previewShipmentModal.invoice.invoiceNumber} (${Number(previewShipmentModal.invoice.totalAmount || 0).toLocaleString()})
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {previewShipmentModal.adminNotes && (
+                <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 text-xs">
+                  <span className="font-black text-amber-900 block mb-1">الملاحظات الإدارية المسجلة:</span>
+                  <p className="text-amber-800 font-medium">{previewShipmentModal.adminNotes}</p>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handlePrintPdfReport([previewShipmentModal], `ملخص الشحنة ${previewShipmentModal.id}`)
+                  }
+                  className="px-4 py-2 rounded-xl bg-[#011222] hover:bg-[#02203d] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <Printer className="w-4 h-4 text-[#FB8731]" />
+                  <span>طباعة / حفظ PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewShipmentModal(null)}
+                  className="px-5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold cursor-pointer"
+                >
+                  إغلاق
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   )

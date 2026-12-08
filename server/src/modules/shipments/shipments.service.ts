@@ -22,11 +22,15 @@ export class ShipmentsService {
     return prisma.shipment.findMany({
       where,
       include: {
-        importer: { select: { id: true, fullName: true, phone: true } },
-        provider: { select: { id: true, fullName: true, phone: true } },
+        importer: { select: { id: true, fullName: true, phone: true, email: true } },
+        provider: { select: { id: true, fullName: true, phone: true, email: true } },
         truck: { select: { id: true, fleetCode: true, plateNumber: true, lastSpeed: true, lastTemperature: true } },
         invoice: { select: { id: true, invoiceNumber: true, totalAmount: true, providerPayoutNet: true, paymentStatus: true, createdAt: true } },
         documents: true,
+        auditLogs: {
+          orderBy: { createdAt: 'desc' },
+          take: 25,
+        },
       },
       orderBy: { createdAt: 'desc' },
     })
@@ -48,6 +52,10 @@ export class ShipmentsService {
           },
         },
         documents: true,
+        auditLogs: {
+          orderBy: { createdAt: 'desc' },
+          take: 25,
+        },
       },
     })
 
@@ -102,6 +110,141 @@ export class ShipmentsService {
     return prisma.shipment.update({
       where: { id: existing.id },
       data: { status },
+    })
+  }
+
+  static async adminUpdateShipment(
+    shipmentIdOrTracking: string,
+    params: {
+      status?: string
+      route?: string
+      originName?: string
+      destName?: string
+      assignedCarrier?: string
+      adminNotes?: string
+    },
+    user: { id: string; role: string; fullName?: string }
+  ) {
+    if (!isAdminRole(user.role)) {
+      const err: any = new Error('غير مصرح لك بتعديل الشحنة إدارياً')
+      err.status = 403
+      throw err
+    }
+
+    const orConditions: any[] = [{ trackingNumber: shipmentIdOrTracking }]
+    if (isValidObjectId(shipmentIdOrTracking)) {
+      orConditions.unshift({ id: shipmentIdOrTracking })
+    }
+
+    const existing = await prisma.shipment.findFirst({
+      where: { OR: orConditions },
+    })
+    if (!existing) {
+      const err: any = new Error('الشحنة غير موجودة')
+      err.status = 404
+      throw err
+    }
+
+    const allowedStatuses = [
+      'PENDING_PAYMENT',
+      'READY_FOR_PICKUP',
+      'IN_TRANSIT',
+      'CUSTOMS_HOLD',
+      'DELAYED',
+      'DELIVERED',
+      'CANCELLED',
+    ]
+
+    const data: Record<string, unknown> = {}
+    const changeSummaries: string[] = []
+
+    if (params.status !== undefined) {
+      const normalizedStatus = String(params.status).trim().toUpperCase()
+      if (!allowedStatuses.includes(normalizedStatus)) {
+        const err: any = new Error('حالة الشحنة المطلوبة غير صالحة')
+        err.status = 400
+        throw err
+      }
+      data.status = normalizedStatus
+      if (normalizedStatus !== existing.status) {
+        changeSummaries.push(`الحالة: ${normalizedStatus}`)
+      }
+    }
+
+    if (params.route && typeof params.route === 'string' && params.route.includes('-')) {
+      const parts = params.route.split('-').map((p) => p.trim()).filter(Boolean)
+      if (parts.length >= 2) {
+        data.originName = parts[0].slice(0, 120)
+        data.destName = parts.slice(1).join(' - ').slice(0, 120)
+        changeSummaries.push(`المسار: ${data.originName} - ${data.destName}`)
+      }
+    } else {
+      if (typeof params.originName === 'string' && params.originName.trim()) {
+        data.originName = params.originName.trim().slice(0, 120)
+      }
+      if (typeof params.destName === 'string' && params.destName.trim()) {
+        data.destName = params.destName.trim().slice(0, 120)
+      }
+    }
+
+    if (typeof params.assignedCarrier === 'string' && params.assignedCarrier.trim()) {
+      const carrier = params.assignedCarrier.trim().slice(0, 120)
+      data.assignedCarrier = carrier
+      if (carrier !== existing.assignedCarrier) {
+        changeSummaries.push(`الناقل: ${carrier}`)
+      }
+    }
+
+    if (typeof params.adminNotes === 'string') {
+      const note = params.adminNotes.trim().slice(0, 500)
+      data.adminNotes = note || null
+      if (note) {
+        changeSummaries.push(`ملاحظة: ${note}`)
+      }
+    }
+
+    const updated = await prisma.shipment.update({
+      where: { id: existing.id },
+      data,
+    })
+
+    const auditDetails =
+      changeSummaries.length > 0
+        ? `تعديل الشحنة (${existing.trackingNumber}): ${changeSummaries.join(' | ')}`
+        : `تحديث إداري للشحنة (${existing.trackingNumber})`
+
+    await prisma.shipmentAuditLog.create({
+      data: {
+        shipmentId: existing.id,
+        event: 'تعديل يدوي إداري',
+        details: auditDetails,
+        performedBy: user.fullName || 'إدارة المنصة',
+      },
+    })
+
+    try {
+      await prisma.activityLog.create({
+        data: {
+          userId: user.id,
+          action: 'ADMIN_UPDATE_SHIPMENT',
+          details: auditDetails,
+        },
+      })
+    } catch {}
+
+    return prisma.shipment.findUnique({
+      where: { id: updated.id },
+      include: {
+        importer: { select: { id: true, fullName: true, phone: true, email: true } },
+        provider: { select: { id: true, fullName: true, phone: true, email: true } },
+        truck: { select: { id: true, fleetCode: true, plateNumber: true, lastSpeed: true, lastTemperature: true } },
+        invoice: { select: { id: true, invoiceNumber: true, totalAmount: true, providerPayoutNet: true, paymentStatus: true, createdAt: true } },
+        documents: true,
+        auditLogs: {
+          orderBy: { createdAt: 'desc' },
+          take: 25,
+        },
+      },
     })
   }
 }

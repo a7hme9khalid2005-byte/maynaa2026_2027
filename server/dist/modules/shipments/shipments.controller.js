@@ -35,5 +35,16 @@ class ShipmentsController {
             return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر معالجة طلب الشحنة', 400);
         }
     }
+    static async adminUpdateShipment(req, res) {
+        try {
+            const { id } = req.params;
+            const { status, route, originName, destName, assignedCarrier, adminNotes } = req.body || {};
+            const updated = await shipments_service_js_1.ShipmentsService.adminUpdateShipment(id, { status, route, originName, destName, assignedCarrier, adminNotes }, req.user);
+            return (0, response_util_js_1.sendSuccess)(res, updated, 'تم حفظ تعديلات الشحنة وسجل التدقيق بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر تحديث بيانات الشحنة', 400);
+        }
+    }
 }
 exports.ShipmentsController = ShipmentsController;

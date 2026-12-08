@@ -22,7 +22,7 @@ const HUBS = [
     fullName: 'ميناء جدة الإسلامي',
     type: 'sea',
     coords: [21.4858, 39.1925],
-    badgeOffset: [-10, -35],
+    badgeOffset: [-4, 28],
     dotColor: '#EF4444',
     heatRadius: 110000,
     region: 'ساحل البحر الأحمر - بوابة شحن بحري دولية',
@@ -35,7 +35,7 @@ const HUBS = [
     fullName: 'ميناء الملك عبدالعزيز بالدمام',
     type: 'sea',
     coords: [26.4344, 50.1033],
-    badgeOffset: [-10, 35],
+    badgeOffset: [-4, -28],
     dotColor: '#F97316',
     heatRadius: 95000,
     region: 'ساحل الخليج العربي - بوابة شحن بحري',
@@ -48,7 +48,8 @@ const HUBS = [
     fullName: 'الميناء الجاف والمركز اللوجستي بالرياض',
     type: 'dry',
     coords: [24.7136, 46.6753],
-    badgeOffset: [-10, -50],
+    badgeOffset: [26, 0],
+    badgeCenter: true,
     dotColor: '#F59E0B',
     heatRadius: 85000,
     region: 'المنطقة الوسطى - مركز توزيع وتخليص بري',
@@ -61,7 +62,7 @@ const HUBS = [
     fullName: 'منفذ الحديثة اللوجستي البري',
     type: 'land',
     coords: [29.9539, 40.1970],
-    badgeOffset: [-10, -40],
+    badgeOffset: [20, 26],
     dotColor: '#FB8731',
     heatRadius: 75000,
     region: 'الحدود الشمالية - منفذ عبور ونقل بري',
@@ -82,18 +83,35 @@ const MAP_THEMES = {
   dark: {
     label: 'ليلي',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-    attribution: '&copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
+    attribution: '&copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+    subdomains: 'abc',
+    maxZoom: 16
   },
   satellite: {
     label: 'قمر صناعي',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    attribution: '&copy; Esri World Imagery'
+    attribution: '&copy; Esri World Imagery',
+    subdomains: 'abc',
+    maxZoom: 18
   },
   voyager: {
     label: 'طرق',
     url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenStreetMap contributors'
+    attribution: '&copy; OpenStreetMap contributors',
+    subdomains: 'abc',
+    maxZoom: 19
   }
+}
+
+function fitMapToHubs(map) {
+  if (!map) return
+  const bounds = L.latLngBounds(HUBS.map((h) => h.coords))
+  map.fitBounds(bounds, {
+    paddingTopLeft: [46, 64],
+    paddingBottomRight: [46, 46],
+    maxZoom: 5,
+    animate: false
+  })
 }
 
 export default function RealLogisticsMap({ kpiData = null }) {
@@ -160,18 +178,19 @@ export default function RealLogisticsMap({ kpiData = null }) {
     }
 
     const map = L.map(mapContainerRef.current, {
-      center: [24.8, 44.8],
+      center: [25.2, 44.6],
       zoom: 5,
-      minZoom: 4,
+      minZoom: 3,
       maxZoom: 12,
       zoomControl: false,
       attributionControl: false
     })
 
     // Tile layer
-    const tileLayer = L.tileLayer(MAP_THEMES[currentTheme].url, {
-      maxZoom: 18,
-      subdomains: 'abcd'
+    const activeTheme = MAP_THEMES[currentTheme]
+    const tileLayer = L.tileLayer(activeTheme.url, {
+      maxZoom: activeTheme.maxZoom || 18,
+      subdomains: activeTheme.subdomains || 'abc'
     }).addTo(map)
 
     tileLayerRef.current = tileLayer
@@ -219,7 +238,13 @@ export default function RealLogisticsMap({ kpiData = null }) {
           </div>
           <!-- Dark Tag Matching Screenshot -->
           <div class="absolute whitespace-nowrap bg-[#011222]/95 text-white font-black text-[11px] px-2.5 py-1 rounded-lg border border-white/25 shadow-xl transition-transform duration-200 group-hover:scale-110 flex items-center gap-1.5 cursor-pointer"
-               style="top: ${hub.badgeOffset[0]}px; ${hub.badgeOffset[1] >= 0 ? `left: ${hub.badgeOffset[1]}px;` : `right: ${Math.abs(hub.badgeOffset[1])}px;`}">
+               style="top: ${hub.badgeOffset[0]}px; ${
+                 hub.badgeCenter
+                   ? 'left: 50%; transform: translateX(-50%);'
+                   : hub.badgeOffset[1] >= 0
+                     ? `left: ${hub.badgeOffset[1]}px;`
+                     : `right: ${Math.abs(hub.badgeOffset[1])}px;`
+               }">
             <span>${hub.name}</span>
           </div>
         </div>
@@ -252,10 +277,12 @@ export default function RealLogisticsMap({ kpiData = null }) {
     }
 
     mapInstanceRef.current = map
+    fitMapToHubs(map)
 
-    // Fix map container size on render
+    // Fix map container size on render and refit bounds inside container
     const timer = setTimeout(() => {
       map.invalidateSize()
+      fitMapToHubs(map)
     }, 200)
 
     return () => {
@@ -276,7 +303,7 @@ export default function RealLogisticsMap({ kpiData = null }) {
   }
 
   const handleReset = () => {
-    mapInstanceRef.current?.setView([24.8, 44.8], 5)
+    fitMapToHubs(mapInstanceRef.current)
     setSelectedHub(null)
   }
 
@@ -352,21 +379,21 @@ export default function RealLogisticsMap({ kpiData = null }) {
       <div ref={mapContainerRef} className="w-full h-full z-0 bg-[#081829]" />
 
       {/* Top Controls Bar (Layer switch, live badge, fullscreen) */}
-      <div className="absolute top-3 inset-x-3 z-[1000] flex items-center justify-between pointer-events-none" dir="rtl">
+      <div className="absolute top-3 inset-x-3 z-[1000] flex flex-wrap items-center justify-between gap-1.5 pointer-events-none" dir="rtl">
         {/* Live Operational Ticker Badge */}
-        <div className="bg-[#011222]/90 backdrop-blur-md text-white px-3 py-1.5 rounded-xl border border-white/10 shadow-lg flex items-center gap-2 pointer-events-auto">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span className="text-[11px] font-bold">بث مباشر للأقمار والمنافذ</span>
+        <div className="bg-[#011222]/90 backdrop-blur-md text-white px-3 py-1.5 rounded-xl border border-white/10 shadow-lg flex items-center gap-2 pointer-events-auto whitespace-nowrap shrink-0">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span className="text-[11px] font-bold whitespace-nowrap">بث مباشر للأقمار والمنافذ</span>
         </div>
 
         {/* Map Layers & Reset Controls */}
-        <div className="flex items-center gap-1.5 bg-[#011222]/90 backdrop-blur-md p-1 rounded-xl border border-white/10 shadow-lg pointer-events-auto">
+        <div className="flex flex-wrap items-center gap-1.5 bg-[#011222]/90 backdrop-blur-md p-1 rounded-xl border border-white/10 shadow-lg pointer-events-auto max-w-full">
           {Object.entries(MAP_THEMES).map(([key, theme]) => (
             <button
               key={key}
               type="button"
               onClick={() => setCurrentTheme(key)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap transition-all cursor-pointer ${
                 currentTheme === key
                   ? 'bg-[#FB8731] text-white shadow-xs'
                   : 'text-gray-300 hover:text-white hover:bg-white/10'

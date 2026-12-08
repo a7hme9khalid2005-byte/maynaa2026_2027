@@ -54,28 +54,51 @@ const mapApiTruck = (t) => {
   }
 }
 
-// Map Tile Layer Providers
+// Map Tile Layer Providers (key-free open & Esri layers — no Carto API key watermark)
 const MAP_TILES = {
   voyager: {
     name: 'خريطة الملاحة الحيوية',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    fallbackUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; OpenStreetMap contributors',
+    subdomains: 'abc',
     maxZoom: 19
   },
   satellite: {
     name: 'القمر الصناعي الواقعي',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    fallbackUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; Esri & Maxar',
+    subdomains: 'abc',
     maxZoom: 18
   },
   dark: {
     name: 'النمط الليلي الفاخر',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd',
-    maxZoom: 19
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    fallbackUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+    subdomains: 'abc',
+    maxZoom: 16
   }
+}
+
+function createTileLayerWithFallback(tileConfig) {
+  const layer = L.tileLayer(tileConfig.url, {
+    maxZoom: tileConfig.maxZoom,
+    subdomains: tileConfig.subdomains || 'abc',
+    attribution: tileConfig.attribution
+  })
+
+  if (tileConfig.fallbackUrl) {
+    let switchedToFallback = false
+    layer.on('tileerror', () => {
+      if (switchedToFallback) return
+      switchedToFallback = true
+      layer.setUrl(tileConfig.fallbackUrl)
+    })
+  }
+
+  return layer
 }
 
 // Helper function to create HTML marker icon (module level)
@@ -231,10 +254,7 @@ export default function TruckTrackingMap({ initialSelectedId = '', trucks: truck
       })
 
       const defaultTile = MAP_TILES.voyager
-      const tileLayer = L.tileLayer(defaultTile.url, {
-        maxZoom: defaultTile.maxZoom,
-        subdomains: defaultTile.subdomains || 'abc'
-      }).addTo(map)
+      const tileLayer = createTileLayerWithFallback(defaultTile).addTo(map)
 
       tileLayerRef.current = tileLayer
       markersLayerRef.current = L.layerGroup().addTo(map)
@@ -304,10 +324,7 @@ export default function TruckTrackingMap({ initialSelectedId = '', trucks: truck
     const currentTile = MAP_TILES[tileMode]
     mapInstanceRef.current.removeLayer(tileLayerRef.current)
 
-    const newLayer = L.tileLayer(currentTile.url, {
-      maxZoom: currentTile.maxZoom,
-      subdomains: currentTile.subdomains || 'abc'
-    }).addTo(mapInstanceRef.current)
+    const newLayer = createTileLayerWithFallback(currentTile).addTo(mapInstanceRef.current)
 
     tileLayerRef.current = newLayer
   }, [tileMode])

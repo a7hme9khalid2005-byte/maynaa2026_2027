@@ -29,7 +29,16 @@ export default function ImporterShipmentsPage() {
   const [viewMode, setViewMode] = useState('table') // 'table' | 'map'
   const [selectedTruckShipment, setSelectedTruckShipment] = useState('')
 
-  const filterOptions = ['جميع الحالات', 'قيد الشحن', 'في الجمارك', 'مُسلمة', 'مؤجلة']
+  const filterOptions = [
+    'جميع الحالات',
+    'بانتظار الدفع',
+    'جاهزة للانطلاق',
+    'قيد الشحن',
+    'في الجمارك',
+    'مُسلمة',
+    'متأخرة',
+    'ملغاة'
+  ]
   const [dbShipments, setDbShipments] = useState([])
   const [reviewModalShipment, setReviewModalShipment] = useState(null)
   const [reviewRating, setReviewRating] = useState(5)
@@ -43,11 +52,13 @@ export default function ImporterShipmentsPage() {
       .then((res) => {
         if (Array.isArray(res?.data) && res.data.length > 0) {
           const statusMap = {
-            DELIVERED: { text: 'مُسلمة', bg: '#E6F9F0', color: '#009F65', progress: 100, pColor: '#009F65' },
+            PENDING_PAYMENT: { text: 'بانتظار الدفع', bg: '#FFF4E8', color: '#EA580C', progress: 15, pColor: '#F59E0B' },
+            READY_FOR_PICKUP: { text: 'جاهزة للانطلاق', bg: '#EBF5FE', color: '#0284C7', progress: 30, pColor: '#0284C7' },
             IN_TRANSIT: { text: 'قيد الشحن', bg: '#FFF3EA', color: '#EA580C', progress: 65, pColor: '#FB8731' },
-            CUSTOMS_HOLD: { text: 'في الجمارك', bg: '#FFF3EA', color: '#FB8731', progress: 85, pColor: '#FB8731' },
-            READY_FOR_PICKUP: { text: 'قيد التجهيز', bg: '#EBF5FE', color: '#0284C7', progress: 30, pColor: '#0284C7' },
-            CANCELLED: { text: 'مؤجلة', bg: '#FEECEC', color: '#EF4444', progress: 45, pColor: '#EF4444' },
+            CUSTOMS_HOLD: { text: 'في الجمارك', bg: '#F3E8FF', color: '#7C3AED', progress: 85, pColor: '#7C3AED' },
+            DELAYED: { text: 'متأخرة', bg: '#FEEAEA', color: '#DC2626', progress: 60, pColor: '#DC2626' },
+            DELIVERED: { text: 'مُسلمة', bg: '#E6F9F0', color: '#009F65', progress: 100, pColor: '#009F65' },
+            CANCELLED: { text: 'ملغاة', bg: '#F1F5F9', color: '#475569', progress: 0, pColor: '#64748B' },
           }
 
           const mapped = res.data.map((s) => {

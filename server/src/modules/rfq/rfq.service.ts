@@ -17,19 +17,54 @@ export class RFQService {
     originCity: string
     destinationCity: string
     cargoDetails: string
+    weightKg?: number
     budgetMax?: number
+    deadlineDate?: string
   }) {
+    const allowedSectors = ['SEA_FREIGHT', 'AIR_FREIGHT', 'LAND_TRANSPORT', 'CUSTOMS_CLEARANCE']
+    const sector = String(params.sector || 'SEA_FREIGHT').trim().toUpperCase()
+    if (!allowedSectors.includes(sector)) {
+      throw new Error('قطاع الشحن المحدد غير صالح')
+    }
+
+    const originCity = String(params.originCity || '').trim()
+    const destinationCity = String(params.destinationCity || '').trim()
+    const cargoDetails = String(params.cargoDetails || '').trim()
+    if (!originCity || !destinationCity || !cargoDetails) {
+      throw new Error('يرجى إدخال عنوان الطلب ومدينة المنشأ ومدينة الوجهة')
+    }
+
+    let parsedDeadline: Date | null = null
+    if (params.deadlineDate) {
+      const d = new Date(params.deadlineDate)
+      if (Number.isNaN(d.getTime())) {
+        throw new Error('تاريخ التسليم المستهدف غير صالح')
+      }
+      parsedDeadline = d
+    }
+
+    const weightKg =
+      params.weightKg !== undefined && Number.isFinite(params.weightKg) && params.weightKg > 0
+        ? params.weightKg
+        : null
+    const budgetMax =
+      params.budgetMax !== undefined && Number.isFinite(params.budgetMax) && params.budgetMax > 0
+        ? params.budgetMax
+        : null
+
     const rfqNumber = generateUniqueRefCode('RFQ')
 
     const rfq = await prisma.rFQRequest.create({
       data: {
         rfqNumber,
         importerId: params.importerId,
-        sector: params.sector,
-        originCity: params.originCity,
-        destinationCity: params.destinationCity,
-        cargoDetails: params.cargoDetails,
-        budgetMax: params.budgetMax,
+        sector,
+        originCity,
+        destinationCity,
+        cargoDetails,
+        weightKg,
+        budgetMax,
+        deadlineDate: parsedDeadline,
         status: 'OPEN',
       },
     })
@@ -361,5 +396,57 @@ export class RFQService {
       shipment,
       invoice,
     }
+  }
+
+  // 5. رفض عرض السعر من قبل المستورد
+  static async rejectQuote(quoteId: string, importerId: string, userRole?: string) {
+    const validQuoteId = assertValidObjectId(quoteId, 'معرّف العرض غير صالح')
+    const quote = await prisma.quote.findUnique({
+      where: { id: validQuoteId },
+      include: { rfq: true },
+    })
+
+    if (!quote) {
+      const err: any = new Error('العرض غير موجود')
+      err.status = 404
+      throw err
+    }
+
+    if (userRole !== 'SUPER_ADMIN' && quote.rfq.importerId !== importerId) {
+      const err: any = new Error('غير مصرح لك برفض هذا العرض')
+      err.status = 403
+      throw err
+    }
+
+    if (quote.isAccepted) {
+      throw new Error('لا يمكن رفض عرض تم اعتماده وتحويله لشحنة مسبقاً')
+    }
+
+    if (quote.isRejected) {
+      return quote
+    }
+
+    const updated = await prisma.quote.update({
+      where: { id: validQuoteId },
+      data: {
+        isRejected: true,
+        rejectedAt: new Date(),
+      },
+    })
+
+    try {
+      await prisma.notification.create({
+        data: {
+          userId: quote.providerId,
+          targetRole: 'PROVIDER',
+          title: 'تحديث حول عرض السعر المقدم',
+          message: `تم رفض عرض سعرك للطلب (${quote.rfq.rfqNumber}) من قِبل المستورد`,
+          type: 'RFQ',
+          link: '/dashboard/rfq',
+        },
+      })
+    } catch {}
+
+    return updated
   }
 }

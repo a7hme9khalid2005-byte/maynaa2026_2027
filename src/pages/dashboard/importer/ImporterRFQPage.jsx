@@ -61,7 +61,7 @@ export default function ImporterRFQPage() {
                 stars: hasRealRating ? Math.min(5, Math.max(1, Math.round(numericRating))) : 0,
                 price: `$${Number(q.price || 0).toLocaleString()}`,
                 days: `${q.transitDays} يوم`,
-                status: q.isAccepted ? 'مقبول' : 'قيد الانتظار',
+                status: q.isAccepted ? 'مقبول' : q.isRejected ? 'مرفوض' : 'قيد الانتظار',
                 note: q.notes || 'عرض سعر مقدم من مزود الخدمة'
               }
             })
@@ -85,8 +85,12 @@ export default function ImporterRFQPage() {
   const [actionNotice, setActionNotice] = useState(null)
   const [showNewModal, setShowNewModal] = useState(false)
   const [newTitle, setNewTitle] = useState('')
+  const [newSector, setNewSector] = useState('SEA_FREIGHT')
   const [newOrigin, setNewOrigin] = useState('')
   const [newDest, setNewDest] = useState('')
+  const [newWeight, setNewWeight] = useState('')
+  const [newBudget, setNewBudget] = useState('')
+  const [newDeadline, setNewDeadline] = useState('')
 
   // Filter list
   const filteredRfqs = rfqList.filter((item) => {
@@ -146,60 +150,80 @@ export default function ImporterRFQPage() {
     setTimeout(() => setActionNotice(null), 5000)
   }
 
-  const handleRejectBid = (bid) => {
-    // 1. Update the bid status in rfqList
-    setRfqList((prevRfqs) =>
-      prevRfqs.map((rfq) => {
-        if (rfq.id === selectedRfq.id) {
-          return {
-            ...rfq,
-            bids: rfq.bids ? rfq.bids.map((b) =>
-              b.provider === bid.provider ? { ...b, status: 'مرفوض' } : b
-            ) : []
-          }
-        }
-        return rfq
-      })
-    )
+  const handleRejectBid = async (bid) => {
+    const targetBidId = bid.quoteId || bid.id
+    if (!targetBidId) return
 
-    // 2. Set action notice with request title
-    setActionNotice({
-      type: 'rejected',
-      title: `تم رفض عرض "${bid.provider}"`,
-      subtitle: `لطلب: "${selectedRfq.title}" (${selectedRfq.id})`,
-      rfqTitle: selectedRfq.title
-    })
+    try {
+      await api.post(`/rfq/quote/${targetBidId}/reject`)
+
+      setRfqList((prevRfqs) =>
+        prevRfqs.map((rfq) => {
+          if (rfq.id === selectedRfq.id) {
+            return {
+              ...rfq,
+              bids: rfq.bids
+                ? rfq.bids.map((b) =>
+                    b.id === bid.id || b.quoteId === targetBidId ? { ...b, status: 'مرفوض' } : b
+                  )
+                : []
+            }
+          }
+          return rfq
+        })
+      )
+
+      setActionNotice({
+        type: 'rejected',
+        title: `تم رفض عرض "${bid.provider}"`,
+        subtitle: `لطلب: "${selectedRfq.title}" (${selectedRfq.id})`,
+        rfqTitle: selectedRfq.title
+      })
+    } catch (err) {
+      setActionNotice({
+        type: 'rejected',
+        title: 'تعذر رفض العرض',
+        subtitle: err?.data?.message || err?.message || 'حدث خطأ أثناء رفض العرض على الخادم، يرجى المحاولة لاحقاً.',
+        rfqTitle: selectedRfq?.title || ''
+      })
+    }
     setTimeout(() => setActionNotice(null), 5000)
   }
 
   const handleCreateRfq = async (e) => {
     e.preventDefault()
-    if (!newTitle) return
+    if (!newTitle.trim() || !newOrigin.trim() || !newDest.trim()) return
+
+    const parsedWeight = newWeight !== '' ? Number(newWeight) : undefined
+    const parsedBudget = newBudget !== '' ? Number(newBudget) : undefined
 
     try {
       const res = await api.post('/rfq', {
-        sector: 'SEA_FREIGHT',
-        originCity: newOrigin || 'شنغهاي - الصين',
-        destinationCity: newDest || 'ميناء الملك عبد العزيز - الدمام',
-        cargoDetails: newTitle,
-        budgetMax: 30000
+        sector: newSector,
+        originCity: newOrigin.trim(),
+        destinationCity: newDest.trim(),
+        cargoDetails: newTitle.trim(),
+        weightKg: Number.isFinite(parsedWeight) && parsedWeight > 0 ? parsedWeight : undefined,
+        budgetMax: Number.isFinite(parsedBudget) && parsedBudget > 0 ? parsedBudget : undefined,
+        deadlineDate: newDeadline || undefined
       })
 
-      const createdId = res?.data?.rfqNumber || `RFQ-2026-${Date.now().toString().slice(-4)}`
-      const dbId = res?.data?.id || null
+      const created = res?.data || {}
+      const createdId = created.rfqNumber || `RFQ-2026-${Date.now().toString().slice(-4)}`
+      const dbId = created.id || null
 
       const newRfq = {
         id: createdId,
         dbId,
-        title: newTitle,
-        type: 'شحن بحري',
+        title: newTitle.trim(),
+        type: translateSector(newSector),
         bidsCount: '0 عروض',
-        route: `${newOrigin || 'شنغهاي'} ← ${newDest || 'ميناء الملك عبد العزيز'}`,
-        origin: newOrigin || 'شنغهاي - الصين',
-        destination: newDest || 'ميناء الملك عبد العزيز - الدمام',
-        weight: '20,000 كغ',
-        budget: '$25,000-$35,000',
-        deadline: new Date().toISOString().split('T')[0],
+        route: `${newOrigin.trim()} ← ${newDest.trim()}`,
+        origin: newOrigin.trim(),
+        destination: newDest.trim(),
+        weight: Number.isFinite(parsedWeight) && parsedWeight > 0 ? `${parsedWeight.toLocaleString()} كغ` : 'غير محدد',
+        budget: Number.isFinite(parsedBudget) && parsedBudget > 0 ? `$${parsedBudget.toLocaleString()}` : 'غير محددة',
+        deadline: newDeadline || 'غير محدد',
         date: new Date().toLocaleDateString('ar-SA'),
         status: 'مفتوح',
         statusType: 'open',
@@ -212,8 +236,12 @@ export default function ImporterRFQPage() {
       setSelectedRfqId(newRfq.id)
       setShowNewModal(false)
       setNewTitle('')
+      setNewSector('SEA_FREIGHT')
       setNewOrigin('')
       setNewDest('')
+      setNewWeight('')
+      setNewBudget('')
+      setNewDeadline('')
       setActionNotice({
         type: 'accepted',
         title: 'تم نشر طلب عرض السعر بنجاح في قاعدة البيانات!',
@@ -223,7 +251,7 @@ export default function ImporterRFQPage() {
       setActionNotice({
         type: 'rejected',
         title: 'تعذر نشر طلب التسعير',
-        subtitle: err?.message || 'حدث خطأ أثناء إرسال الطلب للخادم، يرجى المحاولة مرة أخرى.'
+        subtitle: err?.data?.message || err?.message || 'حدث خطأ أثناء إرسال الطلب للخادم، يرجى المحاولة مرة أخرى.'
       })
     }
     setTimeout(() => setActionNotice(null), 5000)
@@ -621,11 +649,18 @@ export default function ImporterRFQPage() {
 
       {/* Modal: طلب عرض سعر جديد */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full text-right shadow-2xl relative animate-scale-up">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="إنشاء طلب عرض سعر جديد"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full text-right shadow-2xl relative animate-scale-up max-h-[90vh] overflow-y-auto">
             <button
+              type="button"
+              aria-label="إغلاق النافذة"
               onClick={() => setShowNewModal(false)}
-              className="absolute left-6 top-6 text-gray-400 hover:text-gray-700"
+              className="absolute left-6 top-6 text-gray-400 hover:text-gray-700 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -634,23 +669,39 @@ export default function ImporterRFQPage() {
             <p className="text-xs text-gray-400 mb-6">أدخل تفاصيل شحنتك ليصلك عروض أسعار تنافسية من المزودين</p>
 
             <form onSubmit={handleCreateRfq} className="space-y-4 text-xs font-bold">
-              <div>
-                <label className="block text-gray-600 mb-1">عنوان الطلب / نوع البضاعة</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="مثال: شحن معدات هندسية"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#FB8731]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-gray-600 mb-1">عنوان الطلب / نوع البضاعة *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="مثال: شحن معدات هندسية"
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#FB8731]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-600 mb-1">نوع الشحن (القطاع) *</label>
+                  <select
+                    value={newSector}
+                    onChange={(e) => setNewSector(e.target.value)}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#FB8731]"
+                  >
+                    <option value="SEA_FREIGHT">شحن بحري</option>
+                    <option value="LAND_TRANSPORT">نقل بري</option>
+                    <option value="AIR_FREIGHT">شحن جوي</option>
+                    <option value="CUSTOMS_CLEARANCE">تخليص جمركي</option>
+                  </select>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-gray-600 mb-1">المنشأ (مدينة / ميناء)</label>
+                  <label className="block text-gray-600 mb-1">المنشأ (مدينة / ميناء) *</label>
                   <input
                     type="text"
+                    required
                     placeholder="هامبورغ - ألمانيا"
                     value={newOrigin}
                     onChange={(e) => setNewOrigin(e.target.value)}
@@ -658,13 +709,52 @@ export default function ImporterRFQPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-gray-600 mb-1">الوجهة (مدينة / ميناء)</label>
+                  <label className="block text-gray-600 mb-1">الوجهة (مدينة / ميناء) *</label>
                   <input
                     type="text"
+                    required
                     placeholder="ميناء جبل علي - دبي"
                     value={newDest}
                     onChange={(e) => setNewDest(e.target.value)}
                     className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#FB8731]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-gray-600 mb-1">الوزن التقديري (كغ)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.1"
+                    placeholder="مثال: 15000"
+                    value={newWeight}
+                    onChange={(e) => setNewWeight(e.target.value)}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#FB8731] font-mono text-left"
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-600 mb-1">الميزانية المستهدفة ($ USD)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder="مثال: 12000"
+                    value={newBudget}
+                    onChange={(e) => setNewBudget(e.target.value)}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#FB8731] font-mono text-left"
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-600 mb-1">تاريخ التسليم المستهدف</label>
+                  <input
+                    type="date"
+                    value={newDeadline}
+                    onChange={(e) => setNewDeadline(e.target.value)}
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-[#FB8731] font-mono"
                   />
                 </div>
               </div>

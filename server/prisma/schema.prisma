@@ -61,6 +61,8 @@ model CompanyProfile {
   notificationPrefs String?  // تفضيلات الإشعارات بصيغة JSON
   offeredServices   String?  // الخدمات اللوجستية المفعلة للمزود بصيغة JSON
   coverageRegions   String?  // مناطق التغطية والمنافذ للمزود بصيغة JSON
+  establishedYear   String?  // سنة التأسيس
+  twoFactorEnabled  Boolean  @default(false)
   isVerified        Boolean  @default(false)
   createdAt         DateTime @default(now())
 }
@@ -121,17 +123,19 @@ model FleetAlert {
 
 // 4. طلبات التسعير وعروض الأسعار (RFQ & Quotations)
 model RFQRequest {
-  id              String   @id @default(auto()) @map("_id") @db.ObjectId
-  rfqNumber       String   @unique // RFQ-2026-001
-  importerId      String   @db.ObjectId
-  importer        User     @relation(fields: [importerId], references: [id])
-  sector          String   // SEA_FREIGHT, AIR_FREIGHT, LAND_TRANSPORT, CUSTOMS_CLEARANCE
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  rfqNumber       String    @unique // RFQ-2026-001
+  importerId      String    @db.ObjectId
+  importer        User      @relation(fields: [importerId], references: [id])
+  sector          String    // SEA_FREIGHT, AIR_FREIGHT, LAND_TRANSPORT, CUSTOMS_CLEARANCE
   originCity      String
   destinationCity String
-  cargoDetails    String   // JSON stringified details
+  cargoDetails    String    // JSON stringified details
+  weightKg        Float?
   budgetMax       Float?
-  status          String   @default("OPEN") // OPEN, RECEIVING_QUOTES, AWARDED, CANCELLED
-  createdAt       DateTime @default(now())
+  deadlineDate    DateTime?
+  status          String    @default("OPEN") // OPEN, RECEIVING_QUOTES, AWARDED, CANCELLED
+  createdAt       DateTime  @default(now())
 
   quotes Quote[]
 }
@@ -152,6 +156,8 @@ model Quote {
   costBreakdown String?
   notes         String?
   isAccepted    Boolean    @default(false)
+  isRejected    Boolean    @default(false)
+  rejectedAt    DateTime?
   createdAt     DateTime   @default(now())
 
   shipments   Shipment[]

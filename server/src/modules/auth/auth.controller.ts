@@ -276,6 +276,8 @@ export class AuthController {
         notificationPrefs,
         offeredServices,
         coverageRegions,
+        establishedYear,
+        twoFactorEnabled,
       } = req.body
 
       const nameToUpdate = managerName || fullName
@@ -322,6 +324,12 @@ export class AuthController {
       if (notificationPrefsStr !== undefined) profileData.notificationPrefs = notificationPrefsStr
       if (offeredServicesStr !== undefined) profileData.offeredServices = offeredServicesStr
       if (coverageRegionsStr !== undefined) profileData.coverageRegions = coverageRegionsStr
+      if (establishedYear !== undefined) {
+        profileData.establishedYear = String(establishedYear).trim().slice(0, 20)
+      }
+      if (typeof twoFactorEnabled === 'boolean') {
+        profileData.twoFactorEnabled = twoFactorEnabled
+      }
 
       const hasProfileUpdates = Object.keys(profileData).length > 0
 

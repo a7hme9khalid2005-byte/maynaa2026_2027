@@ -24,4 +24,7 @@ router.post('/quote', authenticate, requireRole('PROVIDER', 'SUPER_ADMIN'), RFQC
 // قبول العرض (خاص بالمستورد)
 router.post('/quote/:id/accept', authenticate, requireRole('IMPORTER', 'SUPER_ADMIN'), RFQController.acceptQuote)
 
+// رفض العرض (خاص بالمستورد)
+router.post('/quote/:id/reject', authenticate, requireRole('IMPORTER', 'SUPER_ADMIN'), RFQController.rejectQuote)
+
 export default router

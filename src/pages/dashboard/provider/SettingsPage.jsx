@@ -43,6 +43,10 @@ export default function SettingsPage() {
   const [activeSessions, setActiveSessions] = useState([])
   const [loadingSessions, setLoadingSessions] = useState(true)
   const [fleetTrucks, setFleetTrucks] = useState([])
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(
+    Boolean(currentUser?.companyProfile?.twoFactorEnabled)
+  )
+  const [savingTwoFactor, setSavingTwoFactor] = useState(false)
 
   const showToast = (msg) => {
     setToastMessage(msg)
@@ -60,7 +64,7 @@ export default function SettingsPage() {
     taxNumber: currentUser?.companyProfile?.vatNumber || '',
     bankName: currentUser?.companyProfile?.bankName || '',
     ibanNumber: currentUser?.companyProfile?.ibanNumber || '',
-    establishedYear: '2026'
+    establishedYear: currentUser?.companyProfile?.establishedYear || ''
   }))
 
   // قراءة ومزامنة الجلسات والأجهزة النشطة الحقيقية من MongoDB والموقع الفعلي
@@ -141,7 +145,8 @@ export default function SettingsPage() {
         headquarters: formData.headquarters,
         vatNumber: formData.taxNumber,
         bankName: formData.bankName,
-        ibanNumber: formData.ibanNumber
+        ibanNumber: formData.ibanNumber,
+        establishedYear: formData.establishedYear
       })
       if (res?.data && setUser) {
         setUser(res.data)
@@ -371,8 +376,10 @@ export default function SettingsPage() {
             headquarters: cp.headquarters || prev.headquarters,
             taxNumber: cp.vatNumber || prev.taxNumber,
             bankName: cp.bankName || prev.bankName,
-            ibanNumber: cp.ibanNumber || prev.ibanNumber
+            ibanNumber: cp.ibanNumber || prev.ibanNumber,
+            establishedYear: cp.establishedYear || prev.establishedYear
           }))
+          setTwoFactorEnabled(Boolean(cp.twoFactorEnabled))
 
           if (cp.offeredServices) {
             try {
@@ -470,6 +477,28 @@ export default function SettingsPage() {
       showToast('تم تحديث كلمة المرور وتشفيرها في قاعدة البيانات بنجاح!')
     } catch (err) {
       showToast(err?.message || 'فشل تحديث كلمة المرور، يرجى التحقق من كلمة المرور الحالية')
+    }
+  }
+
+  const handleToggleTwoFactor = async () => {
+    if (savingTwoFactor) return
+    const nextValue = !twoFactorEnabled
+    setSavingTwoFactor(true)
+    try {
+      const res = await authService.updateProfile({ twoFactorEnabled: nextValue })
+      if (res?.data && setUser) {
+        setUser(res.data)
+      }
+      setTwoFactorEnabled(nextValue)
+      showToast(
+        nextValue
+          ? 'تم تفعيل المصادقة الثنائية (OTP عبر البريد) وحفظها في قاعدة البيانات!'
+          : 'تم تعطيل المصادقة الثنائية في إعدادات الحساب'
+      )
+    } catch (err) {
+      showToast(err?.data?.message || err?.message || 'تعذر تحديث إعداد المصادقة الثنائية في الخادم')
+    } finally {
+      setSavingTwoFactor(false)
     }
   }
 
@@ -716,14 +745,15 @@ export default function SettingsPage() {
                   {/* Right Column: البريد الإلكتروني */}
                   <div className="text-right space-y-1.5">
                     <label className="block text-xs font-bold text-[#011222]">
-                      البريد الإلكتروني
+                      البريد الإلكتروني (للقراءة فقط)
                     </label>
                     <input
                       type="email"
                       name="email"
                       value={formData.email}
-                      onChange={handleChange}
-                      className="w-full px-5 py-3.5 bg-white border border-[#CBD5E1] rounded-2xl text-xs font-mono font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"
+                      readOnly
+                      aria-readonly="true"
+                      className="w-full px-5 py-3.5 bg-gray-50 border border-[#CBD5E1] rounded-2xl text-xs font-mono font-bold text-gray-500 text-right cursor-not-allowed"
                     />
                   </div>
                 </div>
@@ -1306,32 +1336,55 @@ export default function SettingsPage() {
 
             {/* Two-Factor Authentication (2FA) */}
             <section className="bg-white rounded-[25px] shadow-xs border border-gray-100 p-8 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <button
                   type="button"
-                  onClick={() => showToast('إعدادات المصادقة الثنائية محدثة ومفعلة')}
-                  className="px-5 py-2 rounded-xl border border-gray-200 text-xs font-bold text-[#011222] hover:bg-gray-50 transition-colors"
+                  onClick={handleToggleTwoFactor}
+                  disabled={savingTwoFactor}
+                  className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 ${
+                    twoFactorEnabled
+                      ? 'border border-rose-200 text-rose-600 hover:bg-rose-50'
+                      : 'bg-[#009F65] hover:bg-[#008755] text-white'
+                  }`}
                 >
-                  إعادة تهيئة 2FA
+                  {savingTwoFactor
+                    ? 'جاري الحفظ...'
+                    : twoFactorEnabled
+                      ? 'تعطيل المصادقة الثنائية'
+                      : 'تفعيل المصادقة بالبريد (OTP)'}
                 </button>
 
                 <div className="flex items-center gap-3 text-right">
                   <div>
                     <div className="flex items-center gap-2 justify-end">
-                      <span className="text-[10px] font-bold text-[#009F65] bg-[#E6F9F0] px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                      <span
+                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${
+                          twoFactorEnabled
+                            ? 'text-[#009F65] bg-[#E6F9F0]'
+                            : 'text-gray-600 bg-gray-100'
+                        }`}
+                      >
                         <CheckCircle2 className="w-3 h-3" />
-                        مُفعل بنجاح
+                        {twoFactorEnabled ? 'مُفعل بنجاح' : 'غير مُفعل'}
                       </span>
                       <h3 className="text-sm font-black text-[#011222]">
                         المصادقة الثنائية (2FA)
                       </h3>
                     </div>
                     <p className="text-xs text-[#64748B] mt-0.5">
-                      تأمين حسابك عبر رمز تحقق يتم توليده في تطبيق Google Authenticator عند كل تسجيل دخول
+                      {twoFactorEnabled
+                        ? 'تأمين الحساب مُفعّل عبر رمز تحقق OTP يرسل للبريد الإلكتروني المسجل عند العمليات الحساسة'
+                        : 'فعّل المصادقة الثنائية عبر رمز OTP لحماية حساب مزود الخدمة'}
                     </p>
                   </div>
 
-                  <div className="w-11 h-11 rounded-2xl bg-[#E6F9F0] text-[#009F65] flex items-center justify-center shrink-0">
+                  <div
+                    className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                      twoFactorEnabled
+                        ? 'bg-[#E6F9F0] text-[#009F65]'
+                        : 'bg-gray-100 text-gray-500'
+                    }`}
+                  >
                     <Smartphone className="w-5 h-5" />
                   </div>
                 </div>

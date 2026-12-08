@@ -71,14 +71,16 @@ export default function ImporterSettingsPage() {
   ])
 
   const [showAddressModal, setShowAddressModal] = useState(false)
+  const [editingAddressId, setEditingAddressId] = useState(null)
   const [newAddr, setNewAddr] = useState({
     name: '',
-    type: 'مستودع تفريغ',
+    type: 'مستودع تفريغ رئيسي',
     city: 'الرياض',
     address: '',
     recipient: '',
     phone: ''
   })
+  const [savingTwoFactor, setSavingTwoFactor] = useState(false)
 
   // Notification Preferences
   const [notifications, setNotifications] = useState({
@@ -100,7 +102,7 @@ export default function ImporterSettingsPage() {
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
-    twoFactorEnabled: true
+    twoFactorEnabled: Boolean(currentUser?.companyProfile?.twoFactorEnabled)
   })
 
   // قراءة بيانات المستخدم المباشرة من قاعدة البيانات فور فتح الصفحة
@@ -121,6 +123,10 @@ export default function ImporterSettingsPage() {
             phone: u.phone || prev.phone,
             headquarters: cp.headquarters || u.companyAddress || prev.headquarters,
             annualImport: cp.annualImport || prev.annualImport,
+          }))
+          setSecurityForm((prev) => ({
+            ...prev,
+            twoFactorEnabled: Boolean(cp.twoFactorEnabled)
           }))
 
           if (cp.savedAddresses) {
@@ -275,35 +281,99 @@ export default function ImporterSettingsPage() {
     }
   }
 
+  const handleOpenNewAddressModal = () => {
+    setEditingAddressId(null)
+    setNewAddr({
+      name: '',
+      type: 'مستودع تفريغ رئيسي',
+      city: 'الرياض',
+      address: '',
+      recipient: '',
+      phone: ''
+    })
+    setShowAddressModal(true)
+  }
+
+  const handleEditAddress = (addr) => {
+    setEditingAddressId(addr.id)
+    setNewAddr({
+      name: addr.name || '',
+      type: addr.type || 'مستودع تفريغ رئيسي',
+      city: addr.city || 'الرياض',
+      address: addr.address || '',
+      recipient: addr.recipient || '',
+      phone: addr.phone || ''
+    })
+    setShowAddressModal(true)
+  }
+
   const handleAddAddressSubmit = async (e) => {
     e.preventDefault()
     if (!newAddr.name || !newAddr.address) return
 
-    const newId = `ADDR-${addresses.length + 1}`
-    const updated = [
-      ...addresses,
-      {
-        ...newAddr,
-        id: newId,
-        isDefault: addresses.length === 0
-      }
-    ]
+    const nextNum =
+      addresses.reduce((maxId, item) => {
+        const parsed = Number.parseInt(String(item.id || '').replace(/\D+/g, ''), 10)
+        return Number.isFinite(parsed) ? Math.max(maxId, parsed) : maxId
+      }, 0) + 1
+
+    const updated = editingAddressId
+      ? addresses.map((addr) =>
+          addr.id === editingAddressId
+            ? { ...addr, ...newAddr }
+            : addr
+        )
+      : [
+          ...addresses,
+          {
+            ...newAddr,
+            id: `ADDR-${nextNum}`,
+            isDefault: addresses.length === 0
+          }
+        ]
 
     try {
       await authService.updateProfile({ savedAddresses: updated })
       setAddresses(updated)
       setShowAddressModal(false)
+      setEditingAddressId(null)
       setNewAddr({
         name: '',
-        type: 'مستودع تفريغ',
+        type: 'مستودع تفريغ رئيسي',
         city: 'الرياض',
         address: '',
         recipient: '',
         phone: ''
       })
-      showToast('تمت إضافة العنوان الجديد وحفظه في قاعدة البيانات بنجاح!')
+      showToast(
+        editingAddressId
+          ? 'تم تحديث بيانات العنوان وحفظها في قاعدة البيانات بنجاح!'
+          : 'تمت إضافة العنوان الجديد وحفظه في قاعدة البيانات بنجاح!'
+      )
     } catch (err) {
-      showToast(err?.message || 'تعذر إضافة العنوان في قاعدة البيانات، يرجى المحاولة لاحقاً')
+      showToast(err?.data?.message || err?.message || 'تعذر حفظ العنوان في قاعدة البيانات، يرجى المحاولة لاحقاً')
+    }
+  }
+
+  const handleToggleTwoFactor = async () => {
+    if (savingTwoFactor) return
+    const nextValue = !securityForm.twoFactorEnabled
+    setSavingTwoFactor(true)
+    try {
+      const res = await authService.updateProfile({ twoFactorEnabled: nextValue })
+      if (res?.data && setUser) {
+        setUser(res.data)
+      }
+      setSecurityForm((prev) => ({ ...prev, twoFactorEnabled: nextValue }))
+      showToast(
+        nextValue
+          ? 'تم تفعيل التحقق بخطوتين (OTP عبر البريد) وحفظه في حسابك!'
+          : 'تم تعطيل التحقق بخطوتين وتحديث إعدادات الأمان في حسابك'
+      )
+    } catch (err) {
+      showToast(err?.data?.message || err?.message || 'تعذر تحديث إعداد التحقق بخطوتين في الخادم')
+    } finally {
+      setSavingTwoFactor(false)
     }
   }
 
@@ -597,13 +667,14 @@ export default function ImporterSettingsPage() {
                   </div>
                   <div>
                     <label className="block text-gray-700 text-xs font-black mb-2">
-                      البريد الإلكتروني
+                      البريد الإلكتروني (للقراءة فقط)
                     </label>
                     <input
                       type="email"
                       value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full bg-white border border-gray-200/90 rounded-2xl px-5 py-3 text-xs text-gray-800 font-bold font-sans text-right focus:outline-none focus:border-[#FB8731] transition-colors"
+                      readOnly
+                      aria-readonly="true"
+                      className="w-full bg-gray-50 border border-gray-200/90 rounded-2xl px-5 py-3 text-xs text-gray-500 font-bold font-sans text-right cursor-not-allowed"
                       dir="ltr"
                     />
                   </div>
@@ -647,8 +718,8 @@ export default function ImporterSettingsPage() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-gray-100">
               <button
                 type="button"
-                onClick={() => setShowAddressModal(true)}
-                className="bg-[#FB8731] hover:bg-[#E06F1B] text-white font-bold text-xs px-6 py-2.5 rounded-2xl flex items-center gap-2 shadow-xs transition-colors"
+                onClick={handleOpenNewAddressModal}
+                className="bg-[#FB8731] hover:bg-[#E06F1B] text-white font-bold text-xs px-6 py-2.5 rounded-2xl flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
               >
                 <span>إضافة عنوان جديد</span>
                 <Plus className="w-4 h-4 stroke-[3]" />
@@ -727,8 +798,9 @@ export default function ImporterSettingsPage() {
                       <Trash2 className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => showToast('خاصية تعديل العنوان متوفرة')}
-                      className="text-xs font-bold text-[#FB8731] hover:underline flex items-center gap-1"
+                      type="button"
+                      onClick={() => handleEditAddress(addr)}
+                      className="text-xs font-bold text-[#FB8731] hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <span>تعديل</span>
                       <Edit2 className="w-3.5 h-3.5" />
@@ -1057,21 +1129,51 @@ export default function ImporterSettingsPage() {
                 <h4>التحقق بخطوتين (2FA)</h4>
               </div>
 
-              <div className="bg-[#E6F9F0] border border-[#009F65]/30 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div
+                className={`rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 border ${
+                  securityForm.twoFactorEnabled
+                    ? 'bg-[#E6F9F0] border-[#009F65]/30'
+                    : 'bg-gray-50 border-gray-200'
+                }`}
+              >
                 <button
-                  onClick={() => showToast('إعدادات التحقق بخطوتين قيد التفعيل')}
-                  className="bg-white hover:bg-gray-50 border border-gray-200 text-[#011222] font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition-colors"
+                  type="button"
+                  onClick={handleToggleTwoFactor}
+                  disabled={savingTwoFactor}
+                  className={`font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-60 ${
+                    securityForm.twoFactorEnabled
+                      ? 'bg-white hover:bg-rose-50 border border-rose-200 text-rose-600'
+                      : 'bg-[#009F65] hover:bg-[#008755] text-white'
+                  }`}
                 >
-                  إدارة طرق التحقق
+                  {savingTwoFactor
+                    ? 'جاري الحفظ...'
+                    : securityForm.twoFactorEnabled
+                      ? 'تعطيل التحقق بخطوتين'
+                      : 'تفعيل التحقق بالبريد (OTP)'}
                 </button>
 
                 <div className="text-right">
                   <div className="flex items-center gap-2 justify-end">
-                    <span className="text-xs font-bold text-[#009F65]">مُفعل بنجاح لحماية حسابك</span>
-                    <CheckCircle2 className="w-4 h-4 text-[#009F65]" />
+                    <span
+                      className={`text-xs font-bold ${
+                        securityForm.twoFactorEnabled ? 'text-[#009F65]' : 'text-gray-600'
+                      }`}
+                    >
+                      {securityForm.twoFactorEnabled
+                        ? 'مُفعل لحماية حسابك (OTP عبر البريد الإلكتروني)'
+                        : 'غير مُفعل حالياً'}
+                    </span>
+                    <CheckCircle2
+                      className={`w-4 h-4 ${
+                        securityForm.twoFactorEnabled ? 'text-[#009F65]' : 'text-gray-400'
+                      }`}
+                    />
                   </div>
                   <p className="text-[11px] text-gray-600 mt-1">
-                    يتم طلب رمز تحقق مكون من 5 أرقام عبر SMS عند تسجيل الدخول من جهاز جديد
+                    {securityForm.twoFactorEnabled
+                      ? 'يتم طلب رمز تحقق مكون من 6 أرقام عبر البريد الإلكتروني المسجل عند إجراءات الحماية الحساسة'
+                      : 'فعّل التحقق الثنائي لإضافة طبقة حماية إضافية على حساب المنشأة'}
                   </p>
                 </div>
               </div>
@@ -1141,18 +1243,30 @@ export default function ImporterSettingsPage() {
           </section>
         )}
 
-        {/* Modal: إضافة عنوان جديد */}
+        {/* Modal: إضافة / تعديل عنوان */}
         {showAddressModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingAddressId ? 'تعديل بيانات العنوان' : 'إضافة عنوان وموقع جديد'}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+          >
             <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full text-right shadow-2xl relative animate-scale-up">
               <button
-                onClick={() => setShowAddressModal(false)}
-                className="absolute left-6 top-6 text-gray-400 hover:text-gray-700"
+                type="button"
+                aria-label="إغلاق النافذة"
+                onClick={() => {
+                  setShowAddressModal(false)
+                  setEditingAddressId(null)
+                }}
+                className="absolute left-6 top-6 text-gray-400 hover:text-gray-700 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
 
-              <h3 className="text-lg font-black text-[#011222] mb-1">إضافة عنوان وموقع جديد</h3>
+              <h3 className="text-lg font-black text-[#011222] mb-1">
+                {editingAddressId ? 'تعديل بيانات العنوان' : 'إضافة عنوان وموقع جديد'}
+              </h3>
               <p className="text-xs text-gray-400 mb-6">أدخل تفاصيل المستودع أو موقع الاستلام لاستخدامه في شحناتك</p>
 
               <form onSubmit={handleAddAddressSubmit} className="space-y-4 text-xs font-bold">

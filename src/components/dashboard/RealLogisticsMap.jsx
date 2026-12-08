@@ -22,7 +22,7 @@ const HUBS = [
     fullName: 'ميناء جدة الإسلامي',
     type: 'sea',
     coords: [21.4858, 39.1925],
-    badgeOffset: [-4, 28],
+    badgeOffset: [-4, -30],
     dotColor: '#EF4444',
     heatRadius: 110000,
     region: 'ساحل البحر الأحمر - بوابة شحن بحري دولية',
@@ -35,7 +35,7 @@ const HUBS = [
     fullName: 'ميناء الملك عبدالعزيز بالدمام',
     type: 'sea',
     coords: [26.4344, 50.1033],
-    badgeOffset: [-4, -28],
+    badgeOffset: [-4, 30],
     dotColor: '#F97316',
     heatRadius: 95000,
     region: 'ساحل الخليج العربي - بوابة شحن بحري',
@@ -48,7 +48,7 @@ const HUBS = [
     fullName: 'الميناء الجاف والمركز اللوجستي بالرياض',
     type: 'dry',
     coords: [24.7136, 46.6753],
-    badgeOffset: [26, 0],
+    badgeOffset: [-38, 0],
     badgeCenter: true,
     dotColor: '#F59E0B',
     heatRadius: 85000,
@@ -103,12 +103,12 @@ const MAP_THEMES = {
   }
 }
 
-function fitMapToHubs(map) {
+function fitMapToHubs(map, hasSelectedHub = false) {
   if (!map) return
   const bounds = L.latLngBounds(HUBS.map((h) => h.coords))
   map.fitBounds(bounds, {
-    paddingTopLeft: [46, 64],
-    paddingBottomRight: [46, 46],
+    paddingTopLeft: [76, 82],
+    paddingBottomRight: hasSelectedHub ? [76, 136] : [76, 72],
     maxZoom: 5,
     animate: false
   })
@@ -294,6 +294,12 @@ export default function RealLogisticsMap({ kpiData = null }) {
     }
   }, [currentTheme, showCorridors])
 
+  // Adjust map padding when bottom detail card (selectedHub) opens or closes so hubs stay uncovered
+  useEffect(() => {
+    if (!mapInstanceRef.current) return
+    fitMapToHubs(mapInstanceRef.current, Boolean(selectedHub))
+  }, [selectedHub])
+
   const handleZoomIn = () => {
     mapInstanceRef.current?.zoomIn()
   }
@@ -303,8 +309,8 @@ export default function RealLogisticsMap({ kpiData = null }) {
   }
 
   const handleReset = () => {
-    fitMapToHubs(mapInstanceRef.current)
     setSelectedHub(null)
+    fitMapToHubs(mapInstanceRef.current, false)
   }
 
   // Robust Fullscreen Handler: tries native Fullscreen API first, falls back to full window

@@ -30,17 +30,24 @@ const MAP_THEMES = {
   dark: {
     label: 'ليلي',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-    attribution: '&copy; Esri'
+    fallbackUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; Esri',
+    maxZoom: 16
   },
   satellite: {
     label: 'قمر صناعي',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    attribution: '&copy; Esri World Imagery'
+    fallbackUrl: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; Esri World Imagery',
+    maxZoom: 14
   },
   voyager: {
-    label: 'طرق',
+    label: 'وضع الطرق',
     url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenStreetMap contributors'
+    fallbackUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; OpenStreetMap contributors',
+    subdomains: 'abc',
+    maxZoom: 18
   }
 }
 
@@ -130,20 +137,32 @@ export default function RealFleetMap({
       mapInstanceRef.current = null
     }
 
+    const activeTheme = MAP_THEMES[currentTheme] || MAP_THEMES.dark
     const map = L.map(mapContainerRef.current, {
       center: [25.0, 45.2],
       zoom: 5.5,
       minZoom: 4,
-      maxZoom: 14,
+      maxZoom: activeTheme.maxZoom || 14,
       zoomControl: false,
       attributionControl: false
     })
 
-    // Tile layer
-    L.tileLayer(MAP_THEMES[currentTheme].url, {
-      maxZoom: 18,
-      subdomains: 'abcd'
-    }).addTo(map)
+    // Tile layer with fallback when provider fails (prevents blank blue tiles on satellite zoom)
+    const tileLayerOptions = {
+      maxZoom: activeTheme.maxZoom || 14,
+      maxNativeZoom: activeTheme.maxZoom || 14
+    }
+    if (activeTheme.subdomains) {
+      tileLayerOptions.subdomains = activeTheme.subdomains
+    }
+    const tileLayer = L.tileLayer(activeTheme.url, tileLayerOptions).addTo(map)
+    let fallbackActivated = false
+    tileLayer.on('tileerror', () => {
+      if (!fallbackActivated && activeTheme.fallbackUrl) {
+        fallbackActivated = true
+        tileLayer.setUrl(activeTheme.fallbackUrl)
+      }
+    })
 
     // Highway Corridor Polylines
     if (showHighways) {
@@ -248,6 +267,13 @@ export default function RealFleetMap({
 
       marker.addTo(markersLayerRef.current)
     })
+
+    if (!selectedTruckId && filtered.length > 0) {
+      const bounds = L.latLngBounds(
+        filtered.map((truck) => truck.coords || [truck.lat || 24.7136, truck.lng || 46.6753])
+      )
+      mapInstanceRef.current.fitBounds(bounds, { padding: [50, 50], maxZoom: 7, animate: false })
+    }
   }, [fleetMarkers, statusFilter, selectedTruckId, onSelectTruck])
 
   // Fly to target truck whenever selectedTruckId changes (e.g. from "عرض على الخريطة" click in table)
@@ -332,7 +358,14 @@ export default function RealFleetMap({
   const handleZoomIn = () => mapInstanceRef.current?.zoomIn()
   const handleZoomOut = () => mapInstanceRef.current?.zoomOut()
   const handleReset = () => {
-    mapInstanceRef.current?.setView([25.0, 45.2], 5.5)
+    if (mapInstanceRef.current && fleetMarkers.length > 0) {
+      const bounds = L.latLngBounds(
+        fleetMarkers.map((truck) => truck.coords || [truck.lat || 24.7136, truck.lng || 46.6753])
+      )
+      mapInstanceRef.current.fitBounds(bounds, { padding: [50, 50], maxZoom: 7, animate: true })
+    } else {
+      mapInstanceRef.current?.setView([25.0, 45.2], 5.5)
+    }
   }
 
   const isAnyFullscreen = isFullscreen || isExpandedFallback
@@ -360,7 +393,7 @@ export default function RealFleetMap({
       <div ref={mapContainerRef} className="w-full h-full z-0 bg-[#0A2540]" />
 
       {/* Top Controls Bar */}
-      <div className="absolute top-3 inset-x-3 z-10 flex items-center justify-between pointer-events-none" dir="rtl">
+      <div className="absolute top-3 inset-x-3 z-10 flex flex-wrap items-center justify-between gap-2 max-w-full pointer-events-none" dir="rtl">
         {/* Live Tracking Header Badge */}
         <div className="bg-[#011222]/90 backdrop-blur-md text-white px-3 py-1.5 rounded-xl border border-white/10 shadow-lg flex items-center gap-2 pointer-events-auto">
           <Radio className="w-3.5 h-3.5 text-[#009F65] animate-pulse" />
@@ -394,7 +427,8 @@ export default function RealFleetMap({
             className={`p-1 rounded-lg text-xs transition-colors cursor-pointer ${
               showHighways ? 'text-[#00E5FF]' : 'text-gray-400 hover:text-white'
             }`}
-            title="إظهار/إخفاء خطوط شبكة الطرق السريعة"
+            aria-label="إظهار مسارات الطرق"
+            title={showHighways ? 'إخفاء مسارات الطرق السريعة' : 'إظهار مسارات الطرق'}
           >
             <Navigation className="w-3.5 h-3.5" />
           </button>
@@ -522,7 +556,17 @@ export default function RealFleetMap({
             <div>
               <div className="flex items-center gap-2">
                 <h4 className="text-xs font-black font-mono">{activeTruck.truckId}</h4>
-                <span className="text-[10px] text-gray-300 font-mono">({activeTruck.id})</span>
+                {(activeTruck.plateNumber && activeTruck.plateNumber !== '-' && activeTruck.plateNumber !== 'غير متاح'
+                  ? activeTruck.plateNumber
+                  : activeTruck.vehicleModel) && (
+                  <span className="text-[10px] text-gray-300 font-mono">
+                    (
+                    {activeTruck.plateNumber && activeTruck.plateNumber !== '-' && activeTruck.plateNumber !== 'غير متاح'
+                      ? activeTruck.plateNumber
+                      : activeTruck.vehicleModel}
+                    )
+                  </span>
+                )}
                 <span
                   className="px-2 py-0.5 rounded-full text-[9px] font-bold"
                   style={{
@@ -546,7 +590,7 @@ export default function RealFleetMap({
                 </span>
                 <span className="flex items-center gap-1">
                   <Phone className="w-3 h-3 text-sky-400" />
-                  <span className="font-mono text-gray-300" dir="ltr">{activeTruck.driverPhone}</span>
+                  <span className="font-mono text-gray-300" dir="ltr">{activeTruck.driverPhone || 'غير متاح'}</span>
                 </span>
                 <span className="flex items-center gap-1">
                   <Gauge className="w-3 h-3 text-emerald-400" />

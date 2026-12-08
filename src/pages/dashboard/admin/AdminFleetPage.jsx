@@ -77,7 +77,8 @@ export default function AdminFleetPage() {
             return {
               id: t.fleetCode || t.id,
               truckId: t.fleetCode || 'TRK-100',
-              plateNumber: t.plateNumber || '-',
+              plateNumber: t.plateNumber || 'غير متاح',
+              vehicleModel: t.vehicleModel || '',
               driver: t.driver?.fullName || 'سائق معتمد',
               driverPhone: t.driver?.phone || '',
               city: t.currentCity || 'الرياض',

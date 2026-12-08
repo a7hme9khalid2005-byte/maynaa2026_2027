@@ -31,9 +31,9 @@ const mapApiTruck = (t) => {
   const lng = t.lastLongitude || 46.6753
   return {
     id: t.fleetCode || t.id,
-    plate: t.plateNumber || '-',
+    plate: t.plateNumber || 'غير متاح',
     driver: t.driver?.fullName || 'سائق معتمد',
-    driverPhone: t.driver?.phone || '',
+    driverPhone: t.driver?.phone || 'غير متاح',
     model: t.vehicleModel || 'شاحنة نقل ثقيل',
     route: t.currentCity ? `الموقع الحالي: ${t.currentCity}` : 'على خط السير المباشر',
     origin: t.currentCity || 'الرياض',
@@ -41,17 +41,17 @@ const mapApiTruck = (t) => {
     lat,
     lng,
     routePath: [[lat, lng]],
-    cargo: 'شحنة مجدولة',
-    weight: t.cargoWeight ?? '-',
-    speed: typeof t.lastSpeed === 'number' ? t.lastSpeed : '-',
-    temp: typeof t.lastTemperature === 'number' ? t.lastTemperature : '-',
-    fuel: typeof t.fuelLevel === 'number' ? t.fuelLevel : '-',
+    cargo: t.cargoDescription || 'شحنة مجدولة',
+    weight: t.cargoWeight ?? 'غير متاح',
+    speed: typeof t.lastSpeed === 'number' ? t.lastSpeed : 'غير متاح',
+    temp: typeof t.lastTemperature === 'number' ? t.lastTemperature : 'غير متاح',
+    fuel: typeof t.fuelLevel === 'number' ? t.fuelLevel : 'غير متاح',
     status,
     statusColor,
-    progress: typeof t.routeProgress === 'number' ? t.routeProgress : '-',
-    distanceRemaining: t.distanceRemaining ?? '-',
-    eta: t.eta || 'قيد التحديث',
-    linkedShipment: t.shipments?.[0]?.trackingNumber || t.fleetCode || '-'
+    progress: typeof t.routeProgress === 'number' ? t.routeProgress : 'غير متاح',
+    distanceRemaining: t.distanceRemaining ?? 'غير متاح',
+    eta: t.eta || 'غير متاح',
+    linkedShipment: t.shipments?.[0]?.trackingNumber || 'غير مرتبطة'
   }
 }
 
@@ -437,15 +437,15 @@ export default function TruckTrackingMap({
       dir="rtl"
     >
       {/* 1. TOP HEADER & PROMINENT SEARCH BAR SPECIFICALLY FOR TRUCK NUMBER */}
-      <div className="bg-[#02182E] border-b border-white/10 p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+      <div className="bg-[#02182E] border-b border-white/10 p-4 sm:p-5 flex flex-col lg:flex-row flex-wrap items-stretch lg:items-center justify-between gap-4 max-w-full">
         
         {/* Right: Title & Pulse Indicator */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0 max-w-full">
           <div className="w-11 h-11 rounded-2xl bg-[#FB8731]/15 border border-[#FB8731]/40 flex items-center justify-center text-[#FB8731] shrink-0 shadow-xs">
             <Truck className="w-6 h-6 stroke-[2]" />
           </div>
           <div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 max-w-full">
               <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
                 خريطة التتبع المباشر لأسطول الشاحنات
               </h3>
@@ -567,9 +567,9 @@ export default function TruckTrackingMap({
         </div>
 
         {/* Left: Tile Layers, Refresh & Window Controls */}
-        <div className="flex items-center gap-2 self-end lg:self-auto shrink-0">
+        <div className="flex flex-wrap items-center gap-2 self-end lg:self-auto max-w-full justify-end">
           {/* Map Tile Layer Selector */}
-          <div className="bg-white/5 p-1 rounded-xl border border-white/10 flex items-center text-xs">
+          <div className="bg-white/5 p-1 rounded-xl border border-white/10 flex flex-wrap items-center gap-1 max-w-full text-xs">
             <button
               type="button"
               onClick={() => setTileMode('voyager')}
@@ -786,7 +786,7 @@ export default function TruckTrackingMap({
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-white/60">خط سير الشاحنة المباشر</span>
                 <span className="text-[#00E591] font-mono">
-                  {typeof selectedTruck.progress === 'number' ? `${selectedTruck.progress}% منجز` : '-'}
+                  {typeof selectedTruck.progress === 'number' ? `${selectedTruck.progress}% منجز` : 'غير متاح'}
                 </span>
               </div>
 
@@ -823,7 +823,7 @@ export default function TruckTrackingMap({
                       {selectedTruck.speed} <span className="text-[10px] text-white/60">كم/س</span>
                     </>
                   ) : (
-                    '-'
+                    'غير متاح'
                   )}
                 </span>
               </div>
@@ -833,7 +833,7 @@ export default function TruckTrackingMap({
                 <Thermometer className="w-5 h-5 text-[#0284C7] mx-auto mb-1 stroke-[2]" />
                 <span className="text-[10px] text-white/50 block">حرارة المقطورة</span>
                 <span className="text-sm sm:text-base font-black text-white font-mono" dir="ltr">
-                  {typeof selectedTruck.temp === 'number' ? `${selectedTruck.temp}°C` : '-'}
+                  {typeof selectedTruck.temp === 'number' ? `${selectedTruck.temp}°C` : 'غير متاح'}
                 </span>
               </div>
 
@@ -842,7 +842,7 @@ export default function TruckTrackingMap({
                 <Fuel className="w-5 h-5 text-[#FB8731] mx-auto mb-1 stroke-[2]" />
                 <span className="text-[10px] text-white/50 block">مستوى الوقود</span>
                 <span className="text-sm sm:text-base font-black text-white font-mono">
-                  {typeof selectedTruck.fuel === 'number' ? `${selectedTruck.fuel}%` : '-'}
+                  {typeof selectedTruck.fuel === 'number' ? `${selectedTruck.fuel}%` : 'غير متاح'}
                 </span>
               </div>
             </div>
@@ -851,7 +851,7 @@ export default function TruckTrackingMap({
             <div className="bg-[#011427] border border-white/10 rounded-xl p-3 flex items-center justify-between text-xs">
               <span className="text-white/50">نوع الحمولة والوزن:</span>
               <span className="font-bold text-white text-right max-w-[210px] truncate">
-                {selectedTruck.cargo} ({selectedTruck.weight})
+                {selectedTruck.cargo} ({selectedTruck.weight || 'غير متاح'})
               </span>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import api from '../../services/api'
@@ -157,24 +158,39 @@ function createTruckIcon(truck, isSelected) {
   })
 }
 
-export default function TruckTrackingMap({ initialSelectedId = '', trucks: trucksProp = null, isCompact = false, onClose = null }) {
+export default function TruckTrackingMap({
+  initialSelectedId = '',
+  trucks: trucksProp = null,
+  isCompact = false,
+  onClose = null,
+  disableFetchWhenGuest = false
+}) {
+  const hasToken = typeof window !== 'undefined' && Boolean(localStorage.getItem('meynaa_token'))
+  const shouldFetchFleet = !Array.isArray(trucksProp) && hasToken && !(disableFetchWhenGuest && !hasToken)
+
   const [fetchedTrucks, setFetchedTrucks] = useState([])
-  const [loadingTrucks, setLoadingTrucks] = useState(!Array.isArray(trucksProp))
+  const [loadingTrucks, setLoadingTrucks] = useState(shouldFetchFleet)
 
   useEffect(() => {
-    if (Array.isArray(trucksProp)) return
+    if (!shouldFetchFleet) return
+    let mounted = true
     api
       .get('/fleet/trucks')
       .then((res) => {
-        if (Array.isArray(res?.data)) {
+        if (mounted && Array.isArray(res?.data)) {
           setFetchedTrucks(res.data.map(mapApiTruck))
         }
       })
       .catch(() => {})
-      .finally(() => setLoadingTrucks(false))
-  }, [trucksProp])
+      .finally(() => {
+        if (mounted) setLoadingTrucks(false)
+      })
+    return () => {
+      mounted = false
+    }
+  }, [shouldFetchFleet])
 
-  const isLoading = !Array.isArray(trucksProp) && loadingTrucks
+  const isLoading = shouldFetchFleet && loadingTrucks
   const trucksList = Array.isArray(trucksProp) ? trucksProp : fetchedTrucks
 
   const resolveTruckId = (idOrShipment) => {
@@ -820,6 +836,25 @@ export default function TruckTrackingMap({ initialSelectedId = '', trucks: truck
               </span>
             </div>
           </div>
+          ) : !hasToken && !Array.isArray(trucksProp) ? (
+            <div className="bg-[#011427] border border-white/10 rounded-2xl p-5 text-center space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-[#FB8731]/15 border border-[#FB8731]/30 text-[#FB8731] flex items-center justify-center mx-auto">
+                <Truck className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-sm font-black text-white">معاينة خريطة التتبع المباشر</h4>
+                <p className="text-xs text-white/65 leading-relaxed">
+                  سجّل الدخول بحسابك لعرض وتتبع شاحناتك المباشرة وقراءات السرعة والحرارة لحظة بلحظة.
+                </p>
+              </div>
+              <Link
+                to="/login"
+                onClick={() => onClose?.()}
+                className="inline-flex items-center justify-center gap-1.5 bg-[#FB8731] hover:bg-[#e07525] text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors"
+              >
+                <span>تسجيل الدخول للتتبع الحي</span>
+              </Link>
+            </div>
           ) : (
             <div className="bg-[#011427] border border-white/10 rounded-2xl p-6 text-center text-xs text-white/60">
               {isLoading ? 'جاري تحميل بيانات الأسطول...' : 'لا توجد شاحنات نشطة مرتبطة حالياً'}

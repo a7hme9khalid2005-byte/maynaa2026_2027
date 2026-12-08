@@ -1030,7 +1030,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                   </p>
                 </div>
               </div>
-              <TruckTrackingMap isCompact={true} />
+              <TruckTrackingMap isCompact={true} disableFetchWhenGuest={true} onClose={onClose} />
             </div>
           </div>
         )}

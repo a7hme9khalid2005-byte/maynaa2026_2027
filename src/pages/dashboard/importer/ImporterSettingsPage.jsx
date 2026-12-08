@@ -337,7 +337,7 @@ export default function ImporterSettingsPage() {
       })
       showToast('تم تحديث كلمة المرور وتشفيرها في قاعدة البيانات بنجاح!')
     } catch (err) {
-      showToast(err?.response?.data?.message || err?.message || 'فشل تحديث كلمة المرور')
+      showToast(err?.data?.message || err?.message || 'فشل تحديث كلمة المرور')
     }
   }
 

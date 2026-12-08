@@ -252,7 +252,7 @@ export default function AdminSettingsPage() {
         }
       })
       .catch((err) => {
-        showToast(err?.response?.data?.message || 'تعذر تحميل إعدادات المنصة من قاعدة البيانات', 'error')
+        showToast(err?.data?.message || err?.message || 'تعذر تحميل إعدادات المنصة من قاعدة البيانات', 'error')
       })
 
     return () => {
@@ -343,7 +343,7 @@ export default function AdminSettingsPage() {
       }
       showToast('تم حفظ وتحديث نسب العمولات في قاعدة البيانات بنجاح', 'success')
     } catch (err) {
-      showToast(err?.response?.data?.message || 'فشل حفظ نسب العمولات في قاعدة البيانات', 'error')
+      showToast(err?.data?.message || err?.message || 'فشل حفظ نسب العمولات في قاعدة البيانات', 'error')
     } finally {
       setSavingCommissions(false)
     }
@@ -369,7 +369,7 @@ export default function AdminSettingsPage() {
       }
       showToast(`تم حفظ وتحديث نصوص «${titles[activeTab] || titles.terms}» في قاعدة البيانات بنجاح`, 'success')
     } catch (err) {
-      showToast(err?.response?.data?.message || 'فشل حفظ نصوص السياسات والشروط في قاعدة البيانات', 'error')
+      showToast(err?.data?.message || err?.message || 'فشل حفظ نصوص السياسات والشروط في قاعدة البيانات', 'error')
     } finally {
       setSavingPolicy(false)
     }
@@ -402,7 +402,7 @@ export default function AdminSettingsPage() {
       }
       showToast('تم تحديث حالة البوابة وحفظها في قاعدة البيانات', 'success')
     } catch (err) {
-      showToast(err?.response?.data?.message || 'فشل تحديث حالة البوابة في قاعدة البيانات', 'error')
+      showToast(err?.data?.message || err?.message || 'فشل تحديث حالة البوابة في قاعدة البيانات', 'error')
     } finally {
       setSavingGateways(false)
     }
@@ -432,7 +432,7 @@ export default function AdminSettingsPage() {
       }
       showToast('تم حفظ إعدادات البوابات في قاعدة البيانات بنجاح', 'success')
     } catch (err) {
-      showToast(err?.response?.data?.message || 'فشل حفظ إعدادات البوابات في قاعدة البيانات', 'error')
+      showToast(err?.data?.message || err?.message || 'فشل حفظ إعدادات البوابات في قاعدة البيانات', 'error')
     } finally {
       setSavingGateways(false)
     }
@@ -463,7 +463,7 @@ export default function AdminSettingsPage() {
       setNewFaqAnswer('')
       showToast('تمت إضافة وحفظ السؤال الجديد في قاعدة البيانات بنجاح', 'success')
     } catch (err) {
-      showToast(err?.response?.data?.message || 'فشل حفظ السؤال الجديد في قاعدة البيانات', 'error')
+      showToast(err?.data?.message || err?.message || 'فشل حفظ السؤال الجديد في قاعدة البيانات', 'error')
     } finally {
       setSavingFaq(false)
     }

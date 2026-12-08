@@ -62,7 +62,7 @@ export default function ImporterPaymentsPage() {
       })
       .catch((err) => {
         const msg =
-          err?.response?.data?.message ||
+          err?.data?.message ||
           err?.message ||
           'تعذر جلب بيانات الحساب البنكي لمزود الخدمة لهذه الشحنة'
         setBankDetailsError(msg)
@@ -186,7 +186,7 @@ export default function ImporterPaymentsPage() {
             })
             .catch((err) => {
               setBankDetailsError(
-                err?.response?.data?.message ||
+                err?.data?.message ||
                   err?.message ||
                   'تعذر جلب الحسابات البنكية المعتمدة للمنصة'
               )

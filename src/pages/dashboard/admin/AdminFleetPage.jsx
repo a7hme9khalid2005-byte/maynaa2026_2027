@@ -149,7 +149,7 @@ export default function AdminFleetPage() {
       })
       .catch((err) => {
         setLoadError(
-          err?.response?.data?.message || err?.message || 'تعذر تحميل بيانات الأسطول والتنبيهات من قاعدة البيانات'
+          err?.data?.message || err?.message || 'تعذر تحميل بيانات الأسطول والتنبيهات من قاعدة البيانات'
         )
       })
       .finally(() => {

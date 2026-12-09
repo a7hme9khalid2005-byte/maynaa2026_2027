@@ -726,6 +726,7 @@ export default function SettingsPage() {
                     <input
                       type="text"
                       name="phone"
+                      dir="ltr"
                       value={formData.phone}
                       onChange={handleChange}
                       className="w-full px-5 py-3.5 bg-white border border-[#CBD5E1] rounded-2xl text-xs font-mono font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#FB8731] text-right"

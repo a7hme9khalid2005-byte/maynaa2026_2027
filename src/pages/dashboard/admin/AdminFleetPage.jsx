@@ -837,9 +837,9 @@ export default function AdminFleetPage() {
                       <div className="space-y-1 text-xs text-gray-700">
                         <p className="font-medium text-gray-800 leading-relaxed">
                           {String(alert.description || '')
-                            .split(/(-?\d+(?:\.\d+)?°C)/g)
+                            .split(/([+-]?\d+(?:\.\d+)?\s*°C)/g)
                             .map((part, idx) =>
-                              /^-?\d+(?:\.\d+)?°C$/.test(part) ? (
+                              /^[+-]?\d+(?:\.\d+)?\s*°C$/.test(part) ? (
                                 <span key={idx} dir="ltr" className="inline-block font-mono font-bold">
                                   {part}
                                 </span>
@@ -862,7 +862,7 @@ export default function AdminFleetPage() {
                           {alert.driverPhone && (
                             <span className="inline-flex items-center gap-1 font-mono text-gray-600">
                               <Phone className="w-3 h-3 text-[#FB8731]" />
-                              <span dir="ltr">{alert.driverPhone}</span>
+                              <span dir="ltr" className="inline-block">{alert.driverPhone}</span>
                             </span>
                           )}
                         </div>

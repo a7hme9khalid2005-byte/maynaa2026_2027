@@ -280,4 +280,24 @@ export class AdminController {
       return handleControllerError(res, err, 'تعذر حذف الحساب البنكي', 400)
     }
   }
+
+  static async deleteRfq(req: Request, res: Response) {
+    try {
+      const { id } = req.params
+      const result = await AdminService.deleteRfq(id)
+      return sendSuccess(res, result, 'تم حذف طلب التسعير بنجاح')
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر حذف طلب التسعير', 400)
+    }
+  }
+
+  static async deleteBankTransfer(req: Request, res: Response) {
+    try {
+      const { id } = req.params
+      const result = await AdminService.deleteBankTransfer(id)
+      return sendSuccess(res, result, 'تم حذف الحوالة البنكية بنجاح')
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر حذف الحوالة البنكية', 400)
+    }
+  }
 }

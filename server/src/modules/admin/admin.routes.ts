@@ -32,5 +32,7 @@ router.patch('/support/tickets/:id', authenticate, requireRole('SUPER_ADMIN', 'A
 router.post('/support/tickets', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.createSupportTicket)
 router.get('/activities', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.getActivityLogs)
 router.get('/invoices', authenticate, requireRole('SUPER_ADMIN', 'ADMIN'), AdminController.getInvoices)
+router.delete('/rfqs/:id', authenticate, requireRole('SUPER_ADMIN'), AdminController.deleteRfq)
+router.delete('/transfers/:id', authenticate, requireRole('SUPER_ADMIN'), AdminController.deleteBankTransfer)
 
 export default router

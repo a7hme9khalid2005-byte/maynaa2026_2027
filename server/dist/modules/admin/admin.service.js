@@ -802,5 +802,57 @@ class AdminService {
         await prisma_js_1.prisma.platformBankAccount.delete({ where: { id: validId } });
         return { deleted: true, deactivated: false, id: validId };
     }
+    static async deleteRfq(id) {
+        const validId = (0, prisma_util_js_1.assertValidObjectId)(id, 'معرّف طلب التسعير غير صالح');
+        const existing = await prisma_js_1.prisma.rFQRequest.findUnique({
+            where: { id: validId },
+            include: {
+                quotes: {
+                    include: { _count: { select: { shipments: true } } },
+                },
+            },
+        });
+        if (!existing) {
+            const err = new Error('طلب التسعير غير موجود');
+            err.status = 404;
+            throw err;
+        }
+        const linkedShipments = existing.quotes.reduce((sum, q) => sum + (q._count?.shipments || 0), 0);
+        if (linkedShipments > 0) {
+            const err = new Error('لا يمكن حذف طلب تسعير مرتبط بشحنات قائمة');
+            err.status = 400;
+            throw err;
+        }
+        await prisma_js_1.prisma.rFQRequest.delete({ where: { id: validId } });
+        return { deleted: true, id: validId, rfqNumber: existing.rfqNumber };
+    }
+    static async deleteBankTransfer(id) {
+        const validId = (0, prisma_util_js_1.assertValidObjectId)(id, 'معرّف الحوالة غير صالح');
+        const existing = await prisma_js_1.prisma.bankTransferTransaction.findUnique({
+            where: { id: validId },
+            include: { invoice: true },
+        });
+        if (!existing) {
+            const err = new Error('الحوالة غير موجودة');
+            err.status = 404;
+            throw err;
+        }
+        await prisma_js_1.prisma.bankTransferTransaction.delete({ where: { id: validId } });
+        const remainingTransfers = await prisma_js_1.prisma.bankTransferTransaction.count({
+            where: { invoiceId: existing.invoiceId },
+        });
+        if (remainingTransfers === 0 && existing.invoice && existing.invoice.paymentStatus !== 'UNPAID') {
+            await prisma_js_1.prisma.invoice.update({
+                where: { id: existing.invoiceId },
+                data: { paymentStatus: 'UNPAID' },
+            });
+        }
+        return {
+            deleted: true,
+            id: validId,
+            transferRefNumber: existing.transferRefNumber,
+            invoiceResetToUnpaid: remainingTransfers === 0,
+        };
+    }
 }
 exports.AdminService = AdminService;

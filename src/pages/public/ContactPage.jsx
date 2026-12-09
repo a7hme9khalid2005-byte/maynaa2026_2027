@@ -102,8 +102,8 @@ export default function ContactPage() {
                   <Phone className="w-6 h-6 stroke-[2]" />
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-black text-[#011222] tracking-tight" dir="ltr">
-                    +966 50 123 4567
+                  <div className="text-lg font-black text-[#011222] tracking-tight inline-block" dir="ltr">
+                    +971 50 123 4567
                   </div>
                   <div className="text-xs text-[#64748B] font-medium mt-0.5">اتصل بنا</div>
                 </div>

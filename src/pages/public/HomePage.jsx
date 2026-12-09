@@ -478,7 +478,7 @@ export default function HomePage() {
                 <div className="text-center sm:text-left">
                   <span className="text-xs text-gray-400 block mb-1">التكلفة التقديرية</span>
                   <div className="text-3xl sm:text-4xl font-black text-[#FB8731]" dir="ltr">
-                    ${selectedLoad.base.toLocaleString()} - ${(selectedLoad.base * 1.25).toFixed(0).toLocaleString()}
+                    {`$${selectedLoad.base.toLocaleString('en-US')} - $${Math.round(selectedLoad.base * 1.25).toLocaleString('en-US')}`}
                   </div>
                 </div>
                 <Link

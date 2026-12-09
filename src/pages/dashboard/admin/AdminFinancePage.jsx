@@ -1203,10 +1203,8 @@ export default function AdminFinancePage() {
                     className="px-3 py-1.5 bg-[#FFF0F2] hover:bg-[#FFE2E6] text-[#E11D48] rounded-xl text-xs font-bold border border-[#FED7DC] flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
                     title="تصدير وطباعة الفواتير كـ PDF"
                   >
-                    <span className="w-4 h-4 bg-[#E11D48] text-white rounded text-[9px] font-black flex items-center justify-center">
-                      PDF
-                    </span>
-                    <span>تصدير</span>
+                    <FileText className="w-3.5 h-3.5 text-[#E11D48]" />
+                    <span>تصدير PDF</span>
                   </button>
                   <button
                     type="button"

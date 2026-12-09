@@ -1042,7 +1042,7 @@ export default function AdminUsersPage() {
                   <div className="flex items-center gap-2 text-gray-300">
                     <Phone className="w-3.5 h-3.5 text-[#009F65]" />
                     <span className="font-bold">الهاتف:</span>
-                    <span className="font-mono font-bold text-white text-left" dir="ltr">{viewUserModal.phone}</span>
+                    <span className="inline-block font-mono font-bold text-white text-left" dir="ltr">{viewUserModal.phone}</span>
                   </div>
                   <div className="flex items-center gap-2 text-gray-300">
                     <UserCheck className="w-3.5 h-3.5 text-[#38BDF8]" />

@@ -33,4 +33,6 @@ router.patch('/support/tickets/:id', auth_middleware_js_1.authenticate, (0, role
 router.post('/support/tickets', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.createSupportTicket);
 router.get('/activities', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.getActivityLogs);
 router.get('/invoices', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN', 'ADMIN'), admin_controller_js_1.AdminController.getInvoices);
+router.delete('/rfqs/:id', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN'), admin_controller_js_1.AdminController.deleteRfq);
+router.delete('/transfers/:id', auth_middleware_js_1.authenticate, (0, role_middleware_js_1.requireRole)('SUPER_ADMIN'), admin_controller_js_1.AdminController.deleteBankTransfer);
 exports.default = router;

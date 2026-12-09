@@ -933,4 +933,62 @@ export class AdminService {
     await prisma.platformBankAccount.delete({ where: { id: validId } })
     return { deleted: true, deactivated: false, id: validId }
   }
+
+  static async deleteRfq(id: string) {
+    const validId = assertValidObjectId(id, 'معرّف طلب التسعير غير صالح')
+    const existing = await prisma.rFQRequest.findUnique({
+      where: { id: validId },
+      include: {
+        quotes: {
+          include: { _count: { select: { shipments: true } } },
+        },
+      },
+    })
+    if (!existing) {
+      const err: any = new Error('طلب التسعير غير موجود')
+      err.status = 404
+      throw err
+    }
+
+    const linkedShipments = existing.quotes.reduce((sum, q) => sum + (q._count?.shipments || 0), 0)
+    if (linkedShipments > 0) {
+      const err: any = new Error('لا يمكن حذف طلب تسعير مرتبط بشحنات قائمة')
+      err.status = 400
+      throw err
+    }
+
+    await prisma.rFQRequest.delete({ where: { id: validId } })
+    return { deleted: true, id: validId, rfqNumber: existing.rfqNumber }
+  }
+
+  static async deleteBankTransfer(id: string) {
+    const validId = assertValidObjectId(id, 'معرّف الحوالة غير صالح')
+    const existing = await prisma.bankTransferTransaction.findUnique({
+      where: { id: validId },
+      include: { invoice: true },
+    })
+    if (!existing) {
+      const err: any = new Error('الحوالة غير موجودة')
+      err.status = 404
+      throw err
+    }
+
+    await prisma.bankTransferTransaction.delete({ where: { id: validId } })
+    const remainingTransfers = await prisma.bankTransferTransaction.count({
+      where: { invoiceId: existing.invoiceId },
+    })
+    if (remainingTransfers === 0 && existing.invoice && existing.invoice.paymentStatus !== 'UNPAID') {
+      await prisma.invoice.update({
+        where: { id: existing.invoiceId },
+        data: { paymentStatus: 'UNPAID' },
+      })
+    }
+
+    return {
+      deleted: true,
+      id: validId,
+      transferRefNumber: existing.transferRefNumber,
+      invoiceResetToUnpaid: remainingTransfers === 0,
+    }
+  }
 }

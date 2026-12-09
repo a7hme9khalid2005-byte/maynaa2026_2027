@@ -219,8 +219,8 @@ export default function ContactUsModal({ isOpen, onClose }) {
                   </h4>
                 </div>
                 <div className="space-y-0.5 text-right text-xs text-[#475569] font-medium" dir="rtl">
-                  <div>رقم الهاتف: <span dir="ltr">+966 50 123 4567</span></div>
-                  <div>الرقم المجاني: <span dir="ltr">800 123 45</span></div>
+                  <div>رقم الهاتف: <span dir="ltr" className="inline-block">+971 50 123 4567</span></div>
+                  <div>الرقم المجاني: <span dir="ltr" className="inline-block">800 123 45</span></div>
                 </div>
               </div>
 

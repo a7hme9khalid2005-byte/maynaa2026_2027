@@ -773,7 +773,7 @@ export default function ImporterSettingsPage() {
                       </p>
                       <p className="flex items-center gap-1.5">
                         <span className="font-bold text-gray-800">المستلم:</span>
-                        <span>{addr.recipient} ({addr.phone})</span>
+                        <span>{addr.recipient} (<span dir="ltr" className="inline-block">{addr.phone}</span>)</span>
                       </p>
                     </div>
                   </div>
@@ -868,7 +868,7 @@ export default function ImporterSettingsPage() {
                   <div className="text-right flex items-center gap-3">
                     <div>
                       <span className="text-xs font-bold text-[#011222] block">رسائل الجوال SMS</span>
-                      <span className="text-[11px] text-gray-400 font-sans">{formData.phone}</span>
+                      <span className="text-[11px] text-gray-400 font-sans inline-block" dir="ltr">{formData.phone}</span>
                     </div>
                     <div className="w-9 h-9 rounded-xl bg-green-50 text-[#009F65] flex items-center justify-center">
                       <Smartphone className="w-4 h-4" />

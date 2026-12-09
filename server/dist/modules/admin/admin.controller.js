@@ -268,5 +268,25 @@ class AdminController {
             return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر حذف الحساب البنكي', 400);
         }
     }
+    static async deleteRfq(req, res) {
+        try {
+            const { id } = req.params;
+            const result = await admin_service_js_1.AdminService.deleteRfq(id);
+            return (0, response_util_js_1.sendSuccess)(res, result, 'تم حذف طلب التسعير بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر حذف طلب التسعير', 400);
+        }
+    }
+    static async deleteBankTransfer(req, res) {
+        try {
+            const { id } = req.params;
+            const result = await admin_service_js_1.AdminService.deleteBankTransfer(id);
+            return (0, response_util_js_1.sendSuccess)(res, result, 'تم حذف الحوالة البنكية بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر حذف الحوالة البنكية', 400);
+        }
+    }
 }
 exports.AdminController = AdminController;

@@ -684,7 +684,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                     أدخل تفاصيل شحنتك للاطلاع على تقدير التكلفة الفورية
                   </p>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                     <div className="space-y-1.5 text-right">
                       <label className="block text-[11px] font-bold text-gray-600">
                         نوع الشحنة
@@ -693,14 +693,14 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                         <select
                           value={cargoType}
                           onChange={(e) => setCargoType(e.target.value)}
-                          className="w-full appearance-none bg-gray-50/70 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold text-[#011222] focus:bg-white focus:outline-none focus:border-[#FB8731] cursor-pointer"
+                          className="w-full min-h-[42px] appearance-none bg-gray-50/70 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold text-[#011222] focus:bg-white focus:outline-none focus:border-[#FB8731] cursor-pointer"
                         >
                           <option value="general">بضائع عامة</option>
                           <option value="electronics">أجهزة إلكترونية</option>
                           <option value="pharma">مستلزمات طبية</option>
                           <option value="fragile">بضائع حساسة</option>
                         </select>
-                        <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-3.5 pointer-events-none" />
+                        <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
                     </div>
 
@@ -712,14 +712,14 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                         <select
                           value={cargoWeight}
                           onChange={(e) => setCargoWeight(e.target.value)}
-                          className="w-full appearance-none bg-gray-50/70 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold text-[#011222] focus:bg-white focus:outline-none focus:border-[#FB8731] cursor-pointer"
+                          className="w-full min-h-[42px] appearance-none bg-gray-50/70 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold text-[#011222] focus:bg-white focus:outline-none focus:border-[#FB8731] cursor-pointer"
                         >
                           <option value="light">أقل من 50 كجم</option>
                           <option value="medium">50 - 200 كجم</option>
                           <option value="heavy">200 - 500 كجم</option>
                           <option value="super">أكثر من 500 كجم</option>
                         </select>
-                        <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-3.5 pointer-events-none" />
+                        <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
                     </div>
 
@@ -731,7 +731,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                         <select
                           value={destination}
                           onChange={(e) => setDestination(e.target.value)}
-                          className="w-full appearance-none bg-gray-50/70 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold text-[#011222] focus:bg-white focus:outline-none focus:border-[#FB8731] cursor-pointer"
+                          className="w-full min-h-[42px] appearance-none bg-gray-50/70 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold text-[#011222] focus:bg-white focus:outline-none focus:border-[#FB8731] cursor-pointer"
                         >
                           <option value="uae">الإمارات العربية المتحدة</option>
                           <option value="ksa">المملكة العربية السعودية</option>
@@ -740,7 +740,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                           <option value="tr">تركيا (إسطنبول)</option>
                           <option value="eg">مصر (القاهرة)</option>
                         </select>
-                        <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-3.5 pointer-events-none" />
+                        <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
                     </div>
                   </div>

@@ -806,7 +806,7 @@ export default function ImporterSettingsPage() {
         {activeTab === 'الإشعارات' && (
           <section className="bg-white rounded-[24px] p-8 border border-gray-100 shadow-xs text-right space-y-8 animate-fade-in">
             {/* Header Row */}
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100">
               <button
                 type="button"
                 onClick={handleSaveNotifications}

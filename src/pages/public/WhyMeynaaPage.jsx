@@ -48,11 +48,11 @@ export default function WhyMeynaaPage() {
             alt="لماذا ميناء؟"
             className="w-full h-full object-cover object-center"
           />
-          {/* Subtle gradient on the left side to make white text pop */}
-          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-transparent pointer-events-none" />
+          {/* Dark gradient on the right side in RTL so white text pops cleanly away from bright sunset sky */}
+          <div className="absolute inset-0 bg-gradient-to-l from-[#011222]/90 via-[#011222]/75 to-transparent pointer-events-none" />
 
-          {/* Text positioned on the left side of the sky matching XD */}
-          <div className="absolute inset-0 max-w-[1500px] mx-auto px-8 md:px-16 flex items-center justify-start">
+          {/* Text positioned on the right side in RTL away from bright sky */}
+          <div className="absolute inset-0 max-w-[1500px] mx-auto px-6 sm:px-8 md:px-16 flex items-center justify-end">
             <div className="max-w-md text-right text-white space-y-3">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-white tracking-tight drop-shadow-md">
                 لماذا ميناء؟

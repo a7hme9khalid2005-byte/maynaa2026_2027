@@ -485,19 +485,19 @@ export default function ImporterDocumentsPage() {
                       </td>
 
                       {/* تاريخ الرفع */}
-                      <td className="py-4 text-right font-sans text-gray-500 font-medium">
+                      <td className="py-4 text-right font-sans text-gray-500 font-medium whitespace-nowrap">
                         {item.date}
                       </td>
 
                       {/* الحجم */}
-                      <td className="py-4 text-right font-sans text-gray-500 font-bold">
+                      <td className="py-4 text-right font-sans text-gray-500 font-bold whitespace-nowrap">
                         {item.size}
                       </td>
 
                       {/* الحالة */}
                       <td className="py-4 text-center">
                         <span
-                          className="px-3.5 py-1 rounded-full text-xs font-bold inline-block min-w-[85px]"
+                          className="px-3.5 py-1 rounded-full text-xs font-bold inline-block min-w-[85px] whitespace-nowrap"
                           style={{ backgroundColor: item.statusBg, color: item.statusColor }}
                         >
                           {item.status}
@@ -729,19 +729,19 @@ export default function ImporterDocumentsPage() {
                 ></textarea>
               </div>
 
-              <div className="flex items-center gap-3 pt-3 border-t border-gray-100">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-3 pt-3 border-t border-gray-100">
                 <button
                   type="button"
                   onClick={() => setShowUploadModal(false)}
-                  className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-600 text-xs font-bold hover:bg-gray-50 transition-colors cursor-pointer"
+                  className="sm:flex-1 px-4 py-3 rounded-xl border border-gray-200 text-gray-600 text-xs font-bold hover:bg-gray-50 transition-colors cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
-                  className="flex-2 bg-[#0284C7] hover:bg-[#0369A1] text-white py-3 rounded-xl text-xs font-black shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98"
+                  className="sm:flex-[2] px-6 py-3 bg-[#0284C7] hover:bg-[#0369A1] text-white rounded-xl text-xs font-black shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98 whitespace-nowrap"
                 >
-                  <Upload className="w-4 h-4 stroke-[2.5]" />
+                  <Upload className="w-4 h-4 stroke-[2.5] shrink-0" />
                   <span>رفع واعتماد المستند</span>
                 </button>
               </div>

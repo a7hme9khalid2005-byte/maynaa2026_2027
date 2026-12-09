@@ -465,7 +465,7 @@ export default function ImporterRFQPage() {
                     {/* Row 2, Left: الموعد */}
                     <div className="bg-[#F8FAFC] rounded-2xl p-4 text-center flex flex-col justify-center items-center min-h-[90px]">
                       <span className="text-[11px] text-gray-400 font-bold block mb-1">الموعد</span>
-                      <span className="text-xs font-bold text-[#011222] block font-sans">{selectedRfq.deadline}</span>
+                      <span className="text-xs font-bold text-[#011222] block font-sans whitespace-nowrap">{selectedRfq.deadline}</span>
                     </div>
                   </div>
                 </div>
@@ -487,7 +487,7 @@ export default function ImporterRFQPage() {
                               {bid.price}
                             </span>
                             <span
-                              className={`px-3 py-0.5 rounded-full text-[11px] font-bold inline-block mt-1 ${
+                              className={`px-3 py-0.5 rounded-full text-[11px] font-bold inline-block mt-1 whitespace-nowrap ${
                                 bid.status === 'مقبول'
                                   ? 'bg-[#E6F9F0] text-[#009F65]'
                                   : bid.status === 'مرفوض'
@@ -599,10 +599,10 @@ export default function ImporterRFQPage() {
                   }`}
                 >
                   {/* Top Row: Title on Right, Status Badge on Left */}
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center justify-between gap-2 mb-3">
                     {/* Left: Status Pill */}
                     <span
-                      className="px-3.5 py-1 rounded-full text-xs font-bold"
+                      className="px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0"
                       style={{ backgroundColor: rfq.statusBg, color: rfq.statusColor }}
                     >
                       {rfq.status}
@@ -665,7 +665,7 @@ export default function ImporterRFQPage() {
               <X className="w-5 h-5" />
             </button>
 
-            <h3 className="text-lg font-black text-[#011222] mb-1">إنشاء طلب عرض سعر جديد (RFQ)</h3>
+            <h3 className="text-lg font-black text-[#011222] mb-1 pl-10">إنشاء طلب عرض سعر جديد (RFQ)</h3>
             <p className="text-xs text-gray-400 mb-6">أدخل تفاصيل شحنتك ليصلك عروض أسعار تنافسية من المزودين</p>
 
             <form onSubmit={handleCreateRfq} className="space-y-4 text-xs font-bold">

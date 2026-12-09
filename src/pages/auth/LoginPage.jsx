@@ -61,7 +61,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen font-almarai bg-[#011222] relative flex items-center justify-center p-4 md:p-10 select-none overflow-x-hidden" dir="rtl">
+    <div className="min-h-screen w-full max-w-full font-almarai bg-[#011222] relative flex items-center justify-center pt-16 pb-8 px-4 sm:pt-20 md:p-10 select-none overflow-x-hidden" dir="rtl">
       {/* Floating Buttons Keyframe Style */}
       <style dangerouslySetInnerHTML={{ __html: `
         @keyframes meynaPillFloat {
@@ -103,9 +103,9 @@ export default function LoginPage() {
         <div className="absolute inset-0 bg-black/45 pointer-events-none" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      <div className="relative z-10 w-full max-w-[1500px] min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         {/* Right Side (in RTL): White Login Card */}
-        <div className="lg:col-span-6 flex justify-center order-1 lg:order-1">
+        <div className="lg:col-span-6 min-w-0 flex justify-center order-1 lg:order-1">
           <div className="w-full max-w-[540px] bg-white rounded-3xl p-8 md:p-12 shadow-2xl relative">
             {/* Card Header */}
             <div className="text-center mb-8">

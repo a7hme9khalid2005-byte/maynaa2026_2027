@@ -666,7 +666,7 @@ export default function SettingsPage() {
           <section className="bg-white rounded-[25px] shadow-xs border border-gray-100 p-8 space-y-8 animate-fade-in">
             <form onSubmit={handleSaveCompany}>
               {/* Form Top Row: Title on Right, Save Button on Left */}
-              <div className="flex items-center justify-between pb-6 border-b border-gray-100">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-6 border-b border-gray-100">
                 {/* Left: Button حفظ التغييرات - Rectangle 222 in XD */}
                 <button
                   type="submit"
@@ -907,11 +907,20 @@ export default function SettingsPage() {
                       </div>
 
                       <div className="mt-4 text-right">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold text-[#64748B] bg-gray-100 px-2 py-0.5 rounded-md">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold text-[#64748B] bg-gray-100 px-2 py-0.5 rounded-md whitespace-nowrap">
                             {srv.tag}
                           </span>
-                          <h3 className="text-sm font-black text-[#011222]">{srv.title}</h3>
+                          <h3 className="text-sm font-black text-[#011222]">
+                            {srv.title.includes('(FCL / LCL)') ? (
+                              <>
+                                الشحن البحري للحاويات{' '}
+                                <span dir="ltr" className="inline-block">(FCL / LCL)</span>
+                              </>
+                            ) : (
+                              srv.title
+                            )}
+                          </h3>
                         </div>
                         <p className="text-xs text-[#64748B] font-medium mt-2 leading-relaxed">
                           {srv.desc}
@@ -925,7 +934,7 @@ export default function SettingsPage() {
 
             {/* 2. Ports and Terminals Coverage */}
             <section className="bg-white rounded-[25px] shadow-xs border border-gray-100 p-8 space-y-6">
-              <div className="flex items-center justify-between pb-5 border-b border-gray-100">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-gray-100">
                 <button
                   type="button"
                   onClick={() => setShowPortModal(true)}
@@ -1086,7 +1095,7 @@ export default function SettingsPage() {
         {activeTab === 'الإشعارات' && (
           <section className="bg-white rounded-[25px] shadow-xs border border-gray-100 p-8 space-y-8 animate-fade-in">
             <form onSubmit={handleSaveNotifications}>
-              <div className="flex items-center justify-between pb-6 border-b border-gray-100">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-6 border-b border-gray-100">
                 <button
                   type="submit"
                   className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#FB8731] hover:bg-[#E06F1B] text-white text-xs font-bold shadow-md shadow-orange-500/20 transition-all cursor-pointer"

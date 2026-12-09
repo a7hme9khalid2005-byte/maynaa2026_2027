@@ -169,7 +169,7 @@ export default function RegisterPage() {
 
   return (
     <div
-      className="min-h-screen font-almarai relative flex items-center justify-center p-4 md:p-8 bg-[#011222] overflow-x-hidden select-none py-12"
+      className="min-h-screen w-full max-w-full font-almarai relative flex items-center justify-center pt-16 pb-10 px-4 md:p-8 bg-[#011222] overflow-x-hidden select-none"
       dir="rtl"
     >
       {/* Floating Buttons Keyframe Style */}
@@ -213,9 +213,9 @@ export default function RegisterPage() {
         <div className="absolute inset-0 bg-black/50 pointer-events-none" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[1550px] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto">
+      <div className="relative z-10 w-full max-w-[1550px] min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto">
         {/* Right Column (in RTL): Registration Form Card - positioned on the RIGHT */}
-        <div className="lg:col-span-7 flex justify-center order-1 lg:order-1">
+        <div className="lg:col-span-7 min-w-0 flex justify-center order-1 lg:order-1">
           <div className="w-full max-w-[700px] bg-white rounded-3xl p-7 md:p-10 shadow-2xl text-right max-h-[92vh] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-200 [&::-webkit-scrollbar-thumb]:rounded-full relative">
             {/* Top UserPlus Icon */}
             <div className="w-14 h-14 rounded-2xl bg-[#FFF4EB] border border-[#FB8731]/30 flex items-center justify-center text-[#FB8731] mx-auto mb-3 shadow-2xs">

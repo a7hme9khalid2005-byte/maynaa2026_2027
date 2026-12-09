@@ -62,7 +62,7 @@ export default function ServicesPage() {
       <Navbar />
 
       {/* Header Banner */}
-      <section className="pt-32 pb-12 text-center">
+      <section className="pt-28 sm:pt-32 pb-12 text-center">
         <div className="max-w-[1400px] mx-auto px-6">
           {/* Badge */}
           <div className="inline-block bg-[#FB8731] text-white font-bold text-base px-8 py-2 rounded-full mb-4 shadow-sm">

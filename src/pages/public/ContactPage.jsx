@@ -37,13 +37,13 @@ export default function ContactPage() {
           <img
             src="/images/contact-operator.png"
             alt="تواصل معنا"
-            className="absolute inset-0 w-full h-full object-cover object-right md:object-center"
+            className="absolute inset-0 w-full h-full object-cover object-left md:object-center"
           />
-          {/* Dark gradient on the left side to ensure white text readability */}
-          <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-transparent pointer-events-none" />
+          {/* Dark gradient on the right side in RTL to ensure crisp white text readability away from operator */}
+          <div className="absolute inset-0 bg-gradient-to-l from-[#011222]/90 via-[#011222]/75 to-transparent pointer-events-none" />
 
-          {/* Left-aligned Content Container in RTL */}
-          <div className="relative z-10 max-w-[1500px] mx-auto px-8 md:px-16 w-full flex items-center justify-start pt-10 pb-24 md:py-16">
+          {/* Right-aligned Content Container in RTL (away from operator) */}
+          <div className="relative z-10 max-w-[1500px] mx-auto px-6 sm:px-8 md:px-16 w-full flex items-center justify-end pt-10 pb-24 md:py-16">
             <div className="max-w-xl text-right text-white space-y-4">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-white tracking-tight drop-shadow-md">
                 تواصل معنا

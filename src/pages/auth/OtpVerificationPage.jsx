@@ -224,9 +224,21 @@ export default function OtpVerificationPage() {
 
   return (
     <div
-      className="min-h-screen font-almarai relative flex items-center justify-center p-4 md:p-8 bg-[#011222] overflow-x-hidden select-none py-12"
+      className="min-h-screen w-full max-w-full font-almarai relative flex items-center justify-center pt-16 pb-10 px-4 md:p-8 bg-[#011222] overflow-x-hidden select-none"
       dir="rtl"
     >
+      {/* Top Floating Action: Home Logo */}
+      <Link
+        to="/"
+        className="fixed top-5 left-5 sm:top-8 sm:left-8 z-50 flex items-center gap-2.5 bg-[#011222]/85 hover:bg-[#081a2e] px-3.5 sm:px-4 py-2 rounded-full border border-white/20 backdrop-blur-md transition-all shadow-xl group"
+        title="الرئيسية"
+      >
+        <img src="/images/meynaa-logo.png" alt="MEYNAA" className="h-7 w-auto object-contain" />
+        <span className="text-white font-bold text-xs hidden sm:inline group-hover:text-[#FB8731] transition-colors">
+          الرئيسية
+        </span>
+      </Link>
+
       {/* Full-bleed Background Image: Container Ship at Sunset */}
       <div className="fixed inset-0 z-0">
         <img
@@ -238,9 +250,9 @@ export default function OtpVerificationPage() {
         <div className="absolute inset-0 bg-black/50 pointer-events-none" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto">
-        {/* Left Column (in RTL): OTP Card */}
-        <div className="lg:col-span-6 flex justify-center order-2 lg:order-1">
+      <div className="relative z-10 w-full max-w-[1500px] min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto">
+        {/* OTP Card (ordered first on mobile, last in desktop grid) */}
+        <div className="lg:col-span-6 min-w-0 flex justify-center order-first lg:order-last">
           <div className="w-full max-w-[540px] bg-white rounded-3xl p-8 md:p-12 shadow-2xl text-center">
             {/* Top Shield Icon */}
             <div className="w-16 h-16 rounded-2xl bg-[#FFF4EB] border border-[#FB8731]/30 flex items-center justify-center text-[#FB8731] mx-auto mb-4 shadow-sm">
@@ -253,12 +265,20 @@ export default function OtpVerificationPage() {
                 رمز التحقق
               </h1>
               <p className="text-[#64748B] text-xs md:text-sm mt-2 leading-relaxed max-w-sm mx-auto font-normal">
-                تم إرسال رمز التحقق المكون من <span className="font-bold text-[#011222]">6 أرقام</span> إلى:
+                {userEmail ? (
+                  <>
+                    تم إرسال رمز التحقق المكون من <span className="font-bold text-[#011222]">6 أرقام</span> إلى:
+                  </>
+                ) : (
+                  'أدخل رمز التحقق المكون من 6 أرقام المرسل إلى بريدك الإلكتروني'
+                )}
               </p>
-              <div className="mt-2 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gray-50 border border-gray-200/80 text-xs font-bold text-[#011222] font-sans" dir="ltr">
-                <Mail className="w-3.5 h-3.5 text-[#FB8731]" />
-                <span>{userEmail}</span>
-              </div>
+              {userEmail && (
+                <div className="mt-2 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gray-50 border border-gray-200/80 text-xs font-bold text-[#011222] font-sans" dir="ltr">
+                  <Mail className="w-3.5 h-3.5 text-[#FB8731]" />
+                  <span>{userEmail}</span>
+                </div>
+              )}
               <p className="text-[11px] text-gray-400 mt-2 font-medium">
                 تم الإرسال عبر البريد الرسمي لمنصة ميناء اللوجستية
               </p>
@@ -368,8 +388,8 @@ export default function OtpVerificationPage() {
           </div>
         </div>
 
-        {/* Right Column (in RTL): Brand Text & 3 Pillars on dark overlay card */}
-        <div className="lg:col-span-6 flex flex-col justify-center order-1 lg:order-2">
+        {/* Brand Text & 3 Pillars on dark overlay card */}
+        <div className="lg:col-span-6 min-w-0 flex flex-col justify-center order-last lg:order-first">
           <div className="bg-[#011222]/85 backdrop-blur-md rounded-3xl p-8 md:p-10 border border-white/10 shadow-2xl space-y-6 text-center">
             {/* Brand Slogan */}
             <div className="space-y-2">

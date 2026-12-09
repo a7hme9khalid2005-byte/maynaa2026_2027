@@ -62,6 +62,8 @@ export default function ContactUsModal({ isOpen, onClose }) {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto font-almarai"
       dir="rtl"
     >
@@ -71,20 +73,10 @@ export default function ContactUsModal({ isOpen, onClose }) {
         onClick={onClose}
       />
 
-      {/* Outer Modal Container with decorative graphics matching XD */}
-      <div className="relative z-10 w-full max-w-4xl my-auto animate-scale-up pt-6 sm:pt-8">
-        {/* Close Button Inside the Top-Left Orange Circle */}
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-0 -left-4 sm:top-1 sm:-left-6 w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#FB8731] hover:bg-[#E06F1B] text-white flex items-center justify-center transition-all shadow-xl hover:scale-105 active:scale-95 cursor-pointer z-30 group"
-          title="إغلاق النافذة"
-        >
-          <X className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.5] text-white group-hover:rotate-90 transition-transform duration-300 drop-shadow-sm" />
-        </button>
-
-        {/* Decorative Bottom-Left Orange Dots (matching XD) */}
-        <div className="absolute -bottom-7 left-8 flex items-center gap-1.5 pointer-events-none -z-10">
+      {/* Outer Modal Container */}
+      <div className="relative z-10 w-full max-w-4xl my-auto animate-scale-up">
+        {/* Decorative Bottom-Left Orange Dots */}
+        <div className="hidden sm:flex absolute -bottom-7 left-8 items-center gap-1.5 pointer-events-none -z-10">
           <span className="w-1.5 h-1.5 rounded-full bg-[#FB8731]" />
           <span className="w-1.5 h-1.5 rounded-full bg-[#FB8731]" />
           <span className="w-1.5 h-1.5 rounded-full bg-[#FB8731]" />
@@ -93,18 +85,26 @@ export default function ContactUsModal({ isOpen, onClose }) {
           <span className="w-1.5 h-1.5 rounded-full bg-[#FB8731]" />
         </div>
 
-        {/* Decorative Bottom-Right Modern Orange Wave (matching XD) */}
-        <div className="absolute -bottom-8 -right-8 w-48 h-40 bg-gradient-to-tl from-[#FB8731] via-[#FB8731]/70 to-transparent rounded-tl-[100px] pointer-events-none -z-10 opacity-90" />
+        {/* Decorative Bottom-Right Modern Orange Wave */}
+        <div className="hidden sm:block absolute -bottom-8 -right-8 w-48 h-40 bg-gradient-to-tl from-[#FB8731] via-[#FB8731]/70 to-transparent rounded-tl-[100px] pointer-events-none -z-10 opacity-90" />
 
-        {/* Main Title Above Box */}
-        <div className="text-right mb-4 pr-2">
-          <h2 className="text-2xl sm:text-3xl font-black text-white drop-shadow-md">
-            اتصل بنا
-          </h2>
-        </div>
-
-        {/* Main Content White Container (matching XD screenshot) */}
+        {/* Main Content White Container with title & close button cleanly inside top header */}
         <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-gray-200/90 relative text-right space-y-6">
+          <div className="flex items-center justify-between gap-4 pb-4 border-b border-gray-100">
+            <h2 className="text-xl sm:text-2xl font-black text-[#011222]">
+              اتصل بنا
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="إغلاق النافذة"
+              title="إغلاق النافذة"
+              className="w-10 h-10 rounded-full bg-[#FB8731] hover:bg-[#E06F1B] text-white flex items-center justify-center transition-all shadow-sm hover:scale-105 active:scale-95 cursor-pointer shrink-0 group"
+            >
+              <X className="w-5 h-5 stroke-[2.5] group-hover:rotate-90 transition-transform duration-300" />
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             
             {/* Column 1 (Right in RTL): Contact Form */}

@@ -636,7 +636,7 @@ export default function AdminSupportPage() {
         <div className="p-6 lg:p-8 space-y-6">
           {/* Page Title matching screenshot */}
           <div className="text-right">
-            <h1 className="text-2xl font-black text-[#011222] tracking-tight">مركز خدمة العملاء و الدعم الفني</h1>
+            <h1 className="text-2xl font-black text-[#011222] tracking-tight">مركز خدمة العملاء والدعم الفني</h1>
           </div>
 
           {/* Top 4 Support KPI Metric Cards with Harmonized Translucent Tinted Backgrounds */}

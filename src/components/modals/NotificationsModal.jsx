@@ -5,6 +5,7 @@ import api from '../../services/api'
 import authService from '../../services/authService'
 import { useAuth } from '../../context/AuthContext'
 import { useNotifications } from '../../context/NotificationContext'
+import { formatArabicRelativeTime } from '../../utils/formatters'
 import {
   Bell,
   X,
@@ -69,8 +70,7 @@ export default function NotificationsModal({ isOpen, onClose, onRefresh }) {
       const diffMin = Number.isFinite(createdTime)
         ? Math.max(0, Math.round((referenceNow - createdTime) / 60000))
         : 0
-      const timeStr =
-        diffMin < 1 ? 'الآن' : diffMin < 60 ? `منذ ${diffMin} دقيقة` : `منذ ${Math.round(diffMin / 60)} ساعة`
+      const timeStr = formatArabicRelativeTime(diffMin)
 
       return {
         id: n.id,

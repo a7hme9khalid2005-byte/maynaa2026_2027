@@ -615,12 +615,12 @@ export default function SettingsPage() {
               <span>بيانات الشركة</span>
             </button>
 
-            {/* Tab 2: الخدمات و المناطق */}
+            {/* Tab 2: الخدمات والمناطق */}
             <button
               type="button"
-              onClick={() => setActiveTab('الخدمات و المناطق')}
+              onClick={() => setActiveTab('الخدمات والمناطق')}
               className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                activeTab === 'الخدمات و المناطق'
+                activeTab === 'الخدمات والمناطق'
                   ? 'bg-[#FB8731] text-white shadow-md shadow-orange-500/20'
                   : 'text-[#64748B] hover:text-[#011222]'
               }`}
@@ -845,9 +845,9 @@ export default function SettingsPage() {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 2: الخدمات و المناطق                                    */}
+        {/* TAB 2: الخدمات والمناطق                                    */}
         {/* ========================================================= */}
-        {activeTab === 'الخدمات و المناطق' && (
+        {activeTab === 'الخدمات والمناطق' && (
           <div className="space-y-6 animate-fade-in">
             {/* 1. Offered Logistics Services */}
             <section className="bg-white rounded-[25px] shadow-xs border border-gray-100 p-8 space-y-6">

@@ -594,7 +594,7 @@ export default function DocumentsPage() {
                     onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                     className="w-full px-4 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-xs font-bold text-[#011222] focus:outline-none focus:ring-2 focus:ring-[#018FF8] text-right cursor-pointer"
                   >
-                    <option value="BILL_OF_LADING">بوليصة شحن (B\L)</option>
+                    <option value="BILL_OF_LADING">بوليصة شحن (B/L)</option>
                     <option value="CERTIFICATE_OF_ORIGIN">شهادة منشأ (COO)</option>
                     <option value="COMMERCIAL_INVOICE">فاتورة تجارية (Invoice)</option>
                     <option value="PACKING_LIST">قائمة التعبئة (Packing List)</option>

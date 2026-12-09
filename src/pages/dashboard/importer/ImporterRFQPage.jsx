@@ -3,7 +3,7 @@ import ImporterSidebar from '../../../components/dashboard/ImporterSidebar'
 import DashboardFooterBar from '../../../components/common/DashboardFooterBar'
 import { useNotifications } from '../../../context/NotificationContext'
 import api from '../../../services/api'
-import { translateSector } from '../../../utils/formatters'
+import { translateSector, formatArabicCount } from '../../../utils/formatters'
 import {
   FileText,
   Search,
@@ -33,7 +33,13 @@ export default function ImporterRFQPage() {
             dbId: r.id,
             title: r.cargoDetails || `طلب شحن ${translateSector(r.sector)}`,
             type: translateSector(r.sector),
-            bidsCount: `${(r.quotes || []).length || r._count?.quotes || 0} عروض`,
+            bidsCount: formatArabicCount((r.quotes || []).length || r._count?.quotes || 0, {
+              zero: '0 عروض',
+              one: 'عرض واحد',
+              two: 'عرضان',
+              few: 'عروض',
+              many: 'عرضاً',
+            }),
             route: `${r.originCity || 'المصدر'} ← ${r.destinationCity || 'الوجهة'}`,
             origin: r.originCity || 'غير محدد',
             destination: r.destinationCity || 'غير محدد',
@@ -365,7 +371,13 @@ export default function ImporterRFQPage() {
           <div className="text-right">
             <h2 className="text-xl lg:text-2xl font-black text-[#011222]">طلبات عروض الأسعار (RFQ)</h2>
             <span className="text-xs text-gray-400 font-bold block mt-0.5">
-              {filteredRfqs.filter((r) => r.status !== 'مكتمل').length} طلب نشط
+              {formatArabicCount(filteredRfqs.filter((r) => r.status !== 'مكتمل').length, {
+                zero: '0 طلبات نشطة',
+                one: '1 طلب نشط',
+                two: 'طلبان نشطان',
+                few: 'طلبات نشطة',
+                many: 'طلباً نشطاً',
+              })}
             </span>
           </div>
 

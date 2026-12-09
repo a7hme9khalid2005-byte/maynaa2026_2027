@@ -6,6 +6,7 @@ import { useNotifications } from '../../../context/NotificationContext'
 import { useAuth } from '../../../context/AuthContext'
 import authService from '../../../services/authService'
 import api from '../../../services/api'
+import { formatArabicCount } from '../../../utils/formatters'
 import {
   DollarSign,
   Clock,
@@ -432,7 +433,15 @@ export default function ImporterDashboard() {
                 <span className="text-3xl lg:text-4xl font-black text-[#0284C7] leading-tight font-mono">
                   {liveRfqCount !== null ? liveRfqCount : '0'}
                 </span>
-                <span className="text-sm font-bold text-[#475569] mt-1">طلبات مفتوحة</span>
+                <span className="text-sm font-bold text-[#475569] mt-1">
+                  {formatArabicCount(liveRfqCount ?? 0, {
+                    zero: 'طلبات مفتوحة',
+                    one: '1 طلب مفتوح',
+                    two: 'طلبان مفتوحان',
+                    few: 'طلبات مفتوحة',
+                    many: 'طلبات مفتوحة',
+                  })}
+                </span>
               </div>
 
               <div className="bg-[#F3ECFD] rounded-2xl p-6 flex flex-col items-center justify-center text-center">

@@ -1174,7 +1174,7 @@ export default function AdminShipmentsPage() {
                     <th className="pb-3 text-right">التفاصيل</th>
                     <th className="pb-3 text-center">من قام بالإجراء</th>
                     <th className="pb-3 text-center">الحدث</th>
-                    <th className="pb-3 text-center">التاريخ و الوقت</th>
+                    <th className="pb-3 text-center">التاريخ والوقت</th>
                     <th className="pb-3 w-8"></th>
                   </tr>
                 </thead>
@@ -1204,7 +1204,7 @@ export default function AdminShipmentsPage() {
                           {log.event}
                         </td>
 
-                        {/* التاريخ و الوقت */}
+                        {/* التاريخ والوقت */}
                         <td className="py-3.5 font-mono text-gray-500 text-center">
                           {log.dateTime}
                         </td>

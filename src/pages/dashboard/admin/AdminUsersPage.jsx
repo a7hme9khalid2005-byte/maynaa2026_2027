@@ -303,7 +303,7 @@ export default function AdminUsersPage() {
     { id: 2, label: 'بيانات الشركة غير صحيحة', icon: AlertTriangle, iconColor: 'text-amber-500' },
     { id: 3, label: 'شهادة تجارية منتهية', icon: Calendar, iconColor: 'text-[#011222]' },
     { id: 4, label: 'عدم مطابقة شروط التسجيل', icon: ShieldCheck, iconColor: 'text-[#011222]' },
-    { id: 5, label: 'سبب أخر', icon: MoreHorizontal, iconColor: 'text-[#011222]' }
+    { id: 5, label: 'سبب آخر', icon: MoreHorizontal, iconColor: 'text-[#011222]' }
   ]
 
   // Permissions available matching screenshot
@@ -668,10 +668,10 @@ export default function AdminUsersPage() {
                   </div>
                 </div>
 
-                {/* Section 3: تحديد الصلاحيات و تعيين المشرف matching screenshot */}
+                {/* Section 3: تحديد الصلاحيات وتعيين المشرف matching screenshot */}
                 <div className="space-y-3 pt-3 border-t border-gray-100">
                   <div className="flex items-center gap-1.5 text-xs font-black text-[#011222]">
-                    <span>تحديد الصلاحيات و تعيين المشرف</span>
+                    <span>تحديد الصلاحيات وتعيين المشرف</span>
                     <Shield className="w-4 h-4 text-[#0284C7]" />
                   </div>
 
@@ -1182,7 +1182,7 @@ export default function AdminUsersPage() {
                 {/* Red Underline Bar */}
                 <div className="h-1.5 w-14 bg-[#DC2626] rounded-full mt-1.5 mb-1" />
                 <p className="text-xs text-gray-500 font-bold">
-                  يرجى تحديد سبب الرفض و تقديم التفاصيل اللازمة
+                  يرجى تحديد سبب الرفض وتقديم التفاصيل اللازمة
                 </p>
               </div>
 

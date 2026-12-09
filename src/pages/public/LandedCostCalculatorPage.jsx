@@ -4,6 +4,7 @@ import Navbar from '../../components/common/Navbar'
 import Footer from '../../components/common/Footer'
 import api from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
+import { formatArabicCount } from '../../utils/formatters'
 import {
   Calculator,
   DollarSign,
@@ -463,7 +464,7 @@ export default function LandedCostCalculatorPage() {
               {/* Customs Tariff Selection */}
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-2">
-                  التعرفة الجمركية الرسمية (% من القيمة السيف CIF)
+                  التعرفة الجمركية الرسمية (% من قيمة التكلفة والتأمين والشحن CIF)
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
                   {CUSTOMS_PRESETS.map((preset) => (
@@ -611,7 +612,7 @@ export default function LandedCostCalculatorPage() {
                     </div>
 
                     <div className="flex items-center justify-between pt-2 font-bold bg-[#F8FAFC] p-2 rounded-lg">
-                      <span className="text-[#011222]">القيمة السيف الإجمالية (CIF Value):</span>
+                      <span className="text-[#011222]">قيمة التكلفة والتأمين والشحن الإجمالية (CIF Value):</span>
                       <span className="font-mono text-[#FB8731]">
                         {calculationResult.cifValue.toLocaleString()} {currSymbol}
                       </span>
@@ -694,7 +695,13 @@ export default function LandedCostCalculatorPage() {
                 </h3>
               </div>
               <span className="text-xs text-gray-500 font-bold">
-                {displayedHistory.length} حسابات محفوظة
+                {formatArabicCount(displayedHistory.length, {
+                  zero: '0 حسابات محفوظة',
+                  one: 'حساب واحد محفوظ',
+                  two: 'حسابان محفوظان',
+                  few: 'حسابات محفوظة',
+                  many: 'حساباً محفوظاً',
+                })}
               </span>
             </div>
 

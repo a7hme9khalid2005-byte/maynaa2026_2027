@@ -327,10 +327,10 @@ export default function AdminFleetPage() {
         {/* Inner Content Area */}
         <div className="p-6 lg:p-8 space-y-6">
           
-          {/* Subheader: غرفة القيادة و التحكم بأسطول الشاحنات المباشر */}
+          {/* Subheader: غرفة القيادة والتحكم بأسطول الشاحنات المباشر */}
           <div className="flex flex-wrap items-center justify-between gap-3 text-right">
             <h1 className="text-xl sm:text-2xl font-black text-[#011222] tracking-tight">
-              غرفة القيادة و التحكم بأسطول الشاحنات المباشر
+              غرفة القيادة والتحكم بأسطول الشاحنات المباشر
             </h1>
             {loadError && (
               <div className="flex items-center gap-3 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-2 rounded-2xl text-xs font-bold">

@@ -117,7 +117,7 @@ export default function PrivacyPolicyModal({ isOpen, onClose }) {
                 </li>
                 <li className="flex items-start gap-2 text-xs sm:text-sm text-[#011222] font-semibold leading-relaxed">
                   <span className="text-[#FB8731] text-base leading-none mt-0.5">•</span>
-                  <span>بيانات الجهاز: مدخل الجهاز، IP</span>
+                  <span>بيانات الجهاز: معرف الجهاز، IP</span>
                 </li>
               </ul>
             </div>

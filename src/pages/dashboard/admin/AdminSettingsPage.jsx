@@ -806,11 +806,11 @@ export default function AdminSettingsPage() {
                   ? 'سياسة الخصوصية'
                   : activeView === 'faqs'
                   ? 'أسئلة المساعدة الشائعة'
-                  : 'إعدادات المنصة و سياسات التشغيل'}
+                  : 'إعدادات المنصة وسياسات التشغيل'}
               </h1>
               {activeView === 'privacy' && (
                 <p className="text-xs text-gray-500 font-medium mt-1">
-                  قم بمراجعة و تحديث سياسة الخصوصية الخاصة بالمنصة
+                  قم بمراجعة وتحديث سياسة الخصوصية الخاصة بالمنصة
                 </p>
               )}
             </div>
@@ -1105,16 +1105,16 @@ export default function AdminSettingsPage() {
                 </form>
               </div>
 
-              {/* SECTION 2: إدارة نصوص و سياسات شروط الاستخدام */}
+              {/* SECTION 2: إدارة نصوص وسياسات شروط الاستخدام */}
               <div className="bg-[#F0F6FB] rounded-3xl p-6 border border-sky-100/70 shadow-sm">
                 {/* Header Dark Pill & Subtitle */}
                 <div className="flex flex-col items-start mb-6 text-right">
                   <div className="bg-[#011222] text-white px-7 py-2 rounded-2xl text-xs font-black flex items-center gap-2 shadow-md shadow-[#011222]/15">
-                    <span>إدارة نصوص و سياسات شروط الاستخدام</span>
+                    <span>إدارة نصوص وسياسات شروط الاستخدام</span>
                     <FileText className="w-4 h-4 text-sky-400" />
                   </div>
                   <p className="text-xs text-gray-500 font-medium mt-2">
-                    يمكنك إدارة محتوى صفحات الشروط و السياسات و المساعدة
+                    يمكنك إدارة محتوى صفحات الشروط والسياسات والمساعدة
                   </p>
                 </div>
 
@@ -1165,7 +1165,7 @@ export default function AdminSettingsPage() {
                 {/* Header Dark Pill & Save Gateways Button */}
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                   <div className="bg-[#011222] text-white px-7 py-2 rounded-2xl text-xs font-black shadow-md shadow-[#011222]/15">
-                    إعدادات بوابات الرسائل و الـ SMS و Webhooks
+                    إعدادات بوابات الرسائل والـ SMS و Webhooks
                   </div>
                   <button
                     type="button"

@@ -87,13 +87,13 @@ export default function TermsAndConditionsModal({ isOpen, onClose }) {
                   <li className="flex items-start gap-1.5">
                     <span className="text-[#FB8731] text-base leading-none mt-0.5">•</span>
                     <span>
-                      <strong className="text-[#011222]">دقة المعلومات:</strong> الالتزام بتقديم معلومات صحيحة.
+                      <strong className="text-[#011222]">دقة البيانات:</strong> الالتزام بتقديم بيانات صحيحة ومحدثة عند التسجيل وطرح طلبات الشحن.
                     </span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <span className="text-[#FB8731] text-base leading-none mt-0.5">•</span>
                     <span>
-                      <strong className="text-[#011222]">السلوك المحظور:</strong> منع استخدام المنصة لغايات غير قانونية.
+                      <strong className="text-[#011222]">الاستخدام النظامي:</strong> يُحظر استخدام المنصة أو أي من خدماتها لأغراض غير قانونية أو مخالفة للأنظمة.
                     </span>
                   </li>
                 </ul>
@@ -113,7 +113,7 @@ export default function TermsAndConditionsModal({ isOpen, onClose }) {
                     <span className="text-[#FB8731] text-base leading-none mt-0.5">•</span>
                     <div>
                       <strong className="text-[#FB8731]">أهلية المستخدم:</strong>{' '}
-                      <span>يجب أن يكون المستخدم بالغاً السن القانوني لاستخدام المنصة وتحمل المسؤولية الكاملة عن كافة الخدمات والاشتراكات.</span>
+                      <span>يجب أن يكون المستخدم بالغاً السن القانوني أو ممثلاً مفوضاً لمنشأة تجارية لتحمل الالتزامات التعاقدية للشحنات.</span>
                     </div>
                   </div>
 
@@ -130,29 +130,29 @@ export default function TermsAndConditionsModal({ isOpen, onClose }) {
                   <div className="flex items-start gap-1.5">
                     <span className="text-[#FB8731] text-base leading-none mt-0.5">•</span>
                     <div>
-                      <strong className="text-[#FB8731]">رسوم الاشتراك:</strong>{' '}
-                      <span>توضيح كامل لسياسة المدفوعات، رسوم الاشتراكات الشهرية أو السنوية، وطرق الفوترة المعتمدة في المنصة.</span>
+                      <strong className="text-[#FB8731]">رسوم الاشتراك والخدمة:</strong>{' '}
+                      <span>تُحتسب رسوم الباقات وعمولات الوساطة اللوجستية وفق التسعير المعلن وقت تأكيد العرض وتصدر بها فواتير ضريبية مستحقة خلال 14 يوماً.</span>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Column 3 (Far Left in RTL): شروط المستخدم + لوائح الشحن */}
+            {/* Column 3 (Far Left in RTL): الالتزام والمطالبات + لوائح الشحن */}
             <div className="flex flex-col gap-4">
-              {/* Card 1: شروط المستخدم */}
+              {/* Card 1: الالتزام والمطالبات */}
               <div className="bg-white rounded-3xl p-6 shadow-xl border border-gray-200/90 text-right flex-1 flex flex-col justify-center">
                 <div className="mb-2">
                   <span className="inline-block bg-[#FB8731] text-white text-[11px] font-bold px-3 py-1 rounded-lg shadow-xs">
-                    شروط المستخدم
+                    الالتزام والمطالبات
                   </span>
                 </div>
                 <div className="space-y-2 text-xs sm:text-sm text-[#475569] leading-relaxed">
                   <p>
-                    <strong className="text-[#011222]">دقة البيانات:</strong> التزام المستخدم بتقديم معلومات صحيحة ودقيقة عند التسجيل أو إضافة الشحنات.
+                    <strong className="text-[#011222]">المطالبات والتأمين:</strong> تُرفع مطالبات الفقد أو التلف مدعومة ببوليصة الشحن ومحضر الاستلام خلال 7 أيام من التسليم.
                   </p>
                   <p>
-                    <strong className="text-[#011222]">السلوك المحظور:</strong> يُحظر تماماً استخدام المنصة أو أي من خدماتها لأغراض غير قانونية أو مخالفة للأنظمة.
+                    <strong className="text-[#011222]">تسوية النزاعات:</strong> تخضع أي منازعات ناشئة عن العقود للأنظمة التجارية المعمول بها وتُعالج أولاً عبر مركز الدعم بالمنصة.
                   </p>
                 </div>
               </div>
@@ -162,10 +162,10 @@ export default function TermsAndConditionsModal({ isOpen, onClose }) {
                 <h3 className="text-lg font-black text-[#011222] mb-2.5">لوائح الشحن</h3>
                 <div className="space-y-2 text-xs sm:text-sm text-[#475569] leading-relaxed">
                   <p>
-                    <strong className="text-[#011222]">المواد المحظورة:</strong> قائمة بالسلع والمنتجات التي يُمنع شحنها عبر المنصة وفقاً للأنظمة واللوائح المحلية والدولية.
+                    <strong className="text-[#011222]">المواد المحظورة:</strong> يُمنع شحن المواد الخطرة أو المتفجرة أو السلع الممنوعة جمركياً دون تصاريح رسمية سارية.
                   </p>
                   <p>
-                    <strong className="text-[#011222]">التعبئة والتغليف:</strong> معايير واشتراطات تغليف الشحنات لضمان سلامتها وأمانها أثناء عملية النقل.
+                    <strong className="text-[#011222]">التعبئة والتغليف:</strong> يلتزم الشاحن بتغليف البضائع في عبوات محكمة ومقاومة للصدمات والرطوبة طوال مراحل النقل.
                   </p>
                 </div>
               </div>
@@ -179,15 +179,15 @@ export default function TermsAndConditionsModal({ isOpen, onClose }) {
             <div className="bg-white rounded-3xl p-6 shadow-xl border border-gray-200/90 text-right">
               <h3 className="text-lg font-black text-[#011222] mb-2">حدود المسؤولية</h3>
               <p className="text-xs sm:text-sm text-[#475569] leading-relaxed font-semibold">
-                إخلاء مسؤولية ميناء لوجستيكس عن أي خسائر غير مباشرة أو طارئة قد تنتج عن عمليات النقل والشحن.
+                لا تتحمل منصة ميناء مسؤولية التأخير الناتج عن القوة القاهرة أو التفتيش الجمركي أو عدم دقة المستندات المقدمة من العميل.
               </p>
             </div>
 
-            {/* Bottom Card 2 (Left in RTL): شروط الدفع و الأسعار */}
+            {/* Bottom Card 2 (Left in RTL): شروط الدفع والأسعار */}
             <div className="bg-white rounded-3xl p-6 shadow-xl border border-gray-200/90 text-right">
               <h3 className="text-lg font-black text-[#011222] mb-2">شروط الدفع والأسعار</h3>
               <p className="text-xs sm:text-sm text-[#475569] leading-relaxed font-semibold">
-                توضيح كامل لوسائل الدفع المعتمدة، آلية إصدار الفواتير، وسياسات الاسترداد المالي في المنصة.
+                تُقبل التحويلات البنكية الموثقة ووسائل الدفع المعتمدة بالمنصة، ويخضع الاسترداد للمراجعة خلال 7 أيام عمل قبل التنفيذ الفعلي للشحنة.
               </p>
             </div>
           </div>

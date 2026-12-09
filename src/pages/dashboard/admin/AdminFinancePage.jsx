@@ -699,7 +699,7 @@ export default function AdminFinancePage() {
         <div className="p-6 lg:p-8 space-y-6">
           {/* Page Title matching screenshot */}
           <div className="text-right">
-            <h1 className="text-2xl font-black text-[#011222] tracking-tight">الإدارة المالية و الفوترة</h1>
+            <h1 className="text-2xl font-black text-[#011222] tracking-tight">الإدارة المالية والفوترة</h1>
           </div>
 
           {/* Top 4 Financial KPI Metric Cards with Harmonized Translucent Tinted Backgrounds */}

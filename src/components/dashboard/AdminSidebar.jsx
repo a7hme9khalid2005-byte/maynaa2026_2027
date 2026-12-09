@@ -18,9 +18,9 @@ import {
 const adminNavItems = [
   { icon: Home, label: 'لوحة التحكم', path: '/admin' },
   { icon: Users, label: 'إدارة المستخدمين', path: '/admin/users' },
-  { icon: SlidersHorizontal, label: 'غرفة القيادة و التحكم بالأسطول', path: '/admin/fleet' },
+  { icon: SlidersHorizontal, label: 'غرفة القيادة والتحكم بالأسطول', path: '/admin/fleet' },
   { icon: Truck, label: 'إدارة الشحنات', path: '/admin/shipments' },
-  { icon: Wallet, label: 'الإدارة المالية و الفوترة', path: '/admin/finance' },
+  { icon: Wallet, label: 'الإدارة المالية والفوترة', path: '/admin/finance' },
   { icon: Headphones, label: 'مركز خدمة العملاء والدعم الفني', path: '/admin/support' },
   { icon: Settings, label: 'إعدادات المنصة', path: '/admin/settings' },
 ]

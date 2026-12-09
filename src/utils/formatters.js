@@ -49,3 +49,41 @@ export function translateDocType(docType) {
   const key = String(docType).toUpperCase().trim()
   return DOC_TYPE_MAP[key] || docType
 }
+
+/**
+ * Format Arabic count using exact singular, dual, few (3-10), and 11+ forms.
+ */
+export function formatArabicCount(count, forms) {
+  const n = Math.max(0, Number(count) || 0)
+  if (n === 0) return forms.zero ?? `0 ${forms.few}`
+  if (n === 1) return forms.one
+  if (n === 2) return forms.two
+  if (n >= 3 && n <= 10) return `${n} ${forms.few}`
+  return `${n} ${forms.many ?? forms.few}`
+}
+
+/**
+ * Format Arabic relative timestamp from elapsed minutes.
+ */
+export function formatArabicRelativeTime(diffMinutes) {
+  const mins = Math.max(0, Math.round(Number(diffMinutes) || 0))
+  if (mins < 1) return 'الآن'
+  if (mins < 60) {
+    if (mins === 1) return 'منذ دقيقة واحدة'
+    if (mins === 2) return 'منذ دقيقتين'
+    if (mins <= 10) return `منذ ${mins} دقائق`
+    return `منذ ${mins} دقيقة`
+  }
+  const hours = Math.round(mins / 60)
+  if (hours < 24) {
+    if (hours === 1) return 'منذ ساعة'
+    if (hours === 2) return 'منذ ساعتين'
+    if (hours <= 10) return `منذ ${hours} ساعات`
+    return `منذ ${hours} ساعة`
+  }
+  const days = Math.round(hours / 24)
+  if (days === 1) return 'منذ يوم واحد'
+  if (days === 2) return 'منذ يومين'
+  if (days <= 10) return `منذ ${days} أيام`
+  return `منذ ${days} يوماً`
+}

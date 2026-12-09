@@ -56,13 +56,11 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
   const isWarehouse =
     serviceKey === 'warehouse' ||
     serviceKey === 'التخزين وإدارة المستودعات' ||
-    serviceKey === 'التخزين و إدارة المستودعات' ||
     serviceKey === 'التخزين وادارة المستودعات'
 
   const isCustoms =
     serviceKey === 'customs' ||
     serviceKey === 'التخليص الجمركي والاستشارات' ||
-    serviceKey === 'التخليص الجمركي و الاستشارات' ||
     serviceKey === 'تخليص'
 
   const isAir =
@@ -331,7 +329,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                   </span>
                 </div>
 
-                {/* Card 2: أمان و موثوقية عامة */}
+                {/* Card 2: أمان وموثوقية عامة */}
                 <div className="bg-white rounded-2xl p-4 border border-gray-100 flex flex-col items-center justify-center text-center shadow-xs transition-all hover:border-[#FB8731]/30 hover:shadow-md">
                   <div className="w-11 h-11 rounded-xl bg-[#FFF7ED] text-[#FB8731] border border-[#FB8731]/20 flex items-center justify-center mb-2 shadow-xs">
                     <ShieldCheck className="w-5 h-5 stroke-[2.2]" />
@@ -645,8 +643,8 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
 
                 <div className="flex flex-wrap gap-2.5 mt-4">
                   {[
-                    'أسرع طرق للشحن',
-                    'أمان عالي للبضائع',
+                    'أسرع طرق الشحن',
+                    'أمان عالٍ للبضائع',
                     'متابعة لحظية للشحنة',
                   ].map((item, idx) => (
                     <div
@@ -985,7 +983,7 @@ export default function ServiceDetailModal({ isOpen, serviceKey = 'land', onClos
                     <div className="w-11 h-11 rounded-xl bg-[#FFF7ED] text-[#FB8731] border border-[#FB8731]/20 flex items-center justify-center mb-2 shadow-xs">
                       <ShieldCheck className="w-6 h-6 stroke-[2]" />
                     </div>
-                    <h4 className="text-sm sm:text-base font-black text-[#011222]">أمان عالي</h4>
+                    <h4 className="text-sm sm:text-base font-black text-[#011222]">أمان عالٍ</h4>
                     <p className="text-[11px] sm:text-xs text-gray-400 font-medium mt-0.5">
                       بضائعك في أيدي أمينة
                     </p>

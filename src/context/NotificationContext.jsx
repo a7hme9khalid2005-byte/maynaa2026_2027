@@ -20,12 +20,18 @@ export function NotificationProvider({ children }) {
   const [isOpen, setIsOpen] = useState(false)
   const [notifications, setNotifications] = useState([])
 
+  const hasStoredToken = useCallback(() => {
+    if (typeof window === 'undefined') return false
+    if (window.location.pathname === '/login') return false
+    return Boolean(localStorage.getItem('meynaa_token') || sessionStorage.getItem('meynaa_token'))
+  }, [])
+
   const openNotifications = () => setIsOpen(true)
   const closeNotifications = () => setIsOpen(false)
   const toggleNotifications = () => setIsOpen((prev) => !prev)
 
   const refreshNotifications = useCallback(async () => {
-    if (!isAuthenticated || !token) {
+    if (!isAuthenticated || !token || !hasStoredToken()) {
       setNotifications([])
       return []
     }
@@ -39,24 +45,27 @@ export function NotificationProvider({ children }) {
     } catch {
       return []
     }
-  }, [isAuthenticated, token])
+  }, [isAuthenticated, token, hasStoredToken])
 
   useEffect(() => {
-    if (!isAuthenticated || !token) return undefined
+    if (!isAuthenticated || !token || !hasStoredToken()) return undefined
     const kickoff = setTimeout(() => {
-      refreshNotifications()
+      if (hasStoredToken()) refreshNotifications()
     }, 0)
-    const interval = setInterval(refreshNotifications, 15000)
+    const interval = setInterval(() => {
+      if (hasStoredToken()) refreshNotifications()
+    }, 15000)
     return () => {
       clearTimeout(kickoff)
       clearInterval(interval)
     }
-  }, [refreshNotifications, isAuthenticated, token])
+  }, [refreshNotifications, isAuthenticated, token, hasStoredToken])
 
   const activeNotifications = useMemo(
     () => (isAuthenticated && token ? notifications : []),
     [isAuthenticated, token, notifications]
   )
+  const effectiveOpen = isOpen && Boolean(isAuthenticated && token)
 
   const unreadCount = useMemo(
     () => activeNotifications.filter((n) => !n?.isRead).length,
@@ -66,7 +75,7 @@ export function NotificationProvider({ children }) {
   return (
     <NotificationContext.Provider
       value={{
-        isOpen,
+        isOpen: effectiveOpen,
         notifications: activeNotifications,
         unreadCount,
         openNotifications,
@@ -78,7 +87,7 @@ export function NotificationProvider({ children }) {
     >
       {children}
       <NotificationsModal
-        isOpen={isOpen}
+        isOpen={effectiveOpen}
         onClose={closeNotifications}
         onRefresh={refreshNotifications}
       />

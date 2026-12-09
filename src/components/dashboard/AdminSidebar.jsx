@@ -53,12 +53,12 @@ export default function AdminSidebar({ activePath = '/admin' }) {
 
   const handleLogout = () => {
     closeDrawer()
+    authService.logout()
     if (logout) {
       logout()
-    } else {
-      authService.logout()
     }
-    navigate('/login')
+    window.dispatchEvent(new Event('storage'))
+    navigate('/login', { replace: true })
   }
 
   return (

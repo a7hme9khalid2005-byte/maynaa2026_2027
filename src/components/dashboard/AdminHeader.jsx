@@ -19,6 +19,9 @@ import {
   Loader2
 } from 'lucide-react'
 import { useNotifications } from '../../context/NotificationContext'
+import { useAuth } from '../../context/AuthContext'
+import authService from '../../services/authService'
+import UserAvatar from '../common/UserAvatar'
 import api from '../../services/api'
 
 function normalizeArabicQuery(text) {
@@ -115,6 +118,10 @@ export default function AdminHeader({
 }) {
   const navigate = useNavigate()
   const { openNotifications, unreadCount } = useNotifications()
+  const { user: authUser } = useAuth() || {}
+  const currentUser = authUser || authService.getCurrentUser()
+  const adminDisplayName = currentUser?.fullName || 'أحمد المدير العام'
+  const adminRoleLabel = currentUser?.companyProfile?.jobTitle || 'مدير المنصة'
   const searchWrapperRef = useRef(null)
 
   const [isOpen, setIsOpen] = useState(false)
@@ -518,21 +525,21 @@ export default function AdminHeader({
         {/* Profile Avatar & Info matching media_1794247160709_c92d6393.png */}
         <div className="flex items-center gap-2.5 text-right min-w-0">
           <div className="hidden sm:block min-w-0">
-            <h4 className="text-sm font-black text-[#011222] leading-tight whitespace-nowrap">
-              أحمد المدير العام
+            <h4 className="text-sm font-black text-[#011222] leading-tight whitespace-nowrap truncate max-w-[160px]">
+              {adminDisplayName}
             </h4>
-            <p className="text-[11px] text-gray-400 font-bold">مدير المنصة</p>
+            <p className="text-[11px] text-gray-400 font-bold truncate max-w-[160px]">{adminRoleLabel}</p>
           </div>
-          <div className="w-10 h-10 shrink-0 rounded-full bg-slate-50 border-2 border-slate-300 flex items-center justify-center overflow-hidden text-slate-700">
-            <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.8"
-                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-              />
-            </svg>
-          </div>
+          <UserAvatar
+            src={currentUser?.avatarUrl}
+            name={adminDisplayName}
+            fallback="أم"
+            sizeClass="w-10 h-10"
+            roundedClass="rounded-full"
+            textClass="text-xs"
+            bgClass="bg-[#011222]"
+            className="border-2 border-slate-300 shadow-xs"
+          />
         </div>
 
         {/* Notifications Bell (on the far left) */}

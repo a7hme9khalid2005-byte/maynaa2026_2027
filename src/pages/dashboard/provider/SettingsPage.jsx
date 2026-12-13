@@ -6,6 +6,7 @@ import { useAuth } from '../../../context/AuthContext'
 import authService from '../../../services/authService'
 import api from '../../../services/api'
 import { getRealClientSessionInfo } from '../../../utils/deviceDetector'
+import { EditableUserAvatar } from '../../../components/common/UserAvatar'
 import {
   Bell,
   Globe,
@@ -569,12 +570,14 @@ export default function SettingsPage() {
             </svg>
           </div>
 
-          {/* Right: Company Profile Info + Orange Ballot Icon Box */}
+          {/* Right: Company Profile Info + Editable User Avatar */}
           <div className="flex items-center gap-4 text-right relative z-10">
-            {/* Rectangle 212 in XD: 65x67 orange box with ballot icon */}
-            <div className="w-14 h-14 rounded-2xl bg-[#FB8731] flex items-center justify-center text-white shrink-0 shadow-lg shadow-orange-500/30">
-              <FileText className="w-7 h-7" />
-            </div>
+            <EditableUserAvatar
+              user={currentUser}
+              name={formData.managerName}
+              fallback="مز"
+              onNotify={(msg) => showToast(msg)}
+            />
 
             <div>
               <h2 className="text-xl font-black text-white">

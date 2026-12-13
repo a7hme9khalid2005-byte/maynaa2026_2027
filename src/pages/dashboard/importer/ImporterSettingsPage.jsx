@@ -6,7 +6,7 @@ import { useAuth } from '../../../context/AuthContext'
 import authService from '../../../services/authService'
 import api from '../../../services/api'
 import { getRealClientSessionInfo } from '../../../utils/deviceDetector'
-import { getInitials } from '../../../utils/formatters'
+import { EditableUserAvatar } from '../../../components/common/UserAvatar'
 import {
   Settings as SettingsIcon,
   Bell,
@@ -484,10 +484,12 @@ export default function ImporterSettingsPage() {
 
           {/* Right: User Avatar & Info (Avatar on Right, Text on Left) */}
           <div className="flex items-center gap-4 relative z-10 text-right">
-            {/* Orange Square Avatar */}
-            <div className="w-14 h-14 rounded-2xl bg-[#FB8731] flex items-center justify-center text-white font-black text-xl shadow-md shrink-0">
-              {getInitials(formData.managerName, 'مس')}
-            </div>
+            <EditableUserAvatar
+              user={currentUser}
+              name={formData.managerName}
+              fallback="مس"
+              onNotify={(msg) => showToast(msg)}
+            />
 
             <div>
               <h2 className="text-lg font-black text-white block">

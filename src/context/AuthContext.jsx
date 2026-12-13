@@ -79,6 +79,31 @@ export function AuthProvider({ children }) {
     return res
   }
 
+  const syncUser = (nextUser) => {
+    if (!nextUser) return
+    setUser((prev) => {
+      const merged = { ...(prev || {}), ...nextUser }
+      persistUpdatedUser(merged)
+      return merged
+    })
+  }
+
+  const uploadAvatar = async (file) => {
+    const res = await authService.uploadAvatar(file)
+    if (res?.data) {
+      syncUser(res.data)
+    }
+    return res
+  }
+
+  const deleteAvatar = async () => {
+    const res = await authService.deleteAvatar()
+    if (res?.data) {
+      syncUser(res.data)
+    }
+    return res
+  }
+
   const logout = () => {
     authService.logout()
     setUser(null)
@@ -95,6 +120,9 @@ export function AuthProvider({ children }) {
     register,
     logout,
     setUser,
+    syncUser,
+    uploadAvatar,
+    deleteAvatar,
     setToken,
   }
 

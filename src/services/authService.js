@@ -15,6 +15,15 @@ const clearAllAuthStorage = () => {
   sessionStorage.removeItem('meynaa_user')
 }
 
+const persistMergedUser = (userObj) => {
+  if (!userObj) return null
+  const current = authService.getCurrentUser() || {}
+  const merged = { ...current, ...userObj }
+  getActiveAuthStorage().setItem('meynaa_user', JSON.stringify(merged))
+  window.dispatchEvent(new Event('storage'))
+  return merged
+}
+
 export const authService = {
   // تسجيل الدخول مع دعم خيار "تذكرني" (localStorage أو sessionStorage)
   async login(email, password, remember = true) {
@@ -66,10 +75,27 @@ export const authService = {
     }
     const user = res?.data
     if (user) {
-      const current = this.getCurrentUser() || {}
-      const merged = { ...current, ...user }
-      getActiveAuthStorage().setItem('meynaa_user', JSON.stringify(merged))
-      window.dispatchEvent(new Event('storage'))
+      persistMergedUser(user)
+    }
+    return res
+  },
+
+  // رفع وحفظ صورة الملف الشخصي
+  async uploadAvatar(file) {
+    const formData = new FormData()
+    formData.append('avatar', file)
+    const res = await api.postFormData('/auth/avatar', formData)
+    if (res?.data) {
+      persistMergedUser(res.data)
+    }
+    return res
+  },
+
+  // حذف صورة الملف الشخصي وإعادتها للافتراضي
+  async deleteAvatar() {
+    const res = await api.delete('/auth/avatar')
+    if (res?.data) {
+      persistMergedUser(res.data)
     }
     return res
   },

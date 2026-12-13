@@ -54,8 +54,11 @@ app.use(limiter)
 app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 
-// 5. مجلد الملفات والمرفقات المحمية بالمصادقة (إيصالات البنوك والمستندات)
+// 5. الصور الشخصية متاحة للعرض، بينما باقي المرفقات والمستندات محمية بالمصادقة
 const uploadsPath = path.resolve(process.cwd(), ENV.UPLOAD_DIR)
+const avatarsUploadsPath = path.resolve(uploadsPath, 'avatars')
+app.use('/uploads/avatars', express.static(avatarsUploadsPath))
+app.use('/api/v1/uploads/avatars', express.static(avatarsUploadsPath))
 app.use('/uploads', authenticate, express.static(uploadsPath))
 app.use('/api/v1/uploads', authenticate, express.static(uploadsPath))
 

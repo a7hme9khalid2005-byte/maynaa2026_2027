@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import AdminSidebar from '../../../components/dashboard/AdminSidebar'
 import AdminHeader from '../../../components/dashboard/AdminHeader'
+import { useAuth } from '../../../context/AuthContext'
+import authService from '../../../services/authService'
+import { EditableUserAvatar } from '../../../components/common/UserAvatar'
 import api from '../../../services/api'
 import {
   Percent,
@@ -145,6 +148,8 @@ function PolicyToolbar({ onFormat, onList }) {
 }
 
 export default function AdminSettingsPage() {
+  const { user: authUser } = useAuth() || {}
+  const currentUser = authUser || authService.getCurrentUser()
   const [searchQuery, setSearchQuery] = useState('')
   const [toastMessage, setToastMessage] = useState('')
   const [toastType, setToastType] = useState('success')
@@ -1005,6 +1010,32 @@ export default function AdminSettingsPage() {
           {/* ========================================================= */}
           {activeView === 'general' && (
             <div className="space-y-6 animate-fade-in">
+              {/* ADMIN PERSONAL PROFILE AVATAR STRIP */}
+              <div className="bg-[#011222] rounded-3xl px-6 py-5 shadow-lg text-white flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-4 text-right">
+                  <EditableUserAvatar
+                    user={currentUser}
+                    name={currentUser?.fullName || 'أحمد المدير العام'}
+                    fallback="أم"
+                    onNotify={(msg, isError) => showToast(msg, isError ? 'error' : 'success')}
+                  />
+                  <div>
+                    <h2 className="text-base font-black text-white">
+                      {currentUser?.fullName || 'أحمد المدير العام'}
+                    </h2>
+                    <p className="text-xs text-white/75 font-bold mt-0.5">
+                      {currentUser?.companyProfile?.jobTitle || 'مدير المنصة'}
+                    </p>
+                    <p className="text-[11px] text-white/50 font-mono mt-0.5">
+                      {currentUser?.email || ''}
+                    </p>
+                  </div>
+                </div>
+                <span className="bg-[#FB8731]/20 border border-[#FB8731]/40 text-[#FB8731] text-xs font-bold px-4 py-2 rounded-xl">
+                  الصورة الشخصية لحساب الإدارة
+                </span>
+              </div>
+
               {/* SECTION 1: ضبط عمولة المنصة لكل قطاع */}
               <div className="bg-[#F0F6FB] rounded-3xl p-6 border border-sky-100/70 shadow-sm">
                 {/* Header Dark Pill & Subtitle */}

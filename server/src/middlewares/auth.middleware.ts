@@ -11,10 +11,35 @@ export interface AuthRequest extends Request {
     phone?: string
     role: string
     fullName: string
+    avatarUrl?: string | null
     status?: string
     companyName?: string
     crNumber?: string
     companyProfile?: any
+  }
+}
+
+export function buildSafeAuthUser(user: {
+  id: string
+  email: string
+  phone?: string
+  role: string
+  fullName: string
+  avatarUrl?: string | null
+  status?: string
+  companyProfile?: any
+}) {
+  return {
+    id: user.id,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    fullName: user.fullName,
+    avatarUrl: user.avatarUrl || null,
+    status: user.status,
+    companyName: user.companyProfile?.companyNameAr || '',
+    crNumber: user.companyProfile?.crNumber || '',
+    companyProfile: user.companyProfile,
   }
 }
 
@@ -42,17 +67,7 @@ export async function authenticate(req: AuthRequest, res: Response, next: NextFu
       return sendError(res, 'الحساب غير متاح أو موقوف مؤقتاً', 403)
     }
 
-    req.user = {
-      id: user.id,
-      email: user.email,
-      phone: user.phone,
-      role: user.role,
-      fullName: user.fullName,
-      status: user.status,
-      companyName: user.companyProfile?.companyNameAr || '',
-      crNumber: user.companyProfile?.crNumber || '',
-      companyProfile: user.companyProfile,
-    }
+    req.user = buildSafeAuthUser(user)
 
     next()
   } catch {
@@ -76,17 +91,7 @@ export async function optionalAuthenticate(req: AuthRequest, _res: Response, nex
       include: { companyProfile: true },
     })
     if (user && user.status !== 'BLOCKED' && user.status !== 'SUSPENDED') {
-      req.user = {
-        id: user.id,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        fullName: user.fullName,
-        status: user.status,
-        companyName: user.companyProfile?.companyNameAr || '',
-        crNumber: user.companyProfile?.crNumber || '',
-        companyProfile: user.companyProfile,
-      }
+      req.user = buildSafeAuthUser(user)
     }
   } catch {
     // Ignore invalid token for optional auth

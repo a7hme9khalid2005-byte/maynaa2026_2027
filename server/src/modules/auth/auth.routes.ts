@@ -1,5 +1,6 @@
-import { Router } from 'express'
+import { Router, Request, Response, NextFunction } from 'express'
 import rateLimit from 'express-rate-limit'
+import multer from 'multer'
 import { AuthController } from './auth.controller.js'
 import { validate } from '../../middlewares/validation.middleware.js'
 import {
@@ -10,6 +11,9 @@ import {
   ResetPasswordSchema,
 } from './auth.validation.js'
 import { authenticate } from '../../middlewares/auth.middleware.js'
+import { uploadAvatar } from '../../middlewares/upload.middleware.js'
+import { ENV } from '../../config/env.js'
+import { sendError } from '../../utils/response.util.js'
 
 const router = Router()
 
@@ -39,6 +43,19 @@ router.post('/profile', authenticate, AuthController.updateProfile)
 router.put('/me', authenticate, AuthController.updateProfile)
 router.patch('/me', authenticate, AuthController.updateProfile)
 router.post('/me', authenticate, AuthController.updateProfile)
+const handleAvatarUpload = (req: Request, res: Response, next: NextFunction) => {
+  uploadAvatar.single('avatar')(req, res, (err: any) => {
+    if (!err) return next()
+    if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+      return sendError(res, `حجم الصورة يتجاوز الحد الأقصى المسموح (${ENV.MAX_FILE_SIZE_MB} ميجابايت)`, 400)
+    }
+    return sendError(res, err?.message || 'تعذر رفع صورة الملف الشخصي', 400)
+  })
+}
+
+router.post('/avatar', authenticate, handleAvatarUpload, AuthController.uploadAvatar)
+router.put('/avatar', authenticate, handleAvatarUpload, AuthController.uploadAvatar)
+router.delete('/avatar', authenticate, AuthController.deleteAvatar)
 router.post('/change-password', authenticate, AuthController.changePassword)
 router.put('/change-password', authenticate, AuthController.changePassword)
 router.get('/sessions', authenticate, AuthController.getSessions)

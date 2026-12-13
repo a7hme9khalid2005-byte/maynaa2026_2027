@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import authService from '../../services/authService'
-import { getInitials } from '../../utils/formatters'
+import UserAvatar from '../common/UserAvatar'
 import {
   LayoutGrid,
   Zap,
@@ -56,7 +56,6 @@ export default function Sidebar({ activePath }) {
   const displayName = currentUser?.fullName || currentUser?.name || 'مزود الخدمة'
   const displayCompany = currentUser?.companyName || currentUser?.companyProfile?.companyNameAr || 'شركة خدمات لوجستية معتمدة'
   const displayRole = currentUser?.jobTitle || 'المفوض بالتوقيع'
-  const initials = getInitials(displayName, 'مز')
 
   const handleLogout = () => {
     closeDrawer()
@@ -218,9 +217,14 @@ export default function Sidebar({ activePath }) {
               {displayRole}
             </p>
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-[#FB8731] flex items-center justify-center text-white font-black text-base shrink-0 shadow-md">
-            {initials}
-          </div>
+          <UserAvatar
+            src={currentUser?.avatarUrl}
+            name={displayName}
+            fallback="مز"
+            sizeClass="w-11 h-11"
+            roundedClass="rounded-2xl"
+            textClass="text-base"
+          />
         </div>
       </div>
     </aside>

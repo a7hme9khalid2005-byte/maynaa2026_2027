@@ -48,8 +48,11 @@ app.use(limiter);
 // 4. معالجة الـ JSON والـ URL-Encoded
 app.use(express_1.default.json({ limit: '10mb' }));
 app.use(express_1.default.urlencoded({ extended: true, limit: '10mb' }));
-// 5. مجلد الملفات والمرفقات المحمية بالمصادقة (إيصالات البنوك والمستندات)
+// 5. الصور الشخصية متاحة للعرض، بينما باقي المرفقات والمستندات محمية بالمصادقة
 const uploadsPath = path_1.default.resolve(process.cwd(), env_js_1.ENV.UPLOAD_DIR);
+const avatarsUploadsPath = path_1.default.resolve(uploadsPath, 'avatars');
+app.use('/uploads/avatars', express_1.default.static(avatarsUploadsPath));
+app.use('/api/v1/uploads/avatars', express_1.default.static(avatarsUploadsPath));
 app.use('/uploads', auth_middleware_js_1.authenticate, express_1.default.static(uploadsPath));
 app.use('/api/v1/uploads', auth_middleware_js_1.authenticate, express_1.default.static(uploadsPath));
 // 6. فحص صحة الخادم (Health Check)

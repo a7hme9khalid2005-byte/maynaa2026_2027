@@ -3,12 +3,27 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.buildSafeAuthUser = buildSafeAuthUser;
 exports.authenticate = authenticate;
 exports.optionalAuthenticate = optionalAuthenticate;
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const env_js_1 = require("../config/env.js");
 const response_util_js_1 = require("../utils/response.util.js");
 const prisma_js_1 = require("../config/prisma.js");
+function buildSafeAuthUser(user) {
+    return {
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        fullName: user.fullName,
+        avatarUrl: user.avatarUrl || null,
+        status: user.status,
+        companyName: user.companyProfile?.companyNameAr || '',
+        crNumber: user.companyProfile?.crNumber || '',
+        companyProfile: user.companyProfile,
+    };
+}
 async function authenticate(req, res, next) {
     try {
         const authHeader = req.headers.authorization;
@@ -24,17 +39,7 @@ async function authenticate(req, res, next) {
         if (!user || user.status === 'BLOCKED' || user.status === 'SUSPENDED') {
             return (0, response_util_js_1.sendError)(res, 'الحساب غير متاح أو موقوف مؤقتاً', 403);
         }
-        req.user = {
-            id: user.id,
-            email: user.email,
-            phone: user.phone,
-            role: user.role,
-            fullName: user.fullName,
-            status: user.status,
-            companyName: user.companyProfile?.companyNameAr || '',
-            crNumber: user.companyProfile?.crNumber || '',
-            companyProfile: user.companyProfile,
-        };
+        req.user = buildSafeAuthUser(user);
         next();
     }
     catch {
@@ -54,17 +59,7 @@ async function optionalAuthenticate(req, _res, next) {
             include: { companyProfile: true },
         });
         if (user && user.status !== 'BLOCKED' && user.status !== 'SUSPENDED') {
-            req.user = {
-                id: user.id,
-                email: user.email,
-                phone: user.phone,
-                role: user.role,
-                fullName: user.fullName,
-                status: user.status,
-                companyName: user.companyProfile?.companyNameAr || '',
-                crNumber: user.companyProfile?.crNumber || '',
-                companyProfile: user.companyProfile,
-            };
+            req.user = buildSafeAuthUser(user);
         }
     }
     catch {

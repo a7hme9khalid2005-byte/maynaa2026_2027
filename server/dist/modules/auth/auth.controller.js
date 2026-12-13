@@ -8,6 +8,8 @@ const crypto_1 = __importDefault(require("crypto"));
 const bcryptjs_1 = __importDefault(require("bcryptjs"));
 const auth_service_js_1 = require("./auth.service.js");
 const response_util_js_1 = require("../../utils/response.util.js");
+const auth_middleware_js_1 = require("../../middlewares/auth.middleware.js");
+const upload_middleware_js_1 = require("../../middlewares/upload.middleware.js");
 const mail_util_js_1 = require("../../utils/mail.util.js");
 const prisma_js_1 = require("../../config/prisma.js");
 const reviews_service_js_1 = require("../reviews/reviews.service.js");
@@ -295,21 +297,51 @@ class AuthController {
                 },
                 include: { companyProfile: true },
             });
-            const userProfile = {
-                id: updated.id,
-                email: updated.email,
-                phone: updated.phone,
-                role: updated.role,
-                fullName: updated.fullName,
-                status: updated.status,
-                companyName: updated.companyProfile?.companyNameAr || '',
-                crNumber: updated.companyProfile?.crNumber || '',
-                companyProfile: updated.companyProfile,
-            };
+            const userProfile = (0, auth_middleware_js_1.buildSafeAuthUser)(updated);
             return (0, response_util_js_1.sendSuccess)(res, userProfile, 'تم حفظ وتحديث البيانات في قاعدة البيانات بنجاح');
         }
         catch (err) {
             return (0, response_util_js_1.handleControllerError)(res, err, 'فشل تحديث البيانات', 400);
+        }
+    }
+    static async uploadAvatar(req, res) {
+        try {
+            const userId = req.user?.id;
+            if (!userId)
+                return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
+            if (!req.file) {
+                return (0, response_util_js_1.sendError)(res, 'يرجى اختيار صورة للملف الشخصي بصيغة JPG أو PNG أو WEBP', 400);
+            }
+            const previousAvatarUrl = req.user?.avatarUrl;
+            const nextAvatarUrl = `/api/v1/uploads/avatars/${req.file.filename}`;
+            const updated = await prisma_js_1.prisma.user.update({
+                where: { id: userId },
+                data: { avatarUrl: nextAvatarUrl },
+                include: { companyProfile: true },
+            });
+            await (0, upload_middleware_js_1.removeAvatarFileSafely)(previousAvatarUrl);
+            return (0, response_util_js_1.sendSuccess)(res, (0, auth_middleware_js_1.buildSafeAuthUser)(updated), 'تم حفظ صورة الملف الشخصي بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر حفظ صورة الملف الشخصي', 400);
+        }
+    }
+    static async deleteAvatar(req, res) {
+        try {
+            const userId = req.user?.id;
+            if (!userId)
+                return (0, response_util_js_1.sendError)(res, 'غير مصرح', 401);
+            const previousAvatarUrl = req.user?.avatarUrl;
+            const updated = await prisma_js_1.prisma.user.update({
+                where: { id: userId },
+                data: { avatarUrl: null },
+                include: { companyProfile: true },
+            });
+            await (0, upload_middleware_js_1.removeAvatarFileSafely)(previousAvatarUrl);
+            return (0, response_util_js_1.sendSuccess)(res, (0, auth_middleware_js_1.buildSafeAuthUser)(updated), 'تمت إزالة صورة الملف الشخصي بنجاح');
+        }
+        catch (err) {
+            return (0, response_util_js_1.handleControllerError)(res, err, 'تعذر إزالة صورة الملف الشخصي', 400);
         }
     }
     static async changePassword(req, res) {

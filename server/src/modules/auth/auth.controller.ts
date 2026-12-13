@@ -3,7 +3,8 @@ import crypto from 'crypto'
 import bcrypt from 'bcryptjs'
 import { AuthService } from './auth.service.js'
 import { sendSuccess, sendError, handleControllerError } from '../../utils/response.util.js'
-import { AuthRequest } from '../../middlewares/auth.middleware.js'
+import { AuthRequest, buildSafeAuthUser } from '../../middlewares/auth.middleware.js'
+import { removeAvatarFileSafely } from '../../middlewares/upload.middleware.js'
 import { sendOtpEmail, sendPasswordResetOtpEmail } from '../../utils/mail.util.js'
 import { prisma } from '../../config/prisma.js'
 import { ReviewsService } from '../reviews/reviews.service.js'
@@ -354,21 +355,56 @@ export class AuthController {
         include: { companyProfile: true },
       })
 
-      const userProfile = {
-        id: updated.id,
-        email: updated.email,
-        phone: updated.phone,
-        role: updated.role,
-        fullName: updated.fullName,
-        status: updated.status,
-        companyName: updated.companyProfile?.companyNameAr || '',
-        crNumber: updated.companyProfile?.crNumber || '',
-        companyProfile: updated.companyProfile,
-      }
+      const userProfile = buildSafeAuthUser(updated)
 
       return sendSuccess(res, userProfile, 'تم حفظ وتحديث البيانات في قاعدة البيانات بنجاح')
     } catch (err: any) {
       return handleControllerError(res, err, 'فشل تحديث البيانات', 400)
+    }
+  }
+
+  static async uploadAvatar(req: AuthRequest, res: Response) {
+    try {
+      const userId = req.user?.id
+      if (!userId) return sendError(res, 'غير مصرح', 401)
+      if (!req.file) {
+        return sendError(res, 'يرجى اختيار صورة للملف الشخصي بصيغة JPG أو PNG أو WEBP', 400)
+      }
+
+      const previousAvatarUrl = req.user?.avatarUrl
+      const nextAvatarUrl = `/api/v1/uploads/avatars/${req.file.filename}`
+
+      const updated = await prisma.user.update({
+        where: { id: userId },
+        data: { avatarUrl: nextAvatarUrl },
+        include: { companyProfile: true },
+      })
+
+      await removeAvatarFileSafely(previousAvatarUrl)
+
+      return sendSuccess(res, buildSafeAuthUser(updated), 'تم حفظ صورة الملف الشخصي بنجاح')
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر حفظ صورة الملف الشخصي', 400)
+    }
+  }
+
+  static async deleteAvatar(req: AuthRequest, res: Response) {
+    try {
+      const userId = req.user?.id
+      if (!userId) return sendError(res, 'غير مصرح', 401)
+
+      const previousAvatarUrl = req.user?.avatarUrl
+      const updated = await prisma.user.update({
+        where: { id: userId },
+        data: { avatarUrl: null },
+        include: { companyProfile: true },
+      })
+
+      await removeAvatarFileSafely(previousAvatarUrl)
+
+      return sendSuccess(res, buildSafeAuthUser(updated), 'تمت إزالة صورة الملف الشخصي بنجاح')
+    } catch (err: any) {
+      return handleControllerError(res, err, 'تعذر إزالة صورة الملف الشخصي', 400)
     }
   }
 

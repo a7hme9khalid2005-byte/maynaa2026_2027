@@ -531,7 +531,7 @@ export default function AdminHeader({
             <p className="text-[11px] text-gray-400 font-bold truncate max-w-[160px]">{adminRoleLabel}</p>
           </div>
           <UserAvatar
-            src={currentUser?.avatarUrl}
+            user={currentUser}
             name={adminDisplayName}
             fallback="أم"
             sizeClass="w-10 h-10"

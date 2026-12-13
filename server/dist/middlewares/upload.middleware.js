@@ -54,7 +54,7 @@ exports.uploadReceipt = (0, multer_1.default)({
     fileFilter: createMimeFilter(receiptAllowedMimes, 'الملف غير مدعوم! الصيغ المسموحة: JPG, PNG, WEBP, PDF فقط.'),
 });
 exports.uploadAvatar = (0, multer_1.default)({
-    storage: createDiskStorage(exports.avatarsUploadDir),
+    storage: multer_1.default.memoryStorage(),
     limits: {
         fileSize: env_js_1.ENV.MAX_FILE_SIZE_MB * 1024 * 1024,
     },

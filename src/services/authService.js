@@ -1,4 +1,5 @@
 import api from './api.js'
+import { compressAvatarToBlobAndDataUrl, parseNotificationPrefs } from '../utils/avatarHelper.js'
 
 const getActiveAuthStorage = () => {
   if (localStorage.getItem('meynaa_token')) return localStorage
@@ -80,24 +81,72 @@ export const authService = {
     return res
   },
 
-  // رفع وحفظ صورة الملف الشخصي
+  // رفع وحفظ صورة الملف الشخصي (عبر /auth/avatar أو التحديث المباشر للملف الشخصي كبديل متوافق)
   async uploadAvatar(file) {
+    const { blob, dataUrl } = await compressAvatarToBlobAndDataUrl(file)
     const formData = new FormData()
-    formData.append('avatar', file)
-    const res = await api.postFormData('/auth/avatar', formData)
-    if (res?.data) {
-      persistMergedUser(res.data)
+    const ext = blob.type === 'image/webp' ? 'webp' : 'jpg'
+    formData.append('avatar', blob, `avatar.${ext}`)
+
+    try {
+      const res = await api.postFormData('/auth/avatar', formData)
+      if (res?.data) {
+        persistMergedUser(res.data)
+      }
+      return res
+    } catch (err) {
+      if (err?.status !== 404 && err?.status !== 405) {
+        throw err
+      }
+
+      // مسار بديل متوافق عندما يعمل الخادم بإصدار أقدم بدون مسار /auth/avatar
+      const profileRes = await this.getProfile().catch(() => null)
+      const baseUser = profileRes?.data || this.getCurrentUser() || {}
+      const existingPrefs = parseNotificationPrefs(baseUser?.companyProfile?.notificationPrefs)
+      const nextPrefs = { ...existingPrefs, __avatarUrl: dataUrl }
+      const updatedRes = await this.updateProfile({ notificationPrefs: nextPrefs })
+      const updatedUser = persistMergedUser({
+        ...(updatedRes?.data || baseUser),
+        avatarUrl: dataUrl,
+      })
+      return {
+        ...(updatedRes || {}),
+        success: true,
+        data: updatedUser,
+        message: 'تم حفظ صورة الملف الشخصي بنجاح',
+      }
     }
-    return res
   },
 
   // حذف صورة الملف الشخصي وإعادتها للافتراضي
   async deleteAvatar() {
-    const res = await api.delete('/auth/avatar')
-    if (res?.data) {
-      persistMergedUser(res.data)
+    try {
+      const res = await api.delete('/auth/avatar')
+      if (res?.data) {
+        persistMergedUser(res.data)
+      }
+      return res
+    } catch (err) {
+      if (err?.status !== 404 && err?.status !== 405) {
+        throw err
+      }
+
+      const profileRes = await this.getProfile().catch(() => null)
+      const baseUser = profileRes?.data || this.getCurrentUser() || {}
+      const nextPrefs = parseNotificationPrefs(baseUser?.companyProfile?.notificationPrefs)
+      delete nextPrefs.__avatarUrl
+      const updatedRes = await this.updateProfile({ notificationPrefs: nextPrefs })
+      const updatedUser = persistMergedUser({
+        ...(updatedRes?.data || baseUser),
+        avatarUrl: null,
+      })
+      return {
+        ...(updatedRes || {}),
+        success: true,
+        data: updatedUser,
+        message: 'تمت إزالة صورة الملف الشخصي بنجاح',
+      }
     }
-    return res
   },
 
   // تسجيل الخروج

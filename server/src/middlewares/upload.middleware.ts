@@ -60,7 +60,7 @@ export const uploadReceipt = multer({
 })
 
 export const uploadAvatar = multer({
-  storage: createDiskStorage(avatarsUploadDir),
+  storage: multer.memoryStorage(),
   limits: {
     fileSize: ENV.MAX_FILE_SIZE_MB * 1024 * 1024,
   },

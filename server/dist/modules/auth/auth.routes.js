@@ -40,6 +40,10 @@ router.put('/me', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthCo
 router.patch('/me', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthController.updateProfile);
 router.post('/me', auth_middleware_js_1.authenticate, auth_controller_js_1.AuthController.updateProfile);
 const handleAvatarUpload = (req, res, next) => {
+    const contentType = String(req.headers['content-type'] || '');
+    if (contentType.includes('application/json')) {
+        return next();
+    }
     upload_middleware_js_1.uploadAvatar.single('avatar')(req, res, (err) => {
         if (!err)
             return next();

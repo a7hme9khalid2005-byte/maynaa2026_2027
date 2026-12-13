@@ -367,13 +367,24 @@ export class AuthController {
     try {
       const userId = req.user?.id
       if (!userId) return sendError(res, 'غير مصرح', 401)
-      if (!req.file) {
+
+      let nextAvatarUrl = ''
+      if (req.file?.buffer) {
+        nextAvatarUrl = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+      } else if (typeof req.body?.avatarDataUrl === 'string') {
+        const candidate = req.body.avatarDataUrl.trim()
+        if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(candidate)) {
+          return sendError(res, 'صيغة الصورة غير مدعومة! الصيغ المسموحة: JPG, PNG, WEBP فقط.', 400)
+        }
+        if (candidate.length > 2 * 1024 * 1024) {
+          return sendError(res, 'حجم الصورة يتجاوز الحد المسموح للحفظ المباشر', 400)
+        }
+        nextAvatarUrl = candidate
+      } else {
         return sendError(res, 'يرجى اختيار صورة للملف الشخصي بصيغة JPG أو PNG أو WEBP', 400)
       }
 
       const previousAvatarUrl = req.user?.avatarUrl
-      const nextAvatarUrl = `/api/v1/uploads/avatars/${req.file.filename}`
-
       const updated = await prisma.user.update({
         where: { id: userId },
         data: { avatarUrl: nextAvatarUrl },
@@ -394,9 +405,34 @@ export class AuthController {
       if (!userId) return sendError(res, 'غير مصرح', 401)
 
       const previousAvatarUrl = req.user?.avatarUrl
+      let nextNotificationPrefs: string | undefined
+      const rawPrefs = req.user?.companyProfile?.notificationPrefs
+      if (rawPrefs) {
+        try {
+          const parsed = typeof rawPrefs === 'string' ? JSON.parse(rawPrefs) : { ...rawPrefs }
+          if (parsed && typeof parsed === 'object' && '__avatarUrl' in parsed) {
+            delete parsed.__avatarUrl
+            nextNotificationPrefs = JSON.stringify(parsed)
+          }
+        } catch {
+          // ignore parse error
+        }
+      }
+
       const updated = await prisma.user.update({
         where: { id: userId },
-        data: { avatarUrl: null },
+        data: {
+          avatarUrl: null,
+          ...(nextNotificationPrefs !== undefined
+            ? {
+                companyProfile: {
+                  update: {
+                    notificationPrefs: nextNotificationPrefs,
+                  },
+                },
+              }
+            : {}),
+        },
         include: { companyProfile: true },
       })
 

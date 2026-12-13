@@ -218,7 +218,7 @@ export default function Sidebar({ activePath }) {
             </p>
           </div>
           <UserAvatar
-            src={currentUser?.avatarUrl}
+            user={currentUser}
             name={displayName}
             fallback="مز"
             sizeClass="w-11 h-11"

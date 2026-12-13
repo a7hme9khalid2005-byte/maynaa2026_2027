@@ -44,6 +44,10 @@ router.put('/me', authenticate, AuthController.updateProfile)
 router.patch('/me', authenticate, AuthController.updateProfile)
 router.post('/me', authenticate, AuthController.updateProfile)
 const handleAvatarUpload = (req: Request, res: Response, next: NextFunction) => {
+  const contentType = String(req.headers['content-type'] || '')
+  if (contentType.includes('application/json')) {
+    return next()
+  }
   uploadAvatar.single('avatar')(req, res, (err: any) => {
     if (!err) return next()
     if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {

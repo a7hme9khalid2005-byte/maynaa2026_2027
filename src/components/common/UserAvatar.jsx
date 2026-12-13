@@ -4,14 +4,17 @@ import api from '../../services/api'
 import authService from '../../services/authService'
 import { useAuth } from '../../context/AuthContext'
 import { getInitials } from '../../utils/formatters'
-
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const MAX_AVATAR_BYTES = 10 * 1024 * 1024
+import {
+  ALLOWED_AVATAR_TYPES,
+  MAX_AVATAR_BYTES,
+  getEffectiveAvatarUrl,
+} from '../../utils/avatarHelper'
 
 /**
  * يعرض صورة الملف الشخصي للمستخدم مع التراجع التلقائي إلى الأحرف الأولى عند غيابها أو تعذر تحميلها.
  */
 export function UserAvatar({
+  user,
   src,
   name,
   fallback = 'م',
@@ -22,7 +25,8 @@ export function UserAvatar({
   className = '',
 }) {
   const [failedSrc, setFailedSrc] = useState(null)
-  const resolvedSrc = api.resolveProtectedFileUrl(src)
+  const rawSrc = src !== undefined ? src : getEffectiveAvatarUrl(user)
+  const resolvedSrc = api.resolveProtectedFileUrl(rawSrc)
   const canShowImage = Boolean(resolvedSrc) && failedSrc !== resolvedSrc
 
   return (
@@ -84,7 +88,7 @@ export function EditableUserAvatar({
     e.target.value = ''
     if (!file || isBusy) return
 
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
       notify('صيغة الصورة غير مدعومة، يرجى اختيار صورة JPG أو PNG أو WEBP', true)
       return
     }
@@ -117,9 +121,11 @@ export function EditableUserAvatar({
     }
   }
 
+  const currentAvatarUrl = getEffectiveAvatarUrl(user)
+
   const handleRemoveAvatar = async (e) => {
     e.stopPropagation()
-    if (isBusy || !user?.avatarUrl) return
+    if (isBusy || !currentAvatarUrl) return
 
     setErrorMsg(null)
     setIsBusy(true)
@@ -134,7 +140,7 @@ export function EditableUserAvatar({
     }
   }
 
-  const displaySrc = previewUrl || user?.avatarUrl || null
+  const displaySrc = previewUrl || currentAvatarUrl || null
 
   return (
     <div className="relative shrink-0 flex flex-col items-center">
@@ -174,7 +180,7 @@ export function EditableUserAvatar({
           </span>
         </button>
 
-        {user?.avatarUrl && !isBusy && (
+        {currentAvatarUrl && !isBusy && (
           <button
             type="button"
             onClick={handleRemoveAvatar}

@@ -215,7 +215,7 @@ export default function ImporterSidebar({ activePath }) {
             </p>
           </div>
           <UserAvatar
-            src={currentUser?.avatarUrl}
+            user={currentUser}
             name={displayName}
             fallback="مس"
             sizeClass="w-11 h-11"
